@@ -7991,20 +7991,29 @@ function toggleAvatarMenu(e){
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
-      const reg = await navigator.serviceWorker.register('/sw.js?v=197');
+      // ?v= zmienia się przy każdym deployu — iOS musi pobrać nowy plik
+      const reg = await navigator.serviceWorker.register('/sw.js?v=198');
+      // Wymuś sprawdzenie aktualizacji natychmiast
       reg.update();
       reg.addEventListener('updatefound', () => {
         const newSW = reg.installing;
-        newSW?.addEventListener('statechange', () => {
+        if (!newSW) return;
+        newSW.addEventListener('statechange', () => {
           if (newSW.state === 'installed') {
+            // Pomiń oczekiwanie i przejmij kontrolę
             newSW.postMessage({ type: 'SKIP_WAITING' });
           }
         });
       });
+      // Gdy SW przejmie kontrolę — przeładuj stronę żeby załadować świeżą wersję
       let refreshing = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!refreshing) { refreshing = true; window.location.reload(); }
+        if (!refreshing) { refreshing = true; window.location.reload(true); }
       });
+      // iOS fix: jeśli SW już aktywny (waitingWorker) — wymuś update od razu
+      if (reg.waiting) {
+        reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+      }
     } catch(e) {}
   });
 }
