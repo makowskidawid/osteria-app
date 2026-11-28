@@ -56,11 +56,14 @@ body {
   min-height: 100vh; font-size: 14px; line-height: 1.5;
   -webkit-font-smoothing: antialiased; overscroll-behavior-y: none;
 }
-/* ═══ TŁO — spójne z ekranem logowania ═══ */
+/* ═══ TŁO — domyślnie czarne, gradient tylko na home/auth ═══ */
 body {
+  background: #0A0A0A;
+}
+body.view-home {
   background: #200810 fixed;
 }
-body::before {
+body.view-home::before {
   content: '';
   position: fixed; inset: 0; pointer-events: none; z-index: 0;
   background:
@@ -7997,7 +8000,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v201';
+    const CURRENT_CACHE = 'osteria-v202';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
