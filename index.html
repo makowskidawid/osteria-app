@@ -4323,7 +4323,7 @@ function renderWaste(mc){
   </div>
 
   <!-- Modal dodawania straty -->
-  <div id="waste-modal" class="modal-overlay" style="display:none">
+  <div id="waste-modal" class="modal-overlay">
     <div class="modal">
       <div class="modal-pill"></div>
       <div class="modal-title">Nowa strata</div>
@@ -4444,20 +4444,19 @@ async function loadWaste(){
 }
 
 function openAddWaste(){
-  const dateEl = document.getElementById('waste-date');
-  if(dateEl) document.getElementById('waste-date') // keep date
   const modal = document.getElementById('waste-modal');
-  if(modal){ modal.style.display='flex'; }
+  if(modal){ modal.classList.add('active'); }
   // Reset pól
   ['wm-ingredient','wm-qty','wm-note'].forEach(id=>{
     const el=document.getElementById(id); if(el) el.value='';
   });
-  document.getElementById('wm-suggestions').style.display='none';
+  const sugg=document.getElementById('wm-suggestions');
+  if(sugg) sugg.style.display='none';
 }
 
 function closeWasteModal(){
   const modal = document.getElementById('waste-modal');
-  if(modal) modal.style.display='none';
+  if(modal) modal.classList.remove('active');
 }
 
 function filterIngredients(val){
@@ -4551,7 +4550,7 @@ function renderHandover(mc){
   </div>
 
   <!-- Modal dodawania -->
-  <div id="handover-modal" class="modal-overlay" style="display:none">
+  <div id="handover-modal" class="modal-overlay">
     <div class="modal">
       <div class="modal-pill"></div>
       <div class="modal-title">Nowe przekazanie</div>
@@ -4646,10 +4645,10 @@ async function loadHandover(){
 
 function openAddHandover(){
   const modal = document.getElementById('handover-modal');
-  if(modal){ modal.style.display='flex'; }
-  document.getElementById('hm-task').value='';
-  document.getElementById('hm-note').value='';
-  document.getElementById('hm-priority').value='medium';
+  if(modal){ modal.classList.add('active'); }
+  const t=document.getElementById('hm-task'); if(t) t.value='';
+  const n=document.getElementById('hm-note'); if(n) n.value='';
+  const p=document.getElementById('hm-priority'); if(p) p.value='medium';
   // Reset przycisków priorytetu
   document.querySelectorAll('#hm-priority-btns button').forEach(b=>{
     const isMedium = b.dataset.p==='medium';
@@ -4661,7 +4660,7 @@ function openAddHandover(){
 
 function closeHandoverModal(){
   const modal = document.getElementById('handover-modal');
-  if(modal) modal.style.display='none';
+  if(modal) modal.classList.remove('active');
 }
 
 function setHandoverPriority(p, btn){
@@ -5176,28 +5175,32 @@ async function loadBoard(){
       list.innerHTML=`<div style="text-align:center;padding:40px 20px;color:var(--text-3);font-size:13px">Brak ogłoszeń</div>`;
       return;
     }
-    list.innerHTML=rows.map(r=>{
+    // przechowaj dane globalnie żeby modal podglądu mógł do nich sięgnąć
+    window._boardRows=rows;
+    list.innerHTML=rows.map((r,idx)=>{
       const isUrgent=r.category==='urgent';
       const isTask=r.category==='task';
-      const catLabel={'info':'Info','urgent':'⚠ Pilne','task':'Zadanie'}[r.category]||r.category||'Info';
-      // kolory paska bocznego: pilne=czerwony, zadanie=pomarańczowy, info=subtelny
-      const accentColor=isUrgent?'var(--brand)':isTask?'rgba(255,180,50,.85)':'rgba(255,255,255,.15)';
+      const accentColor=isUrgent?'var(--brand)':isTask?'#f5a623':'rgba(255,255,255,.12)';
+      const borderColor=isUrgent?'rgba(180,30,30,.4)':isTask?'rgba(245,166,35,.25)':'var(--border-2)';
       const d=new Date(r.created_at);
       const dateStr=`${d.getDate()}.${String(d.getMonth()+1).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-      return`<div style="background:var(--bg-card);border-radius:16px;overflow:hidden;border:1px solid ${isUrgent?'rgba(var(--brand-rgb,180,30,30),.35)':'var(--border-2)'};${r.pinned?'border-top:2px solid var(--brand);':''}"
-        onclick="this.querySelector('.board-body')?.style && (this.querySelector('.board-body').style.display=this.querySelector('.board-body').style.display==='none'?'block':'none')">
-        <div style="display:flex;gap:0">
-          <div style="width:4px;flex-shrink:0;background:${accentColor};border-radius:0"></div>
-          <div style="padding:16px;flex:1;min-width:0">
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:${r.body?'10px':'0'}">
-              <div style="flex:1;min-width:0">
-                <div style="font-size:15px;font-weight:700;color:var(--text);line-height:1.3">${r.title}</div>
-              </div>
-              ${isUrgent||r.pinned?`<span style="font-size:11px;font-weight:600;color:${isUrgent?'var(--brand)':'rgba(255,255,255,.5)'};flex-shrink:0">${isUrgent?'PILNE':r.pinned?'📌':''}</span>`:''}
-            </div>
-            ${r.body?`<div class="board-body" style="font-size:13px;color:var(--text-2);line-height:1.6;padding-top:2px;border-top:1px solid var(--border-2)">${r.body}</div>`:''}
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px">
-              <span style="font-size:12px;color:var(--text-3);font-weight:500">${r.employees?.name||''}</span>
+      // data wydarzenia jeśli jest
+      let evDateStr='';
+      if(r.event_date){
+        const ed=new Date(r.event_date+'T00:00:00');
+        const days=['niedz.','pon.','wt.','śr.','czw.','pt.','sob.'];
+        evDateStr=`${days[ed.getDay()]} ${ed.getDate()}.${String(ed.getMonth()+1).padStart(2,'0')}.${ed.getFullYear()}`;
+      }
+      return`<div onclick="openBoardDetail(${idx})" style="background:var(--bg-card);border-radius:14px;overflow:hidden;border:1px solid ${borderColor};${r.pinned?'border-left:3px solid var(--brand);':'border-left:3px solid '+accentColor+';'}cursor:pointer;transition:opacity .15s" onmousedown="this.style.opacity='.7'" onmouseup="this.style.opacity='1'" ontouchend="this.style.opacity='1'">
+        <div style="padding:14px 16px">
+          ${r.pinned?`<div style="font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--brand);margin-bottom:6px;text-transform:uppercase">📌 Przypięte</div>`:''}
+          ${isUrgent?`<div style="font-size:10px;font-weight:700;letter-spacing:.08em;color:#e03;margin-bottom:6px;text-transform:uppercase">⚠ PILNE</div>`:isTask?`<div style="font-size:10px;font-weight:700;letter-spacing:.08em;color:#f5a623;margin-bottom:6px;text-transform:uppercase">ZADANIE</div>`:''}
+          <div style="font-size:15px;font-weight:700;color:var(--text);line-height:1.35;margin-bottom:4px">${r.title}</div>
+          ${r.body?`<div style="font-size:13px;color:var(--text-2);line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-bottom:8px">${r.body}</div>`:''}
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;gap:8px">
+            <span style="font-size:12px;color:var(--text-3)">${r.employees?.name||''}</span>
+            <div style="display:flex;align-items:center;gap:8px">
+              ${evDateStr?`<span style="font-size:11px;font-weight:600;color:var(--brand);background:rgba(180,30,30,.12);padding:2px 8px;border-radius:20px">${evDateStr}</span>`:''}
               <span style="font-size:11px;color:var(--text-3)">${dateStr}</span>
             </div>
           </div>
@@ -5207,6 +5210,111 @@ async function loadBoard(){
   }catch(e){
     list.innerHTML=`<div style="text-align:center;padding:40px;color:var(--text-3);font-size:13px">Trwa konfiguracja tablicy…<br><small style="font-size:11px;margin-top:4px;display:block">Tabela zostanie utworzona przy pierwszym wpisie</small></div>`;
   }
+}
+
+function openBoardDetail(idx){
+  const r=window._boardRows?.[idx];
+  if(!r) return;
+  const isUrgent=r.category==='urgent';
+  const isTask=r.category==='task';
+  const accentColor=isUrgent?'var(--brand)':isTask?'#f5a623':'rgba(255,255,255,.15)';
+  const d=new Date(r.created_at);
+  const postedStr=`${d.getDate()}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  let evDateStr='';
+  if(r.event_date){
+    const ed=new Date(r.event_date+'T00:00:00');
+    const days=['Niedziela','Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
+    const months=['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
+    evDateStr=`${days[ed.getDay()]}, ${ed.getDate()} ${months[ed.getMonth()]} ${ed.getFullYear()}`;
+  }
+  const canEdit_=canEdit();
+  const overlay=document.createElement('div');
+  overlay.className='modal-overlay active';
+  overlay.id='board-detail-modal';
+  overlay.innerHTML=`<div class="modal" style="max-height:85vh;overflow-y:auto">
+    <div class="modal-pill"></div>
+    ${isUrgent?`<div style="display:inline-flex;align-items:center;gap:6px;background:rgba(180,30,30,.15);border:1px solid rgba(180,30,30,.3);color:#e03;font-size:11px;font-weight:700;letter-spacing:.08em;padding:4px 10px;border-radius:20px;margin-bottom:14px;text-transform:uppercase">⚠ PILNE</div>`:isTask?`<div style="display:inline-flex;align-items:center;gap:6px;background:rgba(245,166,35,.12);border:1px solid rgba(245,166,35,.25);color:#f5a623;font-size:11px;font-weight:700;letter-spacing:.08em;padding:4px 10px;border-radius:20px;margin-bottom:14px;text-transform:uppercase">ZADANIE</div>`:''}
+    <div style="font-size:20px;font-weight:800;color:var(--text);line-height:1.25;margin-bottom:${r.body?'14px':'12px'}">${r.title}</div>
+    ${evDateStr?`<div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:rgba(180,30,30,.08);border:1px solid rgba(180,30,30,.2);border-radius:10px;margin-bottom:14px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span style="font-size:14px;font-weight:600;color:var(--text)">${evDateStr}</span>
+    </div>`:''}
+    ${r.body?`<div style="font-size:14px;color:var(--text-2);line-height:1.7;white-space:pre-wrap;padding:14px;background:rgba(255,255,255,.04);border-radius:10px;margin-bottom:14px">${r.body}</div>`:''}
+    <div style="display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid var(--border-2)">
+      <div>
+        <div style="font-size:13px;font-weight:600;color:var(--text-2)">${r.employees?.name||'—'}</div>
+        <div style="font-size:11px;color:var(--text-3);margin-top:2px">Dodano ${postedStr}</div>
+      </div>
+      ${r.pinned?`<span style="font-size:12px;color:var(--text-3)">📌</span>`:''}
+    </div>
+    <div class="modal-actions" style="margin-top:16px">
+      <button class="mbtn-cancel" onclick="document.getElementById('board-detail-modal').remove()">Zamknij</button>
+      ${canEdit_?`<button class="mbtn-save" style="background:rgba(255,255,255,.08);color:var(--text)" onclick="document.getElementById('board-detail-modal').remove();editBoardItem(${idx})">Edytuj</button>`:''}
+    </div>
+  </div>`;
+  overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
+  document.body.appendChild(overlay);
+}
+
+async function editBoardItem(idx){
+  const r=window._boardRows?.[idx];
+  if(!r) return;
+  const overlay=document.createElement('div');
+  overlay.className='modal-overlay active'; overlay.id='board-edit-modal';
+  overlay.innerHTML=`<div class="modal">
+    <div class="modal-pill"></div>
+    <div class="modal-title">Edytuj ogłoszenie</div>
+    <div class="mfield"><label>Tytuł</label><input type="text" id="bem-title" value="${(r.title||'').replace(/"/g,'&quot;')}"></div>
+    <div class="mfield"><label>Treść</label><textarea id="bem-body" rows="3" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:var(--font);font-size:14px;resize:none">${r.body||''}</textarea></div>
+    <div class="mfield"><label>Kategoria</label>
+      <select id="bem-cat" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:var(--font);font-size:14px;background:var(--bg-card)">
+        <option value="info"${r.category==='info'?' selected':''}>Info</option>
+        <option value="task"${r.category==='task'?' selected':''}>Zadanie</option>
+        <option value="urgent"${r.category==='urgent'?' selected':''}>Pilne</option>
+      </select>
+    </div>
+    <div class="mfield"><label>Data wydarzenia</label><input type="date" id="bem-event-date" value="${r.event_date||''}" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:var(--font);font-size:14px;background:var(--bg-card);color:var(--text)"></div>
+    <div class="mfield" style="display:flex;align-items:center;gap:10px">
+      <input type="checkbox" id="bem-pin" style="width:18px;height:18px;accent-color:var(--brand)"${r.pinned?' checked':''}>
+      <label for="bem-pin" style="font-size:13px;font-weight:500;color:var(--text);cursor:pointer">Przypnij na górze</label>
+    </div>
+    <div class="modal-actions">
+      <button class="mbtn-cancel" style="color:#e03;border:1px solid rgba(220,0,0,.2)" onclick="deleteBoardItem('${r.id}')">Usuń</button>
+      <button class="mbtn-cancel" onclick="document.getElementById('board-edit-modal').remove()">Anuluj</button>
+      <button class="mbtn-save" onclick="updateBoardItem('${r.id}')">Zapisz</button>
+    </div>
+  </div>`;
+  overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
+  document.body.appendChild(overlay);
+}
+
+async function updateBoardItem(id){
+  const title=document.getElementById('bem-title').value.trim();
+  if(!title){showToast('Podaj tytuł');return;}
+  const evDate=document.getElementById('bem-event-date')?.value||null;
+  const body={
+    title,
+    body:document.getElementById('bem-body').value.trim()||null,
+    category:document.getElementById('bem-cat').value,
+    pinned:document.getElementById('bem-pin').checked,
+    event_date:evDate||null
+  };
+  try{
+    await sbFetch(`/rest/v1/board_items?id=eq.${id}`,{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify(body)});
+    document.getElementById('board-edit-modal')?.remove();
+    showToast('✓ Zaktualizowano');
+    renderView();
+  }catch(e){showToast('Błąd: '+e.message.slice(0,80));}
+}
+
+async function deleteBoardItem(id){
+  if(!confirm('Usunąć to ogłoszenie?')) return;
+  try{
+    await sbFetch(`/rest/v1/board_items?id=eq.${id}`,{method:'DELETE',headers:{'Prefer':'return=minimal'}});
+    document.getElementById('board-edit-modal')?.remove();
+    showToast('Usunięto');
+    renderView();
+  }catch(e){showToast('Błąd: '+e.message.slice(0,80));}
 }
 
 function openAddBoard(){
@@ -5224,6 +5332,7 @@ function openAddBoard(){
         <option value="urgent">Pilne</option>
       </select>
     </div>
+    <div class="mfield"><label>Data wydarzenia (opcjonalnie)</label><input type="date" id="bm-event-date" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:var(--font);font-size:14px;background:var(--bg-card);color:var(--text)"></div>
     <div class="mfield" style="display:flex;align-items:center;gap:10px">
       <input type="checkbox" id="bm-pin" style="width:18px;height:18px;accent-color:var(--brand)">
       <label for="bm-pin" style="font-size:13px;font-weight:500;color:var(--text);cursor:pointer">Przypnij na górze</label>
@@ -5241,12 +5350,14 @@ async function saveBoardItem(){
   const title=document.getElementById('bm-title').value.trim();
   if(!title){showToast('Podaj tytuł');return;}
   const emp=getCurrentEmployee();
+  const evDate=document.getElementById('bm-event-date')?.value||null;
   const body={
     title,
     body:document.getElementById('bm-body').value.trim()||null,
     category:document.getElementById('bm-cat').value,
     pinned:document.getElementById('bm-pin').checked,
-    employee_id:emp?.id||null
+    employee_id:emp?.id||null,
+    ...(evDate?{event_date:evDate}:{})
   };
   try{
     await sbFetch('/rest/v1/board_items',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify(body)});
@@ -7791,7 +7902,7 @@ function toggleAvatarMenu(e){
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
-      const reg = await navigator.serviceWorker.register('/sw.js?v=191');
+      const reg = await navigator.serviceWorker.register('/sw.js?v=192');
       reg.update();
       reg.addEventListener('updatefound', () => {
         const newSW = reg.installing;
