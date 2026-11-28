@@ -7987,23 +7987,28 @@ function toggleAvatarMenu(e){
   });
 })();
 
-// PWA — rejestracja service workera z agresywnym iOS cache busting
+// PWA — rejestracja service workera
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    // KROK 1: Wyrejestruj WSZYSTKIE stare service workery
-    const regs = await navigator.serviceWorker.getRegistrations();
-    for (const r of regs) {
-      await r.unregister();
-    }
-    // KROK 2: Usuń WSZYSTKIE stare cache
+    const CURRENT_CACHE = 'osteria-v199';
+    // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
-    await Promise.all(cacheKeys.map(k => caches.delete(k)));
+    const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
+    if (hasOldCache) {
+      // Usuń stare cache
+      await Promise.all(cacheKeys.filter(k => k !== CURRENT_CACHE).map(k => caches.delete(k)));
+      // Wyrejestruj stary SW
+      const regs = await navigator.serviceWorker.getRegistrations();
+      for (const r of regs) { await r.unregister(); }
+    }
 
-    // KROK 3: Zarejestruj świeży SW
+    // Zarejestruj SW (lub ponownie jeśli wyrejestrowaliśmy)
     const reg = await navigator.serviceWorker.register('/sw.js', {
-      updateViaCache: 'none'  // iOS: nigdy nie używaj przeglądarki cache dla SW
+      updateViaCache: 'none'  // iOS: nigdy nie cachuj sw.js w przeglądarce
     });
+
+    reg.update(); // sprawdź aktualizację natychmiast
 
     reg.addEventListener('updatefound', () => {
       const newSW = reg.installing;
