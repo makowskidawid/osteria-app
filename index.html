@@ -5157,10 +5157,10 @@ function renderBoard(mc){
       <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
       Wróć
     </button>
-    <div class="page-bar-title">Ogłoszenia</div>
+    <div class="page-bar-title">Tablica</div>
     ${canEdit()?`<button class="btn-primary btn-sm" onclick="openAddBoard()">+ Dodaj</button>`:''}
   </div>
-  <div id="board-list" style="padding:16px;display:flex;flex-direction:column;gap:10px">
+  <div id="board-list" style="padding:12px 16px 24px;display:flex;flex-direction:column;gap:12px">
     <div class="spinner" style="margin:40px auto"></div>
   </div>`;
   loadBoard();
@@ -5172,44 +5172,57 @@ async function loadBoard(){
   try{
     const rows=await sbFetch('/rest/v1/board_items?select=*,employees(name)&order=pinned.desc,created_at.desc&limit=50');
     if(!Array.isArray(rows)||rows.length===0){
-      list.innerHTML=`<div style="text-align:center;padding:40px 20px;color:var(--text-3);font-size:13px">Brak ogłoszeń</div>`;
+      list.innerHTML=`<div style="text-align:center;padding:60px 20px;color:var(--text-3);font-size:14px">Brak ogłoszeń</div>`;
       return;
     }
-    // przechowaj dane globalnie żeby modal podglądu mógł do nich sięgnąć
     window._boardRows=rows;
     const MS=['STY','LUT','MAR','KWI','MAJ','CZE','LIP','SIE','WRZ','PAŹ','LIS','GRU'];
-    const DS=['Niedz','Pon','Wt','Śr','Czw','Pt','Sob'];
+    const DS=['NIE','PON','WT','ŚR','CZW','PT','SOB'];
     list.innerHTML=rows.map((r,idx)=>{
       const isUrgent=r.category==='urgent';
       const isTask=r.category==='task';
       const d=new Date(r.created_at);
       const postedStr=`${d.getDate()}.${String(d.getMonth()+1).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-      let bg;
-      if(isUrgent) bg='linear-gradient(145deg,#8b0000 0%,#c0190a 55%,#e8321e 100%)';
-      else if(isTask) bg='linear-gradient(145deg,#5c3100 0%,#9e5f00 55%,#d4870a 100%)';
-      else bg='linear-gradient(145deg,#0d1f35 0%,#122a46 55%,#1a3a5c 100%)';
-      let datePart='';
+      /* ---- kolory bez niebieskiego ---- */
+      let accentColor, cardBg, pillColor;
+      if(isUrgent){
+        accentColor='#E03520'; cardBg='#1A0A08';
+        pillColor='rgba(224,53,32,.18)';
+      } else if(isTask){
+        accentColor='#D4870A'; cardBg='#1A1004';
+        pillColor='rgba(212,135,10,.18)';
+      } else {
+        accentColor='rgba(255,255,255,.55)'; cardBg='#131313';
+        pillColor='rgba(255,255,255,.07)';
+      }
+      /* ---- data wydarzenia ---- */
+      let dateBlock='', hasDate=false;
       if(r.event_date){
+        hasDate=true;
         const ed=new Date(r.event_date+'T00:00:00');
-        datePart=`<div style="display:flex;align-items:center;gap:0;margin-bottom:16px">
-          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.35);border-radius:14px;padding:10px 20px;min-width:80px">
-            <div style="font-size:11px;font-weight:700;letter-spacing:.12em;color:rgba(255,255,255,.55);text-transform:uppercase;line-height:1">${DS[ed.getDay()]}</div>
-            <div style="font-size:52px;font-weight:900;color:#fff;line-height:1;margin:4px 0;letter-spacing:-2px">${String(ed.getDate()).padStart(2,'0')}</div>
-            <div style="font-size:14px;font-weight:700;color:rgba(255,255,255,.8);letter-spacing:.06em">${MS[ed.getMonth()]} ${ed.getFullYear()}</div>
-          </div>
+        dateBlock=`<div style="display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0;text-align:right">
+          <div style="font-size:11px;font-weight:700;letter-spacing:.1em;color:${accentColor};line-height:1;margin-bottom:3px">${DS[ed.getDay()]}</div>
+          <div style="font-size:54px;font-weight:900;color:#fff;line-height:.9;letter-spacing:-3px;margin-bottom:4px">${String(ed.getDate()).padStart(2,'0')}</div>
+          <div style="font-size:13px;font-weight:700;color:rgba(255,255,255,.45);letter-spacing:.05em">${MS[ed.getMonth()]} ${ed.getFullYear()}</div>
         </div>`;
       }
-      return`<div onclick="openBoardDetail(${idx})" style="background:${bg};border-radius:18px;overflow:hidden;padding:20px;cursor:pointer;transition:transform .12s,opacity .12s;${r.pinned?'outline:2px solid rgba(255,255,255,.25);outline-offset:-2px;':''}" onmousedown="this.style.transform='scale(.98)';this.style.opacity='.85'" onmouseup="this.style.transform='';this.style.opacity=''" ontouchend="this.style.transform='';this.style.opacity=''">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-          <span style="font-size:10px;font-weight:800;letter-spacing:.14em;color:rgba(255,255,255,.5);text-transform:uppercase">${isUrgent?'⚠ PILNE':isTask?'ZADANIE':'OGŁOSZENIE'}</span>
-          ${r.pinned?`<span style="font-size:13px">📌</span>`:''}
+      /* ---- pill kategoria ---- */
+      const pillLabel=isUrgent?'⚠ PILNE':isTask?'ZADANIE':null;
+      const pill=pillLabel?`<div style="display:inline-flex;align-items:center;background:${pillColor};border:1px solid ${accentColor}40;border-radius:20px;padding:4px 11px;margin-bottom:14px">
+        <span style="font-size:10px;font-weight:800;letter-spacing:.12em;color:${accentColor};text-transform:uppercase">${pillLabel}</span>
+      </div>`:'';
+      return`<div onclick="openBoardDetail(${idx})" style="background:${cardBg};border:1px solid rgba(255,255,255,.07);border-radius:20px;overflow:hidden;padding:20px;cursor:pointer;transition:transform .15s,opacity .12s;${r.pinned?'border-color:'+accentColor+'50;':''}" ontouchstart="this.style.transform='scale(.975)';this.style.opacity='.8'" ontouchend="this.style.transform='';this.style.opacity=''" onmousedown="this.style.transform='scale(.975)';this.style.opacity='.8'" onmouseup="this.style.transform='';this.style.opacity=''">
+        ${r.pinned?`<div style="display:flex;justify-content:flex-end;margin-bottom:4px"><span style="font-size:14px">📌</span></div>`:''}
+        ${pill}
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+          <div style="flex:1;min-width:0">
+            <div style="font-size:22px;font-weight:800;color:#fff;line-height:1.2;letter-spacing:-.4px;margin-bottom:${r.body?'8px':'0'}">${r.title}</div>
+            ${r.body?`<div style="font-size:14px;color:rgba(255,255,255,.45);line-height:1.6;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${r.body}</div>`:''}
+          </div>
+          ${dateBlock}
         </div>
-        ${datePart}
-        <div style="font-size:20px;font-weight:800;color:#fff;line-height:1.25;margin-bottom:${r.body?'8px':'12px'};letter-spacing:-.3px">${r.title}</div>
-        ${r.body?`<div style="font-size:14px;color:rgba(255,255,255,.6);line-height:1.6;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-bottom:12px">${r.body}</div>`:''}
-        <div style="display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)">
-          <span style="font-size:12px;font-weight:600;color:rgba(255,255,255,.5)">${r.employees?.name||''}</span>
-          <span style="font-size:11px;color:rgba(255,255,255,.35)">${postedStr}</span>
+        <div style="margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:flex-end">
+          <span style="font-size:11px;color:rgba(255,255,255,.25)">${postedStr}</span>
         </div>
       </div>`;
     }).join('');
@@ -5227,60 +5240,78 @@ function openBoardDetail(idx){
   const postedStr=`${d.getDate()}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
   const MS=['STY','LUT','MAR','KWI','MAJ','CZE','LIP','SIE','WRZ','PAŹ','LIS','GRU'];
   const DS_FULL=['Niedziela','Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
-  let sheetBg;
-  if(isUrgent) sheetBg='linear-gradient(180deg,#8b0000 0%,#1a0000 100%)';
-  else if(isTask) sheetBg='linear-gradient(180deg,#5c3100 0%,#1a0e00 100%)';
-  else sheetBg='linear-gradient(180deg,#0d2040 0%,#060e1a 100%)';
-  // blok daty w shecie
+  let accentColor, sheetBg, pillColor;
+  if(isUrgent){
+    accentColor='#E03520'; sheetBg='#1A0A08'; pillColor='rgba(224,53,32,.2)';
+  } else if(isTask){
+    accentColor='#D4870A'; sheetBg='#191204'; pillColor='rgba(212,135,10,.2)';
+  } else {
+    accentColor='rgba(255,255,255,.6)'; sheetBg='#111'; pillColor='rgba(255,255,255,.08)';
+  }
+  /* blok daty w shecie */
   let evSection='';
   if(r.event_date){
     const ed=new Date(r.event_date+'T00:00:00');
-    evSection=`<div style="display:flex;align-items:center;gap:16px;padding:16px;background:rgba(255,255,255,.06);border-radius:14px;margin-bottom:20px">
-      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.4);border-radius:12px;padding:10px 18px;min-width:70px">
-        <div style="font-size:38px;font-weight:900;color:#fff;line-height:1;letter-spacing:-1px">${String(ed.getDate()).padStart(2,'0')}</div>
-        <div style="font-size:12px;font-weight:700;color:rgba(255,255,255,.65);letter-spacing:.08em;margin-top:2px">${MS[ed.getMonth()]}</div>
+    evSection=`<div style="display:flex;align-items:center;gap:0;margin-bottom:24px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:18px;overflow:hidden">
+      <div style="padding:20px 24px;border-right:1px solid rgba(255,255,255,.08);text-align:center;min-width:88px">
+        <div style="font-size:11px;font-weight:800;letter-spacing:.12em;color:${accentColor};margin-bottom:4px">${DS_FULL[ed.getDay()].substring(0,3).toUpperCase()}</div>
+        <div style="font-size:62px;font-weight:900;color:#fff;line-height:.9;letter-spacing:-3px">${String(ed.getDate()).padStart(2,'0')}</div>
       </div>
-      <div>
-        <div style="font-size:18px;font-weight:700;color:#fff;line-height:1.2">${DS_FULL[ed.getDay()]}</div>
-        <div style="font-size:14px;color:rgba(255,255,255,.5);margin-top:3px">${ed.getFullYear()}</div>
+      <div style="padding:20px 24px">
+        <div style="font-size:22px;font-weight:800;color:#fff;line-height:1.1">${DS_FULL[ed.getDay()]}</div>
+        <div style="font-size:16px;font-weight:600;color:rgba(255,255,255,.45);margin-top:4px">${MS[ed.getMonth()]} ${ed.getFullYear()}</div>
       </div>
     </div>`;
   }
   const canEdit_=canEdit();
-  // backdrop + sheet
+  /* pill */
+  const pillLabel=isUrgent?'⚠ PILNE':isTask?'ZADANIE':null;
+  const sheetPill=pillLabel?`<div style="display:inline-flex;align-items:center;background:${pillColor};border:1px solid ${accentColor}50;border-radius:20px;padding:5px 13px;margin-bottom:16px">
+    <span style="font-size:11px;font-weight:800;letter-spacing:.12em;color:${accentColor};text-transform:uppercase">${pillLabel}</span>
+  </div><br>`:'';
+  /* backdrop + sheet */
   const wrap=document.createElement('div');
   wrap.id='board-detail-wrap';
   wrap.style.cssText='position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;justify-content:flex-end';
   wrap.innerHTML=`
-    <div id="bd-backdrop" onclick="closeBoardDetail()" style="position:absolute;inset:0;background:rgba(0,0,0,0);transition:background .3s"></div>
-    <div id="bd-sheet" style="position:relative;background:${sheetBg};border-radius:24px 24px 0 0;max-height:80vh;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .34s cubic-bezier(.32,1,.36,1)">
-      <div style="display:flex;justify-content:center;padding:12px 0 4px">
-        <div style="width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,.2)"></div>
+    <div id="bd-backdrop" onclick="closeBoardDetail()" style="position:absolute;inset:0;background:rgba(0,0,0,0);transition:background .3s;-webkit-backdrop-filter:blur(0px);backdrop-filter:blur(0px);transition:all .3s"></div>
+    <div id="bd-sheet" style="position:relative;background:${sheetBg};border-top:1px solid rgba(255,255,255,.1);border-radius:28px 28px 0 0;max-height:82vh;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .36s cubic-bezier(.32,1,.36,1);box-shadow:0 -20px 60px rgba(0,0,0,.7)">
+      <div style="display:flex;justify-content:center;padding:14px 0 2px">
+        <div style="width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.18)"></div>
       </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 20px 16px">
-        <span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:rgba(255,255,255,.4);text-transform:uppercase">${isUrgent?'⚠ PILNE':isTask?'ZADANIE':'OGŁOSZENIE'}</span>
-        ${canEdit_?`<button onclick="closeBoardDetail();editBoardItem(${idx})" style="background:rgba(255,255,255,.1);border:none;border-radius:20px;padding:6px 16px;color:rgba(255,255,255,.8);font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer">Edytuj</button>`:''}
-      </div>
-      <div style="overflow-y:auto;padding:0 20px 32px;flex:1">
+      ${canEdit_?`<div style="display:flex;justify-content:flex-end;padding:4px 20px 8px;gap:8px">
+        <button onclick="closeBoardDetail();editBoardItem(${idx})" style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:8px 20px;color:rgba(255,255,255,.75);font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;letter-spacing:.01em">Edytuj</button>
+        <button onclick="if(confirm('Usunąć?')){deleteBoardItem(${r.id});closeBoardDetail();}" style="background:rgba(224,53,32,.12);border:1px solid rgba(224,53,32,.25);border-radius:22px;padding:8px 16px;color:#E03520;font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer">Usuń</button>
+      </div>`:''}
+      <div style="overflow-y:auto;padding:12px 22px 48px;flex:1">
+        ${sheetPill}
         ${evSection}
-        <div style="font-size:26px;font-weight:800;color:#fff;line-height:1.2;margin-bottom:${r.body?'14px':'20px'};letter-spacing:-.4px">${r.title}</div>
-        ${r.body?`<div style="font-size:16px;color:rgba(255,255,255,.65);line-height:1.75;white-space:pre-wrap;margin-bottom:20px">${r.body}</div>`:''}
-        <div style="display:flex;align-items:center;gap:8px;padding-top:16px;border-top:1px solid rgba(255,255,255,.1)">
-          <div style="width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:rgba(255,255,255,.7);flex-shrink:0">${(r.employees?.name||'?')[0].toUpperCase()}</div>
+        <div style="font-size:28px;font-weight:800;color:#fff;line-height:1.2;letter-spacing:-.5px;margin-bottom:${r.body?'16px':'24px'}">${r.title}</div>
+        ${r.body?`<div style="font-size:16px;color:rgba(255,255,255,.6);line-height:1.8;white-space:pre-wrap;margin-bottom:24px">${r.body}</div>`:''}
+        <div style="display:flex;align-items:center;gap:10px;padding-top:16px;border-top:1px solid rgba(255,255,255,.07)">
+          <div style="width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:rgba(255,255,255,.65);flex-shrink:0">${(r.employees?.name||'?')[0].toUpperCase()}</div>
           <div>
-            <div style="font-size:13px;font-weight:600;color:rgba(255,255,255,.6)">${r.employees?.name||'—'}</div>
-            <div style="font-size:11px;color:rgba(255,255,255,.3)">${postedStr}</div>
+            <div style="font-size:13px;font-weight:700;color:rgba(255,255,255,.55)">${r.employees?.name||'—'}</div>
+            <div style="font-size:11px;color:rgba(255,255,255,.25);margin-top:2px">${postedStr}</div>
           </div>
-          ${r.pinned?`<span style="margin-left:auto;font-size:16px">📌</span>`:''}
+          ${r.pinned?`<span style="margin-left:auto;font-size:18px">📌</span>`:''}
         </div>
       </div>
     </div>`;
   document.body.appendChild(wrap);
   requestAnimationFrame(()=>{
-    document.getElementById('bd-sheet').style.transform='translateY(0)';
-    document.getElementById('bd-backdrop').style.background='rgba(0,0,0,.55)';
+    requestAnimationFrame(()=>{
+      const sheet=document.getElementById('bd-sheet');
+      const backdrop=document.getElementById('bd-backdrop');
+      if(sheet) sheet.style.transform='translateY(0)';
+      if(backdrop){
+        backdrop.style.background='rgba(0,0,0,.65)';
+        backdrop.style.webkitBackdropFilter='blur(4px)';
+        backdrop.style.backdropFilter='blur(4px)';
+      }
+    });
   });
-  // swipe down
+  /* swipe down to dismiss */
   const sheet=wrap.querySelector('#bd-sheet');
   let sy=0,dragging=false;
   sheet.addEventListener('touchstart',e=>{sy=e.touches[0].clientY;dragging=true;},{passive:true});
@@ -5293,7 +5324,7 @@ function openBoardDetail(idx){
     dragging=false;
     const dy=e.changedTouches[0].clientY-sy;
     sheet.style.transition='transform .3s cubic-bezier(.32,1,.36,1)';
-    if(dy>90) closeBoardDetail(); else sheet.style.transform='translateY(0)';
+    if(dy>80) closeBoardDetail(); else sheet.style.transform='translateY(0)';
   },{passive:true});
 }
 
@@ -5303,8 +5334,8 @@ function closeBoardDetail(){
   const sheet=wrap.querySelector('#bd-sheet');
   const backdrop=wrap.querySelector('#bd-backdrop');
   if(sheet) sheet.style.transform='translateY(100%)';
-  if(backdrop) backdrop.style.background='rgba(0,0,0,0)';
-  setTimeout(()=>wrap.remove(),340);
+  if(backdrop){backdrop.style.background='rgba(0,0,0,0)';backdrop.style.backdropFilter='blur(0px)';}
+  setTimeout(()=>wrap.remove(),360);
 }
 
 async function editBoardItem(idx){
@@ -7953,7 +7984,7 @@ function toggleAvatarMenu(e){
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
-      const reg = await navigator.serviceWorker.register('/sw.js?v=194');
+      const reg = await navigator.serviceWorker.register('/sw.js?v=195');
       reg.update();
       reg.addEventListener('updatefound', () => {
         const newSW = reg.installing;
