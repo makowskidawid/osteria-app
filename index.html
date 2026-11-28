@@ -5177,32 +5177,52 @@ async function loadBoard(){
     }
     // przechowaj dane globalnie żeby modal podglądu mógł do nich sięgnąć
     window._boardRows=rows;
+    const MONTHS_SHORT=['STY','LUT','MAR','KWI','MAJ','CZE','LIP','SIE','WRZ','PAŹ','LIS','GRU'];
+    const DAYS_FULL=['Niedziela','Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
     list.innerHTML=rows.map((r,idx)=>{
       const isUrgent=r.category==='urgent';
       const isTask=r.category==='task';
-      const accentColor=isUrgent?'var(--brand)':isTask?'#f5a623':'rgba(255,255,255,.12)';
-      const borderColor=isUrgent?'rgba(180,30,30,.4)':isTask?'rgba(245,166,35,.25)':'var(--border-2)';
       const d=new Date(r.created_at);
-      const dateStr=`${d.getDate()}.${String(d.getMonth()+1).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-      // data wydarzenia jeśli jest
-      let evDateStr='';
+      const postedStr=`${d.getDate()}.${String(d.getMonth()+1).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+      // header karty zależy od kategorii
+      let headerBg, headerLabel;
+      if(isUrgent){
+        headerBg='linear-gradient(135deg,#b01000 0%,#e03520 100%)';
+        headerLabel='⚠ PILNE';
+      } else if(isTask){
+        headerBg='linear-gradient(135deg,#b87000 0%,#f5a623 100%)';
+        headerLabel='ZADANIE';
+      } else {
+        headerBg='linear-gradient(135deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,.05) 100%)';
+        headerLabel='OGŁOSZENIE';
+      }
+      // data wydarzenia — centralny element jeśli jest
+      let evBlock='';
       if(r.event_date){
         const ed=new Date(r.event_date+'T00:00:00');
-        const days=['niedz.','pon.','wt.','śr.','czw.','pt.','sob.'];
-        evDateStr=`${days[ed.getDay()]} ${ed.getDate()}.${String(ed.getMonth()+1).padStart(2,'0')}.${ed.getFullYear()}`;
+        evBlock=`<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 16px 16px;background:rgba(0,0,0,.25);border-bottom:1px solid rgba(255,255,255,.08)">
+          <div style="font-size:11px;font-weight:700;letter-spacing:.12em;color:rgba(255,255,255,.5);text-transform:uppercase;margin-bottom:6px">Data wydarzenia</div>
+          <div style="font-size:48px;font-weight:900;color:#fff;line-height:1;margin-bottom:4px">${String(ed.getDate()).padStart(2,'0')}</div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="font-size:16px;font-weight:700;color:rgba(255,255,255,.9);letter-spacing:.05em">${MONTHS_SHORT[ed.getMonth()]}</span>
+            <span style="width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.3);flex-shrink:0"></span>
+            <span style="font-size:14px;font-weight:600;color:rgba(255,255,255,.7)">${ed.getFullYear()}</span>
+          </div>
+          <div style="font-size:12px;color:rgba(255,255,255,.5);margin-top:6px">${DAYS_FULL[ed.getDay()]}</div>
+        </div>`;
       }
-      return`<div onclick="openBoardDetail(${idx})" style="background:var(--bg-card);border-radius:14px;overflow:hidden;border:1px solid ${borderColor};${r.pinned?'border-left:3px solid var(--brand);':'border-left:3px solid '+accentColor+';'}cursor:pointer;transition:opacity .15s" onmousedown="this.style.opacity='.7'" onmouseup="this.style.opacity='1'" ontouchend="this.style.opacity='1'">
+      return`<div onclick="openBoardDetail(${idx})" style="background:var(--bg-card);border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.09);${r.pinned?'border-top:2px solid var(--brand);':''}cursor:pointer;active:opacity:.7" onmousedown="this.style.opacity='.75'" onmouseup="this.style.opacity='1'" ontouchend="this.style.opacity='1'">
+        <div style="background:${headerBg};padding:10px 14px;display:flex;align-items:center;justify-content:space-between">
+          <span style="font-size:10px;font-weight:800;letter-spacing:.1em;color:rgba(255,255,255,.85);text-transform:uppercase">${headerLabel}</span>
+          ${r.pinned?`<span style="font-size:12px">📌</span>`:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>'}
+        </div>
+        ${evBlock}
         <div style="padding:14px 16px">
-          ${r.pinned?`<div style="font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--brand);margin-bottom:6px;text-transform:uppercase">📌 Przypięte</div>`:''}
-          ${isUrgent?`<div style="font-size:10px;font-weight:700;letter-spacing:.08em;color:#e03;margin-bottom:6px;text-transform:uppercase">⚠ PILNE</div>`:isTask?`<div style="font-size:10px;font-weight:700;letter-spacing:.08em;color:#f5a623;margin-bottom:6px;text-transform:uppercase">ZADANIE</div>`:''}
-          <div style="font-size:15px;font-weight:700;color:var(--text);line-height:1.35;margin-bottom:4px">${r.title}</div>
-          ${r.body?`<div style="font-size:13px;color:var(--text-2);line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-bottom:8px">${r.body}</div>`:''}
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;gap:8px">
-            <span style="font-size:12px;color:var(--text-3)">${r.employees?.name||''}</span>
-            <div style="display:flex;align-items:center;gap:8px">
-              ${evDateStr?`<span style="font-size:11px;font-weight:600;color:var(--brand);background:rgba(180,30,30,.12);padding:2px 8px;border-radius:20px">${evDateStr}</span>`:''}
-              <span style="font-size:11px;color:var(--text-3)">${dateStr}</span>
-            </div>
+          <div style="font-size:17px;font-weight:700;color:#fff;line-height:1.3;margin-bottom:${r.body?'8px':'0'}">${r.title}</div>
+          ${r.body?`<div style="font-size:14px;color:rgba(255,255,255,.65);line-height:1.6">${r.body}</div>`:''}
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.07)">
+            <span style="font-size:12px;font-weight:600;color:rgba(255,255,255,.5)">${r.employees?.name||''}</span>
+            <span style="font-size:11px;color:rgba(255,255,255,.35)">${postedStr}</span>
           </div>
         </div>
       </div>`;
@@ -5217,43 +5237,79 @@ function openBoardDetail(idx){
   if(!r) return;
   const isUrgent=r.category==='urgent';
   const isTask=r.category==='task';
-  const accentColor=isUrgent?'var(--brand)':isTask?'#f5a623':'rgba(255,255,255,.15)';
   const d=new Date(r.created_at);
-  const postedStr=`${d.getDate()}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-  let evDateStr='';
+  const postedStr=`${d.getDate()}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  const MONTHS=['STY','LUT','MAR','KWI','MAJ','CZE','LIP','SIE','WRZ','PAŹ','LIS','GRU'];
+  const MONTHS_FULL=['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
+  const DAYS_FULL=['Niedziela','Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
+  let heroBg, categoryLabel, categoryColor;
+  if(isUrgent){
+    heroBg='linear-gradient(160deg,#7a0800 0%,#c01800 50%,#e03520 100%)';
+    categoryLabel='⚠ PILNE'; categoryColor='rgba(255,100,80,.9)';
+  } else if(isTask){
+    heroBg='linear-gradient(160deg,#7a4800 0%,#b87000 50%,#f5a623 100%)';
+    categoryLabel='ZADANIE'; categoryColor='rgba(255,180,60,.9)';
+  } else {
+    heroBg='linear-gradient(160deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%)';
+    categoryLabel='OGŁOSZENIE'; categoryColor='rgba(120,160,255,.9)';
+  }
+  // hero z datą jeśli jest
+  let heroContent='';
   if(r.event_date){
     const ed=new Date(r.event_date+'T00:00:00');
-    const days=['Niedziela','Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
-    const months=['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
-    evDateStr=`${days[ed.getDay()]}, ${ed.getDate()} ${months[ed.getMonth()]} ${ed.getFullYear()}`;
+    heroContent=`
+      <div style="font-size:11px;font-weight:700;letter-spacing:.15em;color:rgba(255,255,255,.5);text-transform:uppercase;margin-bottom:16px">${categoryLabel}</div>
+      <div style="font-size:72px;font-weight:900;color:#fff;line-height:.9;margin-bottom:8px;letter-spacing:-2px">${String(ed.getDate()).padStart(2,'0')}</div>
+      <div style="font-size:22px;font-weight:700;color:rgba(255,255,255,.85);letter-spacing:.08em;margin-bottom:4px">${MONTHS[ed.getMonth()]} ${ed.getFullYear()}</div>
+      <div style="font-size:14px;color:rgba(255,255,255,.5);font-weight:500">${DAYS_FULL[ed.getDay()]}</div>`;
+  } else {
+    heroContent=`<div style="font-size:11px;font-weight:700;letter-spacing:.15em;color:rgba(255,255,255,.5);text-transform:uppercase">${categoryLabel}</div>`;
   }
   const canEdit_=canEdit();
-  const overlay=document.createElement('div');
-  overlay.className='modal-overlay active';
-  overlay.id='board-detail-modal';
-  overlay.innerHTML=`<div class="modal" style="max-height:85vh;overflow-y:auto">
-    <div class="modal-pill"></div>
-    ${isUrgent?`<div style="display:inline-flex;align-items:center;gap:6px;background:rgba(180,30,30,.15);border:1px solid rgba(180,30,30,.3);color:#e03;font-size:11px;font-weight:700;letter-spacing:.08em;padding:4px 10px;border-radius:20px;margin-bottom:14px;text-transform:uppercase">⚠ PILNE</div>`:isTask?`<div style="display:inline-flex;align-items:center;gap:6px;background:rgba(245,166,35,.12);border:1px solid rgba(245,166,35,.25);color:#f5a623;font-size:11px;font-weight:700;letter-spacing:.08em;padding:4px 10px;border-radius:20px;margin-bottom:14px;text-transform:uppercase">ZADANIE</div>`:''}
-    <div style="font-size:20px;font-weight:800;color:var(--text);line-height:1.25;margin-bottom:${r.body?'14px':'12px'}">${r.title}</div>
-    ${evDateStr?`<div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:rgba(180,30,30,.08);border:1px solid rgba(180,30,30,.2);border-radius:10px;margin-bottom:14px">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-      <span style="font-size:14px;font-weight:600;color:var(--text)">${evDateStr}</span>
-    </div>`:''}
-    ${r.body?`<div style="font-size:14px;color:var(--text-2);line-height:1.7;white-space:pre-wrap;padding:14px;background:rgba(255,255,255,.04);border-radius:10px;margin-bottom:14px">${r.body}</div>`:''}
-    <div style="display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid var(--border-2)">
+  // pełnoekranowy panel wsuwający się z dołu
+  const panel=document.createElement('div');
+  panel.id='board-detail-panel';
+  panel.style.cssText='position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;background:#0d0d0d;transform:translateY(100%);transition:transform .32s cubic-bezier(.32,1,.36,1)';
+  panel.innerHTML=`
+    <div style="background:${heroBg};padding:env(safe-area-inset-top,16px) 24px 32px;min-height:${r.event_date?'220px':'100px'};display:flex;flex-direction:column;justify-content:flex-end;position:relative">
+      <button onclick="closeBoardDetail()" style="position:absolute;top:calc(env(safe-area-inset-top,12px) + 8px);left:16px;background:rgba(0,0,0,.3);border:none;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      ${canEdit_?`<button onclick="closeBoardDetail();editBoardItem(${idx})" style="position:absolute;top:calc(env(safe-area-inset-top,12px) + 8px);right:16px;background:rgba(0,0,0,.3);border:none;border-radius:20px;padding:6px 14px;color:rgba(255,255,255,.8);font-size:12px;font-weight:600;font-family:var(--font);cursor:pointer">Edytuj</button>`:''}
+      <div style="text-align:center">${heroContent}</div>
+    </div>
+    <div style="flex:1;overflow-y:auto;padding:24px 20px 40px">
+      <div style="font-size:24px;font-weight:800;color:#fff;line-height:1.25;margin-bottom:${r.body?'16px':'0'}">${r.title}</div>
+      ${r.body?`<div style="font-size:16px;color:rgba(255,255,255,.7);line-height:1.75;white-space:pre-wrap">${r.body}</div>`:''}
+    </div>
+    <div style="padding:12px 20px calc(env(safe-area-inset-bottom,16px) + 12px);border-top:1px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:space-between">
       <div>
-        <div style="font-size:13px;font-weight:600;color:var(--text-2)">${r.employees?.name||'—'}</div>
-        <div style="font-size:11px;color:var(--text-3);margin-top:2px">Dodano ${postedStr}</div>
+        <div style="font-size:13px;font-weight:600;color:rgba(255,255,255,.6)">${r.employees?.name||'—'}</div>
+        <div style="font-size:11px;color:rgba(255,255,255,.35);margin-top:2px">Dodano ${postedStr}</div>
       </div>
-      ${r.pinned?`<span style="font-size:12px;color:var(--text-3)">📌</span>`:''}
-    </div>
-    <div class="modal-actions" style="margin-top:16px">
-      <button class="mbtn-cancel" onclick="document.getElementById('board-detail-modal').remove()">Zamknij</button>
-      ${canEdit_?`<button class="mbtn-save" style="background:rgba(255,255,255,.08);color:var(--text)" onclick="document.getElementById('board-detail-modal').remove();editBoardItem(${idx})">Edytuj</button>`:''}
-    </div>
-  </div>`;
-  overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
-  document.body.appendChild(overlay);
+      ${r.pinned?`<span style="font-size:16px">📌</span>`:''}
+    </div>`;
+  document.body.appendChild(panel);
+  requestAnimationFrame(()=>{ panel.style.transform='translateY(0)'; });
+  // swipe down do zamknięcia
+  let startY=0;
+  panel.addEventListener('touchstart',e=>{startY=e.touches[0].clientY;},{passive:true});
+  panel.addEventListener('touchmove',e=>{
+    const dy=e.touches[0].clientY-startY;
+    if(dy>0) panel.style.transform=`translateY(${dy}px)`;
+  },{passive:true});
+  panel.addEventListener('touchend',e=>{
+    const dy=e.changedTouches[0].clientY-startY;
+    if(dy>80) closeBoardDetail();
+    else { panel.style.transition='transform .3s cubic-bezier(.32,1,.36,1)'; panel.style.transform='translateY(0)'; }
+  },{passive:true});
+}
+
+function closeBoardDetail(){
+  const panel=document.getElementById('board-detail-panel');
+  if(!panel) return;
+  panel.style.transform='translateY(100%)';
+  setTimeout(()=>panel.remove(),320);
 }
 
 async function editBoardItem(idx){
@@ -7902,7 +7958,7 @@ function toggleAvatarMenu(e){
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
-      const reg = await navigator.serviceWorker.register('/sw.js?v=192');
+      const reg = await navigator.serviceWorker.register('/sw.js?v=193');
       reg.update();
       reg.addEventListener('updatefound', () => {
         const newSW = reg.installing;
