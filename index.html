@@ -2404,7 +2404,7 @@ Object.defineProperty(window,'SB_HEADERS',{get:()=>getSBHeaders()});
 
 let currentUser=null, currentRole=null;
 let employees=[], shifts=[], availability=[];
-let currentWeekOffset=0, currentDept='all', currentView='home', schedView='week';
+let currentWeekOffset=0, currentDept='all', currentView='home', schedView='week', schedEditMode=false;
 let currentMonthOffset=0;
 let currentShiftEmpId=null, currentShiftDate=null;
 let currentRecipeCategory=null, currentRecipeId=null;
@@ -5684,15 +5684,18 @@ function renderWeek(mc){
   // ── nagłówek strony ──
   let html=`<div style="min-height:100dvh;display:flex;flex-direction:column;">
   <div class="page-bar">
-    <button class="section-back-btn" onclick="goHome()">
+    <button class="section-back-btn" onclick="${schedEditMode?'schedEditMode=false;renderView()':'goHome()'}">
       <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
-      Wróć
+      ${schedEditMode?'Zakończ':'Wróć'}
     </button>
-    <div class="page-bar-title">Grafik</div>
-    <div class="view-toggle">
-      <button class="vt-btn active" onclick="switchSchedView('week')">Tydzień</button>
-      <button class="vt-btn" onclick="switchSchedView('month')">Miesiąc</button>
-    </div>
+    <div class="page-bar-title">${schedEditMode?'Edycja grafiku':'Grafik'}</div>
+    ${schedEditMode
+      ? `<div class="view-toggle">
+          <button class="vt-btn active" onclick="switchSchedView('week')">Tydzień</button>
+          <button class="vt-btn" onclick="switchSchedView('month')">Miesiąc</button>
+        </div>`
+      : `<button onclick="schedEditMode=true;renderView()" style="background:var(--brand);color:#fff;border:none;border-radius:9px;padding:7px 13px;font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer;">Edytuj</button>`
+    }
   </div>
   <div class="week-nav">
     <button class="wn-btn" onclick="changeWeek(-1)">‹</button>
@@ -5758,7 +5761,8 @@ function renderWeek(mc){
       const shift=eS.find(s=>s.date===day.date);
       const isWe=di>=5, isT=day.date===tod;
       const unavail=availDates.find(a=>a.employee_id===emp.id&&a.date===day.date&&a.available===false);
-      const onclick=canEdit()?`onclick="openShiftModal('${emp.id}','${emp.name}','${day.date}','${shift?.id||''}')"` :'';
+      const canClick=canEdit()&&schedEditMode;
+      const onclick=canClick?`onclick="openShiftModal('${emp.id}','${emp.name}','${day.date}','${shift?.id||''}')"` :'';
       if(unavail&&!shift){
         html+=`<div class="sw-tile sw-off${isWe?' sw-wknd':''}${isT?' sw-tod':''}" ${onclick}><span class="sw-off-x">✕</span></div>`;
       } else if(shift){
@@ -5770,7 +5774,7 @@ function renderWeek(mc){
           <span class="sw-hrs">${h.toFixed(0)}h</span>
         </div>`;
       } else {
-        html+=`<div class="sw-tile sw-empty${isWe?' sw-wknd':''}${isT?' sw-tod':''}" ${onclick}>${canEdit()?'<span class="sw-plus">+</span>':''}</div>`;
+        html+=`<div class="sw-tile sw-empty${isWe?' sw-wknd':''}${isT?' sw-tod':''}" ${onclick}>${canClick?'<span class="sw-plus">+</span>':''}</div>`;
       }
     });
     html+=`</div>`;
@@ -5806,14 +5810,17 @@ function renderMonth(mc){
 
   let html=`<div style="display:flex;flex-direction:column;min-height:100dvh">
   <div class="page-bar">
-    <button class="section-back-btn" onclick="goHome()">
-      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>Wróć
+    <button class="section-back-btn" onclick="${schedEditMode?'schedEditMode=false;renderView()':'goHome()'}">
+      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>${schedEditMode?'Zakończ':'Wróć'}
     </button>
-    <div class="page-bar-title">Grafik</div>
-    <div class="view-toggle">
-      <button class="vt-btn" onclick="switchSchedView('week')">Tydzień</button>
-      <button class="vt-btn active" onclick="switchSchedView('month')">Miesiąc</button>
-    </div>
+    <div class="page-bar-title">${schedEditMode?'Edycja grafiku':'Grafik'}</div>
+    ${schedEditMode
+      ? `<div class="view-toggle">
+          <button class="vt-btn" onclick="switchSchedView('week')">Tydzień</button>
+          <button class="vt-btn active" onclick="switchSchedView('month')">Miesiąc</button>
+        </div>`
+      : `<button onclick="schedEditMode=true;renderView()" style="background:var(--brand);color:#fff;border:none;border-radius:9px;padding:7px 13px;font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer;">Edytuj</button>`
+    }
   </div>
   <div class="week-nav">
     <button class="wn-btn" onclick="changeMonth(-1)">‹</button>
@@ -5875,24 +5882,25 @@ function renderMonth(mc){
       const isT=day.date===tod;
       const isWe=day.weekend;
       const unavail=availDates.find(a=>a.employee_id===emp.id&&a.date===day.date&&a.available===false);
-      const onclick=canEdit()?`onclick="openShiftModal('${emp.id}','${emp.name}','${day.date}','${shift?.id||''}')"` :'';
+      const canClick=canEdit()&&schedEditMode;
+      const onclick=canClick?`onclick="openShiftModal('${emp.id}','${emp.name}','${day.date}','${shift?.id||''}')"` :'';
 
       if(unavail&&!shift){
         // Niedostępny — czerwone X
-        html+=`<div ${onclick} style="text-align:center;padding:2px 1px;cursor:${canEdit()?'pointer':'default'}">
+        html+=`<div ${onclick} style="text-align:center;padding:2px 1px;cursor:${canClick?'pointer':'default'}">
           <div style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;background:rgba(255,70,50,.12);font-size:11px;color:rgba(255,80,60,.7);font-weight:700">✕</div>
         </div>`;
       } else if(shift){
         const label=shiftLabel(shift);
         const bg=isWe?'rgba(220,160,80,.18)':'rgba(var(--brand-rgb,200,60,40),.18)';
         const col=isWe?'rgba(220,180,80,1)':'var(--brand-light,#FF8A80)';
-        html+=`<div ${onclick} style="text-align:center;padding:2px 1px;cursor:pointer">
+        html+=`<div ${onclick} style="text-align:center;padding:2px 1px;cursor:${canClick?'pointer':'default'}">
           <div style="display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:6px;background:${bg};font-size:9px;color:${col};font-weight:700;padding:0 2px;line-height:1;white-space:nowrap${isT?';outline:1.5px solid var(--brand)':''}">${label}</div>
         </div>`;
       } else {
-        // Puste — plus do dodania
-        html+=`<div ${onclick} style="text-align:center;padding:2px 1px;cursor:${canEdit()?'pointer':'default'}">
-          <div style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;background:${isWe?'rgba(255,255,255,.03)':'rgba(255,255,255,.04)'};font-size:14px;color:rgba(255,255,255,${canEdit()?'.15':'.04'});font-weight:300${isT?';outline:1.5px solid rgba(255,255,255,.12)':''}">${canEdit()?'+':''}</div>
+        // Puste — plus tylko w trybie edycji
+        html+=`<div ${onclick} style="text-align:center;padding:2px 1px;cursor:${canClick?'pointer':'default'}">
+          <div style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;background:${isWe?'rgba(255,255,255,.03)':'rgba(255,255,255,.04)'};font-size:14px;color:rgba(255,255,255,${canClick?'.15':'.04'});font-weight:300${isT?';outline:1.5px solid rgba(255,255,255,.12)':''}">${canClick?'+':''}</div>
         </div>`;
       }
     });
@@ -7792,7 +7800,7 @@ function toggleAvatarMenu(e){
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
-      const reg = await navigator.serviceWorker.register('/sw.js?v=187');
+      const reg = await navigator.serviceWorker.register('/sw.js?v=189');
       reg.update();
       reg.addEventListener('updatefound', () => {
         const newSW = reg.installing;
