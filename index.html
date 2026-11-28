@@ -1201,7 +1201,7 @@ body:not(.view-home) .chat-fab {
 .sw-tile.sw-empty { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.07); }
 .sw-tile.sw-empty.sw-wknd { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.05); }
 .sw-tile.sw-empty.sw-tod  { background: rgba(200,50,30,.1); border: 1px solid rgba(200,50,30,.25); }
-.sw-plus { font-size: 15px; color: rgba(255,255,255,.15); line-height: 1; }
+.sw-plus { font-size: 16px; color: rgba(255,255,255,.5); line-height: 1; font-weight: 300; }
 
 .sw-tile.sw-has {
   background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.22);
@@ -5900,7 +5900,7 @@ function renderMonth(mc){
       } else {
         // Puste — plus tylko w trybie edycji
         html+=`<div ${onclick} style="text-align:center;padding:2px 1px;cursor:${canClick?'pointer':'default'}">
-          <div style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;background:${isWe?'rgba(255,255,255,.03)':'rgba(255,255,255,.04)'};font-size:14px;color:rgba(255,255,255,${canClick?'.15':'.04'});font-weight:300${isT?';outline:1.5px solid rgba(255,255,255,.12)':''}">${canClick?'+':''}</div>
+          <div style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;background:${isWe?'rgba(255,255,255,.03)':'rgba(255,255,255,.04)'};font-size:14px;color:rgba(255,255,255,${canClick?'.5':'.04'});font-weight:300${isT?';outline:1.5px solid rgba(255,255,255,.12)':''}">${canClick?'+':''}</div>
         </div>`;
       }
     });
@@ -7269,50 +7269,28 @@ async function doClockin(){
   const emp=getCurrentEmployee();
   if(!emp){showToast('Brak profilu pracownika');return;}
 
-  // Sprawdź GPS najpierw
+  // Sprawdź GPS w tle (nie blokuje, tylko informuje)
   const btn=document.getElementById('btn-clock-main');
-  if(btn){btn.disabled=true; btn.innerHTML=`<span style="font-size:12px">Sprawdzanie GPS…</span>`;}
+  if(btn){btn.disabled=true; btn.innerHTML=`<span style="font-size:12px">Sprawdzanie…</span>`;}
 
-  let geoResult={error:'pending'};
-  try{ geoResult=await checkGeofence(); }catch(_){}
+  let geoResult={ok:null,lat:null,lon:null,dist:null,error:null};
+  try{ geoResult=await checkGeofence(); }catch(_){ geoResult.error='GPS niedostępny'; }
 
-  if(btn){btn.disabled=false; btn.innerHTML=btn.dataset.origHtml||btn.innerHTML;}
-  updateClockUI();
+  if(btn){btn.disabled=false; updateClockUI();}
 
-  // Pracownik poza restauracją — ZABLOKUJ
-  if(currentRole==='employee' && !geoResult.error && !geoResult.ok){
-    showConfirmModal({
-      icon:'📍',
-      title:'Poza restauracją',
-      subtitle:`Jesteś ${geoResult.dist}m od miejsca pracy.\nLogowanie możliwe tylko w restauracji.`,
-      confirmText:'OK, rozumiem',
-      confirmClass:'',
-      onConfirm:()=>{}
-    });
-    return;
-  }
-
-  // GPS niedostępny dla pracownika — też blokuj
-  if(currentRole==='employee' && geoResult.error){
-    showConfirmModal({
-      icon:'📍',
-      title:'Brak GPS',
-      subtitle:'Nie można sprawdzić lokalizacji. Włącz GPS i spróbuj ponownie.',
-      confirmText:'OK',
-      confirmClass:'',
-      onConfirm:()=>{}
-    });
-    return;
-  }
-
-  // Potwierdzenie rozpoczęcia
+  // Pracownik poza restauracją — OSTRZEŻENIE ale pozwalamy zegarować
   const now=new Date();
   const timeStr=`${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
-  const geoInfo=geoResult.ok?'✅ Lokalizacja potwierdzona':'';
+
+  let geoSubtitle='';
+  if(geoResult.ok===true) geoSubtitle=' · ✅ W restauracji';
+  else if(geoResult.ok===false) geoSubtitle=` · ⚠️ ${geoResult.dist}m od restauracji`;
+  // jeśli error (brak GPS) — nic nie dodajemy
+
   showConfirmModal({
     icon:'🟢',
     title:'Rozpocząć zmianę?',
-    subtitle:`Godzina: ${timeStr}${geoInfo?' · '+geoInfo:''}`,
+    subtitle:`Godzina: ${timeStr}${geoSubtitle}`,
     confirmText:'Tak, zaczynam pracę',
     confirmClass:'',
     onConfirm: async function(){
@@ -7800,7 +7778,7 @@ function toggleAvatarMenu(e){
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
-      const reg = await navigator.serviceWorker.register('/sw.js?v=189');
+      const reg = await navigator.serviceWorker.register('/sw.js?v=190');
       reg.update();
       reg.addEventListener('updatefound', () => {
         const newSW = reg.installing;
