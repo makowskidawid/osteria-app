@@ -1047,6 +1047,22 @@ body:not(.view-home) .chat-fab {
 }
 .section-back-btn svg { width: 18px; height: 18px; stroke: var(--brand); fill: none; stroke-width: 2; }
 .btn-sm { padding: 6px 14px; font-size: 12px; border-radius: 8px; }
+.btn-primary {
+  background: var(--brand);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: -.2px;
+  transition: opacity .12s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-primary:active { opacity: .8; }
+.btn-primary.btn-sm { padding: 6px 14px; font-size: 12px; border-radius: 8px; font-weight: 600; }
 .home-tile { position: relative; display:flex; flex-direction:column; background:linear-gradient(145deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.08) 100%); border:1px solid rgba(255,255,255,.2); border-radius:18px; cursor:pointer; overflow:hidden; backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); box-shadow: 0 4px 20px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.07); transition: transform .12s; }
 .home-tile:active { transform: scale(.97); }
 .home-tile-badge {
@@ -2434,7 +2450,7 @@ async function doLogin() {
     currentUser=data;
     const rows=await sbFetch(`/rest/v1/user_roles?email=eq.${encodeURIComponent(email)}&select=role`).catch(()=>[]);
     // Role overrides: kitchen managers and front managers
-    const ROLE_OVERRIDES={'vanacka6note@gmail.com':'kitchen','oliwka.roloff@gmail.com':'front'};
+    const ROLE_OVERRIDES={'oliwka.roloff@gmail.com':'front'};
     currentRole=ROLE_OVERRIDES[email.toLowerCase()]||rows?.[0]?.role||'employee';
     saveSession();
     // Załaduj employees (mały request) żeby splash miał imię, max 2s timeout
@@ -2471,11 +2487,11 @@ async function doLogin() {
     if(subAv) subAv.textContent=displayFirst.slice(0,2).toUpperCase();
     const menuName=document.getElementById('avatar-menu-name');
     if(menuName) menuName.textContent=email;
+    // Kontrola widoczności dolnej nawigacji wg roli
+    const navDash = document.getElementById('nav-dash');
+    if(navDash) navDash.style.display = canSeeFinance() ? 'flex' : 'none';
     if(!canEdit()){
-      document.getElementById('nav-dash').style.display='flex';
       document.getElementById('nav-emps') && (document.getElementById('nav-emps').style.display='none');
-      const dashBtn = document.getElementById('nav-dash');
-      if(dashBtn) dashBtn.querySelector('span:last-child') && (dashBtn.querySelector('span:last-child').textContent = 'Mój panel');
     }
     // Załaduj chat w tle i startuj polling
     loadChatMessages().then(()=>startGlobalPolling()).catch(()=>{});
@@ -2610,6 +2626,14 @@ async function tryRestoreSession(){
 function canEdit(){return['owner','manager','kitchen','front'].includes(currentRole);}
 function isKitchenRole(){return['owner','manager','kitchen'].includes(currentRole);}
 function isFrontRole(){return['owner','manager','front'].includes(currentRole);}
+// Szef kuchni: właściciel, manager lub kitchen
+function isHeadChef(){return['owner','manager','kitchen'].includes(currentRole);}
+// Dostęp do finansów: TYLKO właściciel
+function canSeeFinance(){return currentRole==='owner';}
+// Edycja grafiku: właściciel, manager, szef kuchni
+function canEditSchedule(){return['owner','manager','kitchen'].includes(currentRole);}
+// Rozliczenia kelnerskie: właściciel, manager, szef kuchni
+function canSeeSettlements(){return['owner','manager','kitchen'].includes(currentRole);}
 
 async function loadAllData(){
   employees=await sbFetch('/rest/v1/employees?select=*&active=eq.true&order=department,name').catch(()=>[]);
@@ -2700,6 +2724,8 @@ function updateSubTopbar(){
 }
 
 function showView(v, pushHistory=true){
+  // Zamknij modal rozliczenia przy każdej zmianie widoku
+  cancelSettlementForm();
   const prev=currentView;
   currentView=v;
   if(pushHistory && prev!==v) history.pushState({view:v},'',`#${v}`);
@@ -2750,6 +2776,7 @@ function renderView(){
   else if(currentView==='emps') renderEmps(mc);
   else if(currentView==='avail') renderAvail(mc);
   else if(currentView==='dash'){
+    if(!canSeeFinance()){ renderStub(mc,'Panel','home','Brak dostępu do panelu managera.'); return; }
     // Pokaż ciemny szkielet od razu — bez białego flashu
     mc.innerHTML=`<div style="min-height:calc(100dvh - 56px);display:flex;flex-direction:column;align-items:center;justify-content:center;"><div style="width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:spin .7s linear infinite;"></div></div>`;
     mc.classList.remove('view-transition'); void mc.offsetWidth; mc.classList.add('view-transition');
@@ -2768,6 +2795,7 @@ function renderView(){
     renderSettlements(mc).catch(e=>console.error(e));
   }
   else if(currentView==='finance'){
+    if(!canSeeFinance()){ renderStub(mc,'Finanse','home','Brak dostępu do danych finansowych.'); return; }
     mc.innerHTML=`<div style="min-height:calc(100dvh - 56px);display:flex;align-items:center;justify-content:center;"><div style="width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:spin .7s linear infinite;"></div></div>`;
     renderFinance(mc).catch(e=>console.error(e));
   }
@@ -2879,6 +2907,11 @@ function renderHome(mc){
     rows.push({id:'settlements', label:'Rozliczenia',  icon:ic('<rect x="2" y="6" width="20" height="13" rx="2.5"/><path d="M2 11h20"/><path d="M6 15h4M15 15h3"/>')});
     rows.push({id:'tardiness',   label:'Spóźnienia',   icon:ic('<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 15.5"/><path d="M18.4 5.6l1.4-1.4"/>')});
     rows.push({id:'dash',        label:'Panel',        icon:ic('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>')});
+  } else if(currentRole==='kitchen'){
+    // Szef kuchni: pracownicy (podgląd), rozliczenia, spóźnienia — bez finansów i panelu
+    rows.push({id:'emps',        label:'Pracownicy',   icon:ic('<circle cx="9" cy="7" r="4"/><path d="M2 21v-1a7 7 0 0 1 14 0v1"/><path d="M19 8v6M22 11h-6"/>')});
+    rows.push({id:'settlements', label:'Rozliczenia',  icon:ic('<rect x="2" y="6" width="20" height="13" rx="2.5"/><path d="M2 11h20"/><path d="M6 15h4M15 15h3"/>')});
+    rows.push({id:'tardiness',   label:'Spóźnienia',   icon:ic('<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 15.5"/><path d="M18.4 5.6l1.4-1.4"/>')});
   }
 
   /* Data i dzień tygodnia do headera */
@@ -5754,18 +5787,27 @@ function renderMonth(mc){
     :employees.filter(e=>e.email===currentUser?.user?.email);
 
   const daysInMonth=last.getDate();
-  // Build array of all days
   const days=Array.from({length:daysInMonth},(_,i)=>{
     const d=new Date(year,month,i+1);
-    const dow=d.getDay(); // 0=Sun
+    const dow=d.getDay();
     const dateStr=`${year}-${pad(month+1)}-${pad(i+1)}`;
-    return{d:i+1,date:dateStr,dow,weekend:dow===0||dow===6};
+    const dowNames=['Nd','Pn','Wt','Śr','Cz','Pt','Sb'];
+    return{d:i+1,date:dateStr,dow,weekend:dow===0||dow===6,dowName:dowNames[dow]};
   });
 
-  let html=`<div style="min-height:100dvh;display:flex;flex-direction:column;"><div class="page-bar">
+  // Skrót godzin — "10-18" z czasu "10:00:00"
+  function fmtH(t){ return t?(t.slice(0,5).replace(':00','')||t.slice(0,5)):''; }
+  function shiftLabel(s){
+    if(!s) return '';
+    const st=fmtH(s.start_time||'10:00');
+    const en=fmtH(s.end_time||'18:00');
+    return st&&en?`${st}–${en}`:'✓';
+  }
+
+  let html=`<div style="display:flex;flex-direction:column;min-height:100dvh">
+  <div class="page-bar">
     <button class="section-back-btn" onclick="goHome()">
-      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
-      Wróć
+      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>Wróć
     </button>
     <div class="page-bar-title">Grafik</div>
     <div class="view-toggle">
@@ -5790,45 +5832,75 @@ function renderMonth(mc){
     </div>`;
   }
 
-  // ── widok miesiąca: pracownik + pasek dni ──
-  html+=`<div class="sm-wrap">`;
+  // ── Nagłówek dni (przyklejony, przewija się poziomo razem z siatką) ──
+  html+=`<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;flex:1">
+  <div style="min-width:${viewEmps.length?Math.max(600,daysInMonth*34+140):600}px">
 
-  let lastDept2='';
+  <!-- Wiersz nagłówkowy z datami -->
+  <div style="display:grid;grid-template-columns:120px repeat(${daysInMonth},1fr);position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid rgba(255,255,255,.07);padding:0 8px">
+    <div style="padding:8px 4px 6px;font-size:11px;color:var(--text-3);font-weight:600">Pracownik</div>
+    ${days.map(day=>{
+      const isT=day.date===tod;
+      const isWe=day.weekend;
+      return `<div style="text-align:center;padding:6px 1px 4px;min-width:30px">
+        <div style="font-size:9px;color:${isWe?'rgba(255,100,80,.7)':'rgba(255,255,255,.3)'};font-weight:500;text-transform:uppercase;line-height:1">${day.dowName}</div>
+        <div style="width:22px;height:22px;border-radius:11px;margin:2px auto 0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:${isT?700:500};color:${isT?'#fff':isWe?'rgba(255,120,80,.9)':'var(--text)'};background:${isT?'var(--brand)':'transparent'}">${day.d}</div>
+      </div>`;
+    }).join('')}
+  </div>`;
+
+  // ── Wiersze pracowników ──
+  let lastDept='';
   viewEmps.forEach((emp,ri)=>{
-    if(canEdit()&&currentDept==='all'&&emp.department!==lastDept2){
-      lastDept2=emp.department;
-      html+=`<div class="sw-dept-sep" style="padding-left:14px">${emp.department}</div>`;
+    if(canEdit()&&currentDept==='all'&&emp.department!==lastDept){
+      lastDept=emp.department;
+      html+=`<div style="grid-column:1/-1;padding:10px 12px 4px;font-size:10px;font-weight:700;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:.6px;background:var(--bg)">${lastDept}</div>`;
     }
     const eS=shifts.filter(s=>s.employee_id===emp.id&&s.date>=from&&s.date<=to);
     let eH=0,eCount=0;
     eS.forEach(s=>{eH+=calcH(s.start_time||'10:00:00',s.end_time||'18:00:00');eCount++;});
 
-    html+=`<div class="sm-emp-row" style="animation-delay:${ri*.04}s">
-      <div class="sm-emp-id">
-        <div class="sw-av" style="background:${avatarColor(emp.name)}">${initials(emp.name)}</div>
-        <div>
-          <div class="sw-empname">${emp.name.split(' ')[0]}</div>
-          ${eH>0?`<div class="sm-emp-stat">${eCount} zm · ${eH.toFixed(0)}h</div>`:`<div class="sm-emp-stat" style="opacity:.3">wolny</div>`}
+    html+=`<div style="display:grid;grid-template-columns:120px repeat(${daysInMonth},1fr);align-items:center;border-bottom:1px solid rgba(255,255,255,.04);padding:0 8px;min-height:44px;animation:fadeSlide .25s ${ri*.03}s both">
+      <!-- Imię + statystyki -->
+      <div style="display:flex;align-items:center;gap:8px;padding:6px 0;min-width:0">
+        <div class="sw-av" style="background:${avatarColor(emp.name)};flex-shrink:0;width:28px;height:28px;font-size:11px">${initials(emp.name)}</div>
+        <div style="min-width:0">
+          <div style="font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${emp.name.split(' ')[0]}</div>
+          <div style="font-size:10px;color:var(--text-3)">${eCount>0?`${eCount}zm · ${eH.toFixed(0)}h`:'—'}</div>
         </div>
-      </div>
-      <div class="sm-days">`;
+      </div>`;
+
     days.forEach(day=>{
       const shift=eS.find(s=>s.date===day.date);
-      const isWe=day.weekend, isT=day.date===tod;
+      const isT=day.date===tod;
+      const isWe=day.weekend;
       const unavail=availDates.find(a=>a.employee_id===emp.id&&a.date===day.date&&a.available===false);
       const onclick=canEdit()?`onclick="openShiftModal('${emp.id}','${emp.name}','${day.date}','${shift?.id||''}')"` :'';
+
       if(unavail&&!shift){
-        html+=`<div class="sm-dot sm-dot-off" title="${day.date}" ${onclick}></div>`;
+        // Niedostępny — czerwone X
+        html+=`<div ${onclick} style="text-align:center;padding:2px 1px;cursor:${canEdit()?'pointer':'default'}">
+          <div style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;background:rgba(255,70,50,.12);font-size:11px;color:rgba(255,80,60,.7);font-weight:700">✕</div>
+        </div>`;
       } else if(shift){
-        html+=`<div class="sm-dot sm-dot-on${isWe?' sm-dot-we':''}${isT?' sm-dot-tod':''}" title="${(shift.start_time||'10:00').slice(0,5)}" ${onclick}></div>`;
+        const label=shiftLabel(shift);
+        const bg=isWe?'rgba(220,160,80,.18)':'rgba(var(--brand-rgb,200,60,40),.18)';
+        const col=isWe?'rgba(220,180,80,1)':'var(--brand-light,#FF8A80)';
+        html+=`<div ${onclick} style="text-align:center;padding:2px 1px;cursor:pointer">
+          <div style="display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:6px;background:${bg};font-size:9px;color:${col};font-weight:700;padding:0 2px;line-height:1;white-space:nowrap${isT?';outline:1.5px solid var(--brand)':''}">${label}</div>
+        </div>`;
       } else {
-        html+=`<div class="sm-dot sm-dot-empty${isWe?' sm-dot-we-empty':''}${isT?' sm-dot-tod-empty':''}" ${onclick}></div>`;
+        // Puste — plus do dodania
+        html+=`<div ${onclick} style="text-align:center;padding:2px 1px;cursor:${canEdit()?'pointer':'default'}">
+          <div style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;background:${isWe?'rgba(255,255,255,.03)':'rgba(255,255,255,.04)'};font-size:14px;color:rgba(255,255,255,${canEdit()?'.15':'.04'});font-weight:300${isT?';outline:1.5px solid rgba(255,255,255,.12)':''}">${canEdit()?'+':''}</div>
+        </div>`;
       }
     });
-    html+=`</div></div>`;
+
+    html+=`</div>`;
   });
 
-  html+=`</div></div>`;
+  html+=`</div></div></div>`;
   mc.innerHTML=html;
 }
 
@@ -5850,15 +5922,15 @@ function renderEmps(mc){
         <div class="emp-row-info">
           <div class="emp-row-name">${emp.name}</div>
           <div class="emp-row-meta"><span class="dept-dot" style="background:${dc};display:inline-block;width:5px;height:5px;border-radius:50%;margin-right:4px;vertical-align:middle"></span>${emp.email||'—'}</div>
-          ${wH>0?`<div class="emp-row-stat">${wH.toFixed(1)}h · ${wC.toFixed(0)} zł ten tydzień</div>`:''}
+          ${wH>0?`<div class="emp-row-stat">${wH.toFixed(1)}h${canSeeFinance()?` · ${wC.toFixed(0)} zł ten tydzień`:''}</div>`:''}
         </div>
-        <div class="emp-rate">
+        ${canSeeFinance()?`<div class="emp-rate">
           <div class="emp-rate-val">${(emp.rate_net||0).toFixed(2)}</div>
           <div class="emp-rate-lbl">zł / h</div>
-        </div>
-        <div class="icon-btn" onclick="openEmpModal('${emp.id}')">
+        </div>`:''}
+        ${canSeeFinance()?`<div class="icon-btn" onclick="openEmpModal('${emp.id}')">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-        </div>
+        </div>`:''}
       </div>`;
     });
     html+=`</div>`;
@@ -7720,7 +7792,7 @@ function toggleAvatarMenu(e){
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
-      const reg = await navigator.serviceWorker.register('/sw.js?v=185');
+      const reg = await navigator.serviceWorker.register('/sw.js?v=187');
       reg.update();
       reg.addEventListener('updatefound', () => {
         const newSW = reg.installing;
