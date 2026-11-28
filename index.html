@@ -7987,36 +7987,44 @@ function toggleAvatarMenu(e){
   });
 })();
 
-// PWA — rejestracja service workera
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', async () => {
-    try {
-      // ?v= zmienia się przy każdym deployu — iOS musi pobrać nowy plik
-      const reg = await navigator.serviceWorker.register('/sw.js?v=198');
-      // Wymuś sprawdzenie aktualizacji natychmiast
-      reg.update();
-      reg.addEventListener('updatefound', () => {
-        const newSW = reg.installing;
-        if (!newSW) return;
-        newSW.addEventListener('statechange', () => {
-          if (newSW.state === 'installed') {
-            // Pomiń oczekiwanie i przejmij kontrolę
-            newSW.postMessage({ type: 'SKIP_WAITING' });
-          }
-        });
+// PWA — rejestracja service workera z agresywnym iOS cache busting
+(async () => {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    // KROK 1: Wyrejestruj WSZYSTKIE stare service workery
+    const regs = await navigator.serviceWorker.getRegistrations();
+    for (const r of regs) {
+      await r.unregister();
+    }
+    // KROK 2: Usuń WSZYSTKIE stare cache
+    const cacheKeys = await caches.keys();
+    await Promise.all(cacheKeys.map(k => caches.delete(k)));
+
+    // KROK 3: Zarejestruj świeży SW
+    const reg = await navigator.serviceWorker.register('/sw.js', {
+      updateViaCache: 'none'  // iOS: nigdy nie używaj przeglądarki cache dla SW
+    });
+
+    reg.addEventListener('updatefound', () => {
+      const newSW = reg.installing;
+      if (!newSW) return;
+      newSW.addEventListener('statechange', () => {
+        if (newSW.state === 'installed') {
+          newSW.postMessage({ type: 'SKIP_WAITING' });
+        }
       });
-      // Gdy SW przejmie kontrolę — przeładuj stronę żeby załadować świeżą wersję
-      let refreshing = false;
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!refreshing) { refreshing = true; window.location.reload(true); }
-      });
-      // iOS fix: jeśli SW już aktywny (waitingWorker) — wymuś update od razu
-      if (reg.waiting) {
-        reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-      }
-    } catch(e) {}
-  });
-}
+    });
+
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!refreshing) { refreshing = true; window.location.reload(true); }
+    });
+
+    if (reg.waiting) {
+      reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+    }
+  } catch(e) {}
+})();
 
 // POWIADOMIENIA — czas aktywnej zmiany co godzinę
 async function requestNotifPermission(){
