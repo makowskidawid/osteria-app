@@ -5183,54 +5183,51 @@ async function loadBoard(){
       const isTask=r.category==='task';
       const d=new Date(r.created_at);
       const postedStr=`${d.getDate()}.${String(d.getMonth()+1).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-      /* ---- kolory z gradientem ---- */
-      let cardGrad, accentColor, dateColBg, labelTxt;
+
+      /* kolory wg kategorii */
+      let bg, accent, labelTxt;
       if(isUrgent){
-        cardGrad='linear-gradient(135deg,#B01E0E 0%,#7A1208 100%)';
-        accentColor='#FF6B5B'; dateColBg='rgba(0,0,0,.3)'; labelTxt='⚠ PILNE';
+        bg='#2D0A06'; accent='#FF4D3A'; labelTxt='⚠ PILNE';
       } else if(isTask){
-        cardGrad='linear-gradient(135deg,#A86200 0%,#6B3D00 100%)';
-        accentColor='#FFB347'; dateColBg='rgba(0,0,0,.3)'; labelTxt='ZADANIE';
+        bg='#1E1400'; accent='#F0A500'; labelTxt='✓ ZADANIE';
       } else {
-        cardGrad='linear-gradient(135deg,#1C1C1E 0%,#2C1A1A 60%,#1C1C1E 100%)';
-        accentColor='#E03520'; dateColBg='rgba(224,53,32,.2)'; labelTxt='';
+        bg='#1C1C1E'; accent='#E03520'; labelTxt='';
       }
-      /* ---- blok daty po lewej (jak bilet eventowy) ---- */
-      let leftCol='', rightPad='20px';
+
+      /* karta z datą eventu — layout biletowy */
       if(r.event_date){
         const ed=new Date(r.event_date+'T00:00:00');
-        rightPad='0';
-        leftCol=`<div style="display:flex;min-height:110px">
-          <div style="background:${dateColBg};border-right:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 18px;min-width:76px;flex-shrink:0">
-            <div style="font-size:10px;font-weight:800;letter-spacing:.14em;color:${accentColor};margin-bottom:4px;text-transform:uppercase">${DS[ed.getDay()]}</div>
-            <div style="font-size:52px;font-weight:900;color:#fff;line-height:1;letter-spacing:-2px">${String(ed.getDate()).padStart(2,'0')}</div>
-            <div style="font-size:11px;font-weight:700;color:rgba(255,255,255,.55);margin-top:4px;letter-spacing:.06em">${MS[ed.getMonth()]} ${String(ed.getFullYear()).slice(2)}</div>
-          </div>
-          <div style="flex:1;padding:18px 16px;display:flex;flex-direction:column;justify-content:center">
-            ${labelTxt?`<div style="font-size:9px;font-weight:800;letter-spacing:.16em;color:${accentColor};text-transform:uppercase;margin-bottom:8px">${labelTxt}</div>`:''}
-            <div style="font-size:20px;font-weight:800;color:#fff;line-height:1.2;letter-spacing:-.3px">${r.title}</div>
-            ${r.body?`<div style="font-size:13px;color:rgba(255,255,255,.5);line-height:1.5;margin-top:7px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${r.body}</div>`:''}
-            <div style="margin-top:10px"><span style="font-size:10px;color:rgba(255,255,255,.3)">${postedStr}</span></div>
+        return`<div onclick="openBoardDetail(${idx})" style="background:${bg};border-radius:20px;overflow:hidden;cursor:pointer;box-shadow:0 2px 24px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.07)" ontouchstart="this.style.opacity='.75'" ontouchend="this.style.opacity='1'">
+          ${r.pinned?`<div style="background:rgba(255,255,255,.05);padding:6px 16px;font-size:11px;font-weight:700;color:rgba(255,255,255,.5);letter-spacing:.06em">📌 PRZYPIĘTE</div>`:''}
+          <div style="display:flex;min-height:120px">
+            <div style="background:${accent};display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 16px;min-width:80px;flex-shrink:0">
+              <div style="font-size:11px;font-weight:800;letter-spacing:.1em;color:rgba(255,255,255,.8);text-transform:uppercase">${DS[ed.getDay()]}</div>
+              <div style="font-size:56px;font-weight:900;color:#fff;line-height:1;letter-spacing:-2px;margin:2px 0">${String(ed.getDate()).padStart(2,'0')}</div>
+              <div style="font-size:12px;font-weight:700;color:rgba(255,255,255,.75);text-transform:uppercase">${MS[ed.getMonth()]}</div>
+            </div>
+            <div style="flex:1;padding:20px 18px;display:flex;flex-direction:column;justify-content:center;gap:6px">
+              ${labelTxt?`<div style="font-size:10px;font-weight:800;letter-spacing:.14em;color:${accent};text-transform:uppercase">${labelTxt}</div>`:''}
+              <div style="font-size:22px;font-weight:800;color:#fff;line-height:1.2;letter-spacing:-.3px">${r.title}</div>
+              ${r.body?`<div style="font-size:13px;color:rgba(255,255,255,.45);line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${r.body}</div>`:''}
+              <div style="font-size:11px;color:rgba(255,255,255,.25);margin-top:2px">${postedStr}</div>
+            </div>
           </div>
         </div>`;
       }
-      /* ---- karta bez daty — z paskiem akcentu po lewej ---- */
-      const noDateCard=!r.event_date?`<div style="display:flex;min-height:100px">
-        <div style="width:5px;background:${accentColor};flex-shrink:0"></div>
-        <div style="flex:1;padding:18px 18px 16px 16px">
-          ${labelTxt?`<div style="font-size:9px;font-weight:800;letter-spacing:.16em;color:${accentColor};text-transform:uppercase;margin-bottom:9px">${labelTxt}</div>`:''}
-          <div style="font-size:22px;font-weight:800;color:#fff;line-height:1.2;letter-spacing:-.4px;margin-bottom:${r.body?'9px':'0'}">${r.title}</div>
-          ${r.body?`<div style="font-size:14px;color:rgba(255,255,255,.5);line-height:1.55;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-bottom:10px">${r.body}</div>`:''}
-          <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between">
-            <span style="font-size:11px;font-weight:600;color:rgba(255,255,255,.35)">${r.employees?.name||''}</span>
-            <span style="font-size:10px;color:rgba(255,255,255,.25)">${postedStr}</span>
+
+      /* karta bez daty — duży tytuł, kolorowy top-bar */
+      return`<div onclick="openBoardDetail(${idx})" style="background:${bg};border-radius:20px;overflow:hidden;cursor:pointer;box-shadow:0 2px 24px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.07)" ontouchstart="this.style.opacity='.75'" ontouchend="this.style.opacity='1'">
+        <div style="height:4px;background:${accent}"></div>
+        ${r.pinned?`<div style="padding:6px 18px;font-size:11px;font-weight:700;color:rgba(255,255,255,.45);letter-spacing:.06em">📌 PRZYPIĘTE</div>`:''}
+        <div style="padding:20px 20px 18px">
+          ${labelTxt?`<div style="display:inline-block;background:${accent}22;border:1px solid ${accent}66;border-radius:12px;padding:3px 10px;font-size:10px;font-weight:800;letter-spacing:.12em;color:${accent};text-transform:uppercase;margin-bottom:12px">${labelTxt}</div>`:''}
+          <div style="font-size:26px;font-weight:800;color:#fff;line-height:1.2;letter-spacing:-.5px">${r.title}</div>
+          ${r.body?`<div style="font-size:14px;color:rgba(255,255,255,.45);line-height:1.6;margin-top:10px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical">${r.body}</div>`:''}
+          <div style="margin-top:14px;display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:12px;font-weight:600;color:rgba(255,255,255,.35)">${r.employees?.name||''}</span>
+            <span style="font-size:11px;color:rgba(255,255,255,.2)">${postedStr}</span>
           </div>
         </div>
-      </div>`:'';
-      return`<div onclick="openBoardDetail(${idx})" style="background:${cardGrad};border-radius:18px;overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s;box-shadow:0 4px 20px rgba(0,0,0,.35);${r.pinned?'outline:2px solid '+accentColor+'80;outline-offset:-2px;':''}" ontouchstart="this.style.transform='scale(.97)';this.style.boxShadow='0 1px 6px rgba(0,0,0,.5)'" ontouchend="this.style.transform='';this.style.boxShadow='0 4px 20px rgba(0,0,0,.35)'" onmousedown="this.style.transform='scale(.97)'" onmouseup="this.style.transform=''">
-        ${r.pinned?`<div style="background:rgba(0,0,0,.25);padding:5px 14px;text-align:right;font-size:12px;color:rgba(255,255,255,.7);font-weight:600;font-size:11px;letter-spacing:.05em">📌 PRZYPIĘTE</div>`:''}
-        ${leftCol}
-        ${noDateCard}
       </div>`;
     }).join('');
   }catch(e){
@@ -7991,7 +7988,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v199';
+    const CURRENT_CACHE = 'osteria-v200';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
