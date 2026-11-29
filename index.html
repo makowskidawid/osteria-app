@@ -5160,7 +5160,7 @@ function renderBoard(mc){
       <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
       Wróć
     </button>
-    <div class="page-bar-title">Tablica</div>
+    <div class="page-bar-title" style="color:#FF0000;font-size:22px">Tablica ✓</div>
     ${canEdit()?`<button class="btn-primary btn-sm" onclick="openAddBoard()">+ Dodaj</button>`:''}
   </div>
   <div id="board-list" style="padding:8px 14px 24px;display:flex;flex-direction:column;gap:8px">
@@ -7996,7 +7996,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v207';
+    const CURRENT_CACHE = 'osteria-v208';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
