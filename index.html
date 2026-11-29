@@ -5923,13 +5923,18 @@ function renderSched(mc){
     renderEmployeeDashboard(mc);
     return;
   }
-  // Manager: odśwież availDates przy każdym wejściu do grafiku
-  sbFetch('/rest/v1/availability_dates?select=*').then(r=>{
-    if(Array.isArray(r)&&r.length>=0){
-      availDates=r;
-      if(currentView==='sched') renderView();
-    }
-  }).catch(()=>{});
+  // Manager: odśwież availDates raz po wejściu do grafiku (bez pętli)
+  if(!window._availRefreshing){
+    window._availRefreshing=true;
+    sbFetch('/rest/v1/availability_dates?select=*').then(r=>{
+      window._availRefreshing=false;
+      if(Array.isArray(r)&&r.length>=0){
+        const changed=JSON.stringify(r)!==JSON.stringify(availDates);
+        availDates=r;
+        if(changed&&currentView==='sched') renderView();
+      }
+    }).catch(()=>{window._availRefreshing=false;});
+  }
   if(schedView==='week') renderWeek(mc);
   else renderMonth(mc);
 }
@@ -8314,7 +8319,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v230';
+    const CURRENT_CACHE = 'osteria-v231';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
