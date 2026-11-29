@@ -2720,7 +2720,8 @@ async function loadShiftsForCurrentPeriod(){
     const m=getMonthRange(currentMonthOffset);
     from=m.from; to=m.to;
   }
-  shifts=await sbFetch(`/rest/v1/shifts?select=*&date=gte.${from}&date=lte.${to}`).catch(()=>[]);
+  shifts=await sbFetch(`/rest/v1/shifts?select=*&date=gte.${from}&date=lte.${to}&order=date&limit=500`).catch(()=>[]);
+  if(!Array.isArray(shifts)) shifts=[];
 }
 
 function getWeekRange(offset){
@@ -8319,7 +8320,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v231';
+    const CURRENT_CACHE = 'osteria-v232';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
