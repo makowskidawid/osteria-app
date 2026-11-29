@@ -2349,19 +2349,43 @@ body:not(.view-home) .chat-fab {
 
 <!-- SHIFT MODAL -->
 <div class="modal-overlay" id="shift-modal">
-  <div class="modal">
-    <div class="modal-pill"></div>
-    <div class="modal-title" id="sm-title">Dodaj zmianę</div>
-    <div class="modal-sub" id="sm-sub"></div>
-    <input type="hidden" id="sm-shift-id">
-    <div class="mfield"><label>Godzina rozpoczęcia</label><input type="time" id="sm-start" value="10:00"></div>
-    <div class="mfield"><label>Godzina zakończenia</label><input type="time" id="sm-end" value="18:00"></div>
-    <div class="mfield"><label>Notatka (opcjonalnie)</label><input type="text" id="sm-note" placeholder="np. otwarcie, kuchnia..."></div>
-    <div class="cost-preview" id="sm-cost-preview">Koszt zmiany: <strong id="sm-cost-val"></strong></div>
-    <div class="modal-actions">
-      <button class="mbtn-cancel" onclick="closeModal('shift-modal')">Anuluj</button>
-      <button class="mbtn-delete" id="sm-delete" onclick="deleteShift()" style="display:none">Usuń</button>
-      <button class="mbtn-save" onclick="saveShift()">Zapisz</button>
+  <div class="modal" style="padding:0;overflow:hidden">
+    <!-- Handle -->
+    <div style="display:flex;justify-content:center;padding:14px 0 0;flex-shrink:0">
+      <div style="width:36px;height:4px;border-radius:3px;background:rgba(255,255,255,.12)"></div>
+    </div>
+    <!-- Hero banner -->
+    <div id="sm-hero" style="padding:18px 24px 22px">
+      <div style="display:flex;align-items:center;gap:14px">
+        <div id="sm-avatar" style="width:48px;height:48px;border-radius:50%;background:rgba(224,53,32,.18);border:1.5px solid rgba(224,53,32,.35);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#E03520;flex-shrink:0">?</div>
+        <div>
+          <div id="sm-title" style="font-size:20px;font-weight:800;color:#fff;letter-spacing:-.5px;line-height:1.1">Nowa zmiana</div>
+          <div id="sm-sub" style="font-size:13px;color:rgba(255,255,255,.45);margin-top:3px"></div>
+        </div>
+        <div id="sm-badge" style="margin-left:auto;font-size:11px;font-weight:700;color:rgba(224,53,32,.9);background:rgba(224,53,32,.12);border:1px solid rgba(224,53,32,.2);border-radius:20px;padding:4px 10px;white-space:nowrap">Nowa</div>
+      </div>
+      <!-- Date pill -->
+      <div id="sm-date-pill" style="margin-top:16px;display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px 14px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span id="sm-date-txt" style="font-size:13px;font-weight:600;color:rgba(255,255,255,.7)">—</span>
+      </div>
+    </div>
+    <!-- Thin separator -->
+    <div style="height:1px;background:rgba(255,255,255,.07);margin:0 24px"></div>
+    <!-- Fields -->
+    <div style="padding:20px 24px 0">
+      <input type="hidden" id="sm-shift-id">
+      <div class="mrow" style="margin-bottom:12px">
+        <div class="mfield" style="margin-bottom:0"><label>Godzina rozpoczęcia</label><input type="time" id="sm-start" value="10:00"></div>
+        <div class="mfield" style="margin-bottom:0"><label>Godzina zakończenia</label><input type="time" id="sm-end" value="18:00"></div>
+      </div>
+      <div class="mfield"><label>Notatka (opcjonalnie)</label><input type="text" id="sm-note" placeholder="np. otwarcie, kuchnia..."></div>
+      <div class="cost-preview" id="sm-cost-preview" style="margin-bottom:4px">Koszt zmiany: <strong id="sm-cost-val"></strong></div>
+      <div class="modal-actions" style="padding-bottom:4px">
+        <button class="mbtn-cancel" onclick="closeModal('shift-modal')">Anuluj</button>
+        <button class="mbtn-delete" id="sm-delete" onclick="deleteShift()" style="display:none">Usuń</button>
+        <button class="mbtn-save" onclick="saveShift()">Zapisz</button>
+      </div>
     </div>
   </div>
 </div>
@@ -6864,9 +6888,20 @@ function openShiftModal(empId,empName,date,shiftId){
   const shift=shiftId?shifts.find(s=>s.id===shiftId):null;
   const emp=employees.find(e=>e.id===empId);
   currentShiftEmpId=empId; currentShiftDate=date;
-  document.getElementById('sm-title').textContent=shift?'Edytuj zmianę':'Nowa zmiana';
+  // Hero: avatar initials
+  const initials=(empName||'?').trim().split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+  document.getElementById('sm-avatar').textContent=initials;
+  // Title = employee name, sub = Nowa/Edytuj zmiana
+  document.getElementById('sm-title').textContent=empName||'Pracownik';
+  document.getElementById('sm-sub').textContent=shift?'Edytuj zmianę':'Nowa zmiana';
+  // Badge
+  document.getElementById('sm-badge').textContent=shift?'Edycja':'Nowa';
+  // Date pill
   const d=new Date(date+'T12:00:00');
-  document.getElementById('sm-sub').textContent=`${empName} · ${['Nd','Pon','Wt','Śr','Czw','Pt','Sob'][d.getDay()]} ${d.getDate()}.${pad(d.getMonth()+1)}`;
+  const days=['Niedziela','Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
+  const months=['sty','lut','mar','kwi','maj','cze','lip','sie','wrz','paź','lis','gru'];
+  document.getElementById('sm-date-txt').textContent=`${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]}`;
+  // Fields
   document.getElementById('sm-shift-id').value=shiftId||'';
   document.getElementById('sm-start').value=(shift?.start_time||'10:00:00').slice(0,5);
   document.getElementById('sm-end').value=(shift?.end_time||'18:00:00').slice(0,5);
@@ -8019,7 +8054,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v218';
+    const CURRENT_CACHE = 'osteria-v219';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
