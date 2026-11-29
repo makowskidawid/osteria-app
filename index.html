@@ -6633,6 +6633,20 @@ function changeAvailMonth(d){
   renderView();
 }
 
+let _availAutoSaveTimer=null;
+function scheduleAutoSave(){
+  if(_availAutoSaveTimer) clearTimeout(_availAutoSaveTimer);
+  _availAutoSaveTimer=setTimeout(()=>{
+    // Znajdź empId i prefix z renderowanego formularza
+    const btn=document.querySelector('.avail-save-btn');
+    if(btn&&!btn.disabled){
+      const onclick=btn.getAttribute('onclick')||'';
+      const m=onclick.match(/saveAvailability\('([^']+)','([^']+)'\)/);
+      if(m) saveAvailability(m[1],m[2]);
+    }
+  },1500);
+}
+
 function togglePendingUnavail(date){
   if(pendingUnavail.has(date)) pendingUnavail.delete(date);
   else pendingUnavail.add(date);
@@ -6659,6 +6673,7 @@ function togglePendingUnavail(date){
       sb.innerHTML='Nie zaznaczono żadnych dni niedostępności — jesteś dostępny cały miesiąc';
     }
   }
+  scheduleAutoSave();
 }
 
 function setPendingNote(date,val){
@@ -6675,7 +6690,7 @@ function clearPendingUnavail(){
 
 async function saveAvailability(empId,prefix){
   const btn=document.querySelector('.avail-save-btn');
-  if(btn){btn.disabled=true;btn.textContent='Zapisywanie...';}
+  if(btn){btn.disabled=true;btn.textContent='⏳ Zapisywanie...';}
   try{
     // 1. Delete all existing availability_dates for this employee & month
     await sbFetch(`/rest/v1/availability_dates?employee_id=eq.${empId}&date=gte.${prefix}-01&date=lte.${prefix}-31`,{method:'DELETE'});
@@ -6690,8 +6705,8 @@ async function saveAvailability(empId,prefix){
       availDates=availDates.filter(a=>!(a.employee_id===empId&&a.date.startsWith(prefix)));
     }
     pendingUnavailDirty=false;
-    showToast('✓ Dyspozycja zapisana');
-    renderView();
+    if(btn){btn.disabled=false;btn.textContent='✓ Zapisano';}
+    setTimeout(()=>{if(btn&&btn.textContent==='✓ Zapisano')btn.textContent='Zapisz dyspozycję';},3000);
   }catch(e){
     showToast('Błąd zapisu: '+e.message.slice(0,60));
     if(btn){btn.disabled=false;btn.textContent='Zapisz dyspozycję';}
@@ -8291,7 +8306,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v227';
+    const CURRENT_CACHE = 'osteria-v228';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
