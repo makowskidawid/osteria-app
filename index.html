@@ -6251,17 +6251,17 @@ function renderMonth(mc){
 
   // ── Nagłówek dni (przyklejony, przewija się poziomo razem z siatką) ──
   html+=`<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;flex:1">
-  <div style="min-width:${viewEmps.length?Math.max(600,daysInMonth*34+140):600}px">
+  <div style="min-width:${viewEmps.length?Math.max(500,daysInMonth*28+90):500}px">
 
   <!-- Wiersz nagłówkowy z datami -->
-  <div style="display:grid;grid-template-columns:120px repeat(${daysInMonth},1fr);position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid rgba(255,255,255,.07);padding:0 8px">
-    <div style="padding:8px 4px 6px;font-size:11px;color:var(--text-3);font-weight:600">Pracownik</div>
+  <div style="display:grid;grid-template-columns:80px repeat(${daysInMonth},1fr);position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid rgba(255,255,255,.07);padding:0 4px">
+    <div style="padding:8px 4px 6px;font-size:10px;color:var(--text-3);font-weight:600">Pracownik</div>
     ${days.map(day=>{
       const isT=day.date===tod;
       const isWe=day.weekend;
-      return `<div style="text-align:center;padding:6px 1px 4px;min-width:30px">
-        <div style="font-size:9px;color:${isWe?'rgba(255,100,80,.7)':'rgba(255,255,255,.3)'};font-weight:500;text-transform:uppercase;line-height:1">${day.dowName}</div>
-        <div style="width:22px;height:22px;border-radius:11px;margin:2px auto 0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:${isT?700:500};color:${isT?'#fff':isWe?'rgba(255,120,80,.9)':'var(--text)'};background:${isT?'var(--brand)':'transparent'}">${day.d}</div>
+      return `<div style="text-align:center;padding:5px 0 3px;min-width:26px">
+        <div style="font-size:7.5px;color:${isWe?'rgba(255,100,80,.7)':'rgba(255,255,255,.3)'};font-weight:600;text-transform:uppercase;line-height:1">${day.dowName.slice(0,2)}</div>
+        <div style="width:19px;height:19px;border-radius:10px;margin:2px auto 0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:${isT?700:500};color:${isT?'#fff':isWe?'rgba(255,120,80,.9)':'var(--text)'};background:${isT?'var(--brand)':'transparent'}">${day.d}</div>
       </div>`;
     }).join('')}
   </div>`;
@@ -6277,13 +6277,13 @@ function renderMonth(mc){
     let eH=0,eCount=0;
     eS.forEach(s=>{eCount++;if((s.shift_type||'work')==='work')eH+=calcH(s.start_time||'10:00:00',s.end_time||'18:00:00');});
 
-    html+=`<div style="display:grid;grid-template-columns:120px repeat(${daysInMonth},1fr);align-items:center;border-bottom:1px solid rgba(255,255,255,.04);padding:0 8px;min-height:44px;animation:fadeSlide .25s ${ri*.03}s both">
+    html+=`<div style="display:grid;grid-template-columns:80px repeat(${daysInMonth},1fr);align-items:center;border-bottom:1px solid rgba(255,255,255,.04);padding:0 4px;min-height:40px;animation:fadeSlide .25s ${ri*.03}s both">
       <!-- Imię + statystyki -->
-      <div style="display:flex;align-items:center;gap:8px;padding:6px 0;min-width:0">
-        <div class="sw-av" style="background:${avatarColor(emp.name)};flex-shrink:0;width:28px;height:28px;font-size:11px">${initials(emp.name)}</div>
+      <div style="display:flex;align-items:center;gap:5px;padding:4px 0;min-width:0">
+        <div class="sw-av" style="background:${avatarColor(emp.name)};flex-shrink:0;width:24px;height:24px;font-size:9px">${initials(emp.name)}</div>
         <div style="min-width:0">
-          <div style="font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${emp.name.split(' ')[0]}</div>
-          <div style="font-size:10px;color:var(--text-3)">${eCount>0?`${eCount}zm · ${eH.toFixed(0)}h`:'—'}</div>
+          <div style="font-size:11px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${emp.name.split(' ')[0]}</div>
+          <div style="font-size:9px;color:var(--text-3)">${eCount>0?`${eCount}zm·${eH.toFixed(0)}h`:'—'}</div>
         </div>
       </div>`;
 
@@ -6299,13 +6299,12 @@ function renderMonth(mc){
         if(canEditSchedule()&&schedEditMode){
           // Edit mode: soft "wolne" indicator, clickable
           const noteLabel=(unavail.note||'wolne').slice(0,5);
-          html+=`<div ${onclick} style="text-align:center;padding:2px 1px;cursor:pointer" title="${unavail.note||'Niedostępny'}">
-            <div style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;background:rgba(120,120,120,.15);font-size:8px;color:rgba(255,255,255,.35);font-weight:600;letter-spacing:.2px;text-transform:lowercase">${noteLabel}</div>
+          html+=`<div ${onclick} style="text-align:center;padding:1px 0;cursor:pointer" title="${unavail.note||'Niedostępny'}">
+            <div style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:5px;background:rgba(120,120,120,.15);font-size:7px;color:rgba(255,255,255,.35);font-weight:600;letter-spacing:.1px;text-transform:lowercase">${noteLabel}</div>
           </div>`;
         } else {
-          // Normal view: plain empty cell
-          html+=`<div style="text-align:center;padding:2px 1px;cursor:default">
-            <div style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;background:${isWe?'rgba(255,255,255,.03)':'rgba(255,255,255,.04)'}${isT?';outline:1.5px solid rgba(255,255,255,.12)':''}"></div>
+          html+=`<div style="text-align:center;padding:1px 0;cursor:default">
+            <div style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:5px;background:${isWe?'rgba(255,255,255,.03)':'rgba(255,255,255,.04)'}${isT?';outline:1.5px solid rgba(255,255,255,.12)':''}"></div>
           </div>`;
         }
       } else if(shift){
@@ -6320,13 +6319,12 @@ function renderMonth(mc){
           bg=isWe?'rgba(220,160,80,.18)':'rgba(var(--brand-rgb,200,60,40),.18)';
           col=isWe?'rgba(220,180,80,1)':'var(--brand-light,#FF8A80)';
         }
-        html+=`<div ${onclick} style="text-align:center;padding:2px 1px;cursor:${canClick?'pointer':'default'}">
-          <div style="display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:6px;background:${bg};font-size:9px;color:${col};font-weight:700;padding:0 2px;line-height:1;white-space:nowrap${isT?';outline:1.5px solid var(--brand)':''}">${label}</div>
+        html+=`<div ${onclick} style="text-align:center;padding:1px 0;cursor:${canClick?'pointer':'default'}">
+          <div style="display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;border-radius:5px;background:${bg};font-size:8px;color:${col};font-weight:700;padding:0 2px;line-height:1;white-space:nowrap${isT?';outline:1.5px solid var(--brand)':''}">${label}</div>
         </div>`;
       } else {
-        // Puste — plus tylko w trybie edycji
-        html+=`<div ${onclick} style="text-align:center;padding:2px 1px;cursor:${canClick?'pointer':'default'}">
-          <div style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;background:${isWe?'rgba(255,255,255,.03)':'rgba(255,255,255,.04)'};font-size:14px;color:rgba(255,255,255,${canClick?'.5':'.04'});font-weight:300${isT?';outline:1.5px solid rgba(255,255,255,.12)':''}">${canClick?'+':''}</div>
+        html+=`<div ${onclick} style="text-align:center;padding:1px 0;cursor:${canClick?'pointer':'default'}">
+          <div style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:5px;background:${isWe?'rgba(255,255,255,.03)':'rgba(255,255,255,.04)'};font-size:13px;color:rgba(255,255,255,${canClick?'.5':'.04'});font-weight:300${isT?';outline:1.5px solid rgba(255,255,255,.12)':''}">${canClick?'+':''}</div>
         </div>`;
       }
     });
@@ -8306,7 +8304,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v228';
+    const CURRENT_CACHE = 'osteria-v229';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
