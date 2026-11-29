@@ -5234,7 +5234,6 @@ async function loadBoard(){
         <!-- tytuł duży -->
         <div style="font-size:20px;font-weight:800;color:#fff;letter-spacing:-.5px;line-height:1.2;margin-bottom:${previewTxt||r.event_date?'10px':'0'}">${r.title}</div>
         <!-- preview treści -->
-        ${previewTxt?`<div style="font-size:14px;color:rgba(255,255,255,.45);line-height:1.6;margin-bottom:${r.event_date?'10px':'0'}">${previewTxt}</div>`:''}
         <!-- event date badge -->
         ${r.event_date?`<div style="display:inline-flex;align-items:center;gap:6px;background:${accent}15;border:1px solid ${accent}30;border-radius:10px;padding:5px 10px;align-self:flex-start">
           <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="${accent}" stroke-width="2.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
@@ -8031,7 +8030,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v214';
+    const CURRENT_CACHE = 'osteria-v215';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
