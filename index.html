@@ -1219,6 +1219,10 @@ body:not(.view-home) .chat-fab {
 .sw-off-x { font-size: 10px; color: rgba(252,165,165,.5); font-weight: 700; }
 .sw-tile.sw-off-soft { background: rgba(255,255,255,.03); border: 1px dashed rgba(255,255,255,.1); cursor: pointer; }
 .sw-off-label { font-size: 8px; color: rgba(255,255,255,.3); font-weight: 600; letter-spacing: .3px; text-transform: lowercase; }
+.sw-tile.sw-type-off { background: rgba(80,80,80,.18); }
+.sw-tile.sw-type-off .sw-hrs { color: rgba(255,255,255,.4); font-size: 9px; letter-spacing: .5px; }
+.sw-tile.sw-type-holiday { background: rgba(60,120,200,.15); }
+.sw-tile.sw-type-holiday .sw-hrs { color: rgba(120,180,255,.8); font-size: 9px; letter-spacing: .5px; }
 
 /* Separator działów */
 .sw-dept-sep {
@@ -2385,9 +2389,17 @@ body:not(.view-home) .chat-fab {
     <!-- Fields -->
     <div style="padding:20px 24px 0">
       <input type="hidden" id="sm-shift-id">
-      <div class="mrow" style="margin-bottom:12px">
-        <div class="mfield" style="margin-bottom:0"><label>Godzina rozpoczęcia</label><input type="time" id="sm-start" value="10:00"></div>
-        <div class="mfield" style="margin-bottom:0"><label>Godzina zakończenia</label><input type="time" id="sm-end" value="18:00"></div>
+      <!-- Typ zmiany -->
+      <div style="display:flex;gap:6px;margin-bottom:14px;">
+        <button id="sm-type-work" onclick="setShiftType('work')" style="flex:1;padding:9px 4px;border-radius:10px;border:1.5px solid var(--border-2);background:rgba(255,255,255,.08);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font);transition:all .15s">🕐 Zmiana</button>
+        <button id="sm-type-off" onclick="setShiftType('off')" style="flex:1;padding:9px 4px;border-radius:10px;border:1.5px solid var(--border-2);background:rgba(255,255,255,.04);color:var(--text-3);font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font);transition:all .15s">🚫 OFF</button>
+        <button id="sm-type-holiday" onclick="setShiftType('holiday')" style="flex:1;padding:9px 4px;border-radius:10px;border:1.5px solid var(--border-2);background:rgba(255,255,255,.04);color:var(--text-3);font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font);transition:all .15s">🏖️ Wolne</button>
+      </div>
+      <div id="sm-time-fields">
+        <div class="mrow" style="margin-bottom:12px">
+          <div class="mfield" style="margin-bottom:0"><label>Godzina rozpoczęcia</label><input type="time" id="sm-start" value="10:00"></div>
+          <div class="mfield" style="margin-bottom:0"><label>Godzina zakończenia</label><input type="time" id="sm-end" value="18:00"></div>
+        </div>
       </div>
       <div class="mfield"><label>Notatka (opcjonalnie)</label><input type="text" id="sm-note" placeholder="np. otwarcie, kuchnia..."></div>
       <div class="cost-preview" id="sm-cost-preview" style="margin-bottom:4px">Koszt zmiany: <strong id="sm-cost-val"></strong></div>
@@ -5896,6 +5908,16 @@ function setDept(d){currentDept=d;renderView();}
 
 // ── SCHEDULE ──
 function renderSched(mc){
+  // Auto-refresh co 60s gdy jesteśmy w grafiku (synchronizacja z innymi)
+  if(!window._schedRefreshInt){
+    window._schedRefreshInt=setInterval(async()=>{
+      if(currentView==='sched'&&!schedEditMode){
+        await loadShiftsForCurrentPeriod().catch(()=>{});
+        availDates=await sbFetch('/rest/v1/availability_dates?select=*').catch(()=>availDates);
+        if(currentView==='sched') renderView();
+      }
+    },60000);
+  }
   // Pracownik (nie-manager) widzi swój dashboard zamiast tabeli
   if(!canEditSchedule()){
     renderEmployeeDashboard(mc);
@@ -6137,13 +6159,19 @@ function renderWeek(mc){
           html+=`<div class="sw-tile sw-empty${isWe?' sw-wknd':''}${isT?' sw-tod':''}"></div>`;
         }
       } else if(shift){
-        const hS=(shift.start_time||'10:00').slice(0,5);
-        const hE=(shift.end_time||'18:00').slice(0,5);
-        const h=calcH(shift.start_time||'10:00:00',shift.end_time||'18:00:00');
-        html+=`<div class="sw-tile sw-has${isWe?' sw-wknd':''}${isT?' sw-tod':''}" ${onclick}>
-          <span class="sw-time">${hS}</span>
-          <span class="sw-hrs">${h.toFixed(0)}h</span>
-        </div>`;
+        const stype=shift.shift_type||'work';
+        if(stype==='off'){
+          html+=`<div class="sw-tile sw-has sw-type-off${isWe?' sw-wknd':''}${isT?' sw-tod':''}" ${onclick}><span class="sw-hrs" style="font-size:9px;letter-spacing:.5px">OFF</span></div>`;
+        } else if(stype==='holiday'){
+          html+=`<div class="sw-tile sw-has sw-type-holiday${isWe?' sw-wknd':''}${isT?' sw-tod':''}" ${onclick}><span class="sw-hrs" style="font-size:9px;letter-spacing:.5px">W</span></div>`;
+        } else {
+          const hS=(shift.start_time||'10:00').slice(0,5);
+          const h=calcH(shift.start_time||'10:00:00',shift.end_time||'18:00:00');
+          html+=`<div class="sw-tile sw-has${isWe?' sw-wknd':''}${isT?' sw-tod':''}" ${onclick}>
+            <span class="sw-time">${hS}</span>
+            <span class="sw-hrs">${h.toFixed(0)}h</span>
+          </div>`;
+        }
       } else {
         html+=`<div class="sw-tile sw-empty${isWe?' sw-wknd':''}${isT?' sw-tod':''}" ${onclick}>${canClick?'<span class="sw-plus">+</span>':''}</div>`;
       }
@@ -6278,9 +6306,17 @@ function renderMonth(mc){
           </div>`;
         }
       } else if(shift){
-        const label=shiftLabel(shift);
-        const bg=isWe?'rgba(220,160,80,.18)':'rgba(var(--brand-rgb,200,60,40),.18)';
-        const col=isWe?'rgba(220,180,80,1)':'var(--brand-light,#FF8A80)';
+        const stype=shift.shift_type||'work';
+        let label,bg,col;
+        if(stype==='off'){
+          label='OFF'; bg='rgba(80,80,80,.2)'; col='rgba(255,255,255,.4)';
+        } else if(stype==='holiday'){
+          label='W'; bg='rgba(60,120,200,.18)'; col='rgba(120,180,255,.8)';
+        } else {
+          label=shiftLabel(shift);
+          bg=isWe?'rgba(220,160,80,.18)':'rgba(var(--brand-rgb,200,60,40),.18)';
+          col=isWe?'rgba(220,180,80,1)':'var(--brand-light,#FF8A80)';
+        }
         html+=`<div ${onclick} style="text-align:center;padding:2px 1px;cursor:${canClick?'pointer':'default'}">
           <div style="display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:6px;background:${bg};font-size:9px;color:${col};font-weight:700;padding:0 2px;line-height:1;white-space:nowrap${isT?';outline:1.5px solid var(--brand)':''}">${label}</div>
         </div>`;
@@ -7057,6 +7093,24 @@ async function renderEmpDash(mc){
 }
 
 // ── SHIFT MODAL ──
+function setShiftType(type){
+  window._shiftType=type;
+  const types=['work','off','holiday'];
+  types.forEach(t=>{
+    const btn=document.getElementById('sm-type-'+t);
+    if(!btn) return;
+    const active=t===type;
+    btn.style.background=active?'rgba(224,53,32,.18)':'rgba(255,255,255,.04)';
+    btn.style.borderColor=active?'rgba(224,53,32,.4)':'var(--border-2)';
+    btn.style.color=active?'#FF8A80':'var(--text-3)';
+  });
+  // Schowaj pola godzin dla OFF/Wolne
+  const tf=document.getElementById('sm-time-fields');
+  if(tf) tf.style.display=type==='work'?'block':'none';
+  const cp=document.getElementById('sm-cost-preview');
+  if(cp) cp.style.display=type==='work'?'block':'none';
+}
+
 function openShiftModal(empId,empName,date,shiftId){
   const shift=shiftId?shifts.find(s=>s.id===shiftId):null;
   const emp=employees.find(e=>e.id===empId);
@@ -7080,6 +7134,8 @@ function openShiftModal(empId,empName,date,shiftId){
   document.getElementById('sm-end').value=(shift?.end_time||'18:00:00').slice(0,5);
   document.getElementById('sm-note').value=shift?.note||'';
   document.getElementById('sm-delete').style.display=shift?'flex':'none';
+  // Typ zmiany
+  setShiftType(shift?.shift_type||'work');
   updateCostPreview(emp);
   document.getElementById('sm-start').oninput=()=>updateCostPreview(emp);
   document.getElementById('sm-end').oninput=()=>updateCostPreview(emp);
@@ -7098,7 +7154,8 @@ async function saveShift(){
   // day = ISO weekday 1(Mon)–7(Sun)
   const _d=new Date(currentShiftDate+'T12:00:00');
   const dayIso=_d.getDay()===0?7:_d.getDay();
-  const p={employee_id:currentShiftEmpId,date:currentShiftDate,day:dayIso,start_time:document.getElementById('sm-start').value+':00',end_time:document.getElementById('sm-end').value+':00',note:document.getElementById('sm-note').value,value:''};
+  const stype=window._shiftType||'work';
+  const p={employee_id:currentShiftEmpId,date:currentShiftDate,day:dayIso,shift_type:stype,start_time:stype==='work'?document.getElementById('sm-start').value+':00':null,end_time:stype==='work'?document.getElementById('sm-end').value+':00':null,note:document.getElementById('sm-note').value,value:''};
   try{
     if(shiftId){
       await sbFetch(`/rest/v1/shifts?id=eq.${shiftId}`,{method:'PATCH',headers:{'Prefer':'return=representation'},body:JSON.stringify(p)});
@@ -8227,7 +8284,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v225';
+    const CURRENT_CACHE = 'osteria-v226';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
