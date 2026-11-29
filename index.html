@@ -6137,7 +6137,7 @@ function renderMonth(mc){
   // ── Wiersze pracowników ──
   let lastDept='';
   viewEmps.forEach((emp,ri)=>{
-    if(canEdit()&&currentDept==='all'&&emp.department!==lastDept){
+    if(canEditSchedule()&&currentDept==='all'&&emp.department!==lastDept){
       lastDept=emp.department;
       html+=`<div style="grid-column:1/-1;padding:10px 12px 4px;font-size:10px;font-weight:700;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:.6px;background:var(--bg)">${lastDept}</div>`;
     }
@@ -8107,7 +8107,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v221';
+    const CURRENT_CACHE = 'osteria-v222';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
