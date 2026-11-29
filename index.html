@@ -1217,6 +1217,8 @@ body:not(.view-home) .chat-fab {
 
 .sw-tile.sw-off { background: rgba(255,255,255,.03); border: 1px dashed rgba(255,255,255,.12); }
 .sw-off-x { font-size: 10px; color: rgba(252,165,165,.5); font-weight: 700; }
+.sw-tile.sw-off-soft { background: rgba(255,255,255,.03); border: 1px dashed rgba(255,255,255,.1); cursor: pointer; }
+.sw-off-label { font-size: 8px; color: rgba(255,255,255,.3); font-weight: 600; letter-spacing: .3px; text-transform: lowercase; }
 
 /* Separator działów */
 .sw-dept-sep {
@@ -1421,6 +1423,14 @@ body:not(.view-home) .chat-fab {
 }
 .avail-day-row.unavail .avail-toggle { background: #EF4444; }
 .avail-day-row.unavail .avail-toggle::after { transform: translateX(20px); }
+.avail-note-input {
+  display: block; width: 100%; margin-top: 4px; padding: 3px 7px;
+  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12);
+  border-radius: 6px; color: rgba(255,255,255,.75); font-size: 11px;
+  font-family: var(--font); outline: none; box-sizing: border-box;
+}
+.avail-note-input::placeholder { color: rgba(255,255,255,.25); }
+.avail-note-input:focus { border-color: rgba(255,255,255,.3); }
 .avail-blocked-badge {
   font-size: 10px; font-weight: 600; color: rgba(255,255,255,.35); padding: 3px 8px;
   border: 1px solid rgba(255,255,255,.07); border-radius: 4px; white-space: nowrap;
@@ -6117,7 +6127,13 @@ function renderWeek(mc){
       const canClick=canEditSchedule()&&schedEditMode;
       const onclick=canClick?`onclick="openShiftModal('${emp.id}','${emp.name}','${day.date}','${shift?.id||''}')"` :'';
       if(unavail&&!shift){
-        html+=`<div class="sw-tile sw-off${isWe?' sw-wknd':''}${isT?' sw-tod':''}" ${onclick}><span class="sw-off-x">✕</span></div>`;
+        if(canEditSchedule()&&schedEditMode){
+          // Edit mode: show soft "wolne" indicator, clickable to override
+          html+=`<div class="sw-tile sw-off-soft${isWe?' sw-wknd':''}${isT?' sw-tod':''}" ${onclick} title="${unavail.note||'Niedostępny'}"><span class="sw-off-label">${unavail.note||'wolne'}</span></div>`;
+        } else {
+          // Normal view: plain empty cell, no indicator, no "+"
+          html+=`<div class="sw-tile sw-empty${isWe?' sw-wknd':''}${isT?' sw-tod':''}"></div>`;
+        }
       } else if(shift){
         const hS=(shift.start_time||'10:00').slice(0,5);
         const hE=(shift.end_time||'18:00').slice(0,5);
@@ -6247,10 +6263,18 @@ function renderMonth(mc){
       const onclick=canClick?`onclick="openShiftModal('${emp.id}','${emp.name}','${day.date}','${shift?.id||''}')"` :'';
 
       if(unavail&&!shift){
-        // Niedostępny — czerwone X
-        html+=`<div ${onclick} style="text-align:center;padding:2px 1px;cursor:${canClick?'pointer':'default'}">
-          <div style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;background:rgba(255,70,50,.12);font-size:11px;color:rgba(255,80,60,.7);font-weight:700">✕</div>
-        </div>`;
+        if(canEditSchedule()&&schedEditMode){
+          // Edit mode: soft "wolne" indicator, clickable
+          const noteLabel=(unavail.note||'wolne').slice(0,5);
+          html+=`<div ${onclick} style="text-align:center;padding:2px 1px;cursor:pointer" title="${unavail.note||'Niedostępny'}">
+            <div style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;background:rgba(120,120,120,.15);font-size:8px;color:rgba(255,255,255,.35);font-weight:600;letter-spacing:.2px;text-transform:lowercase">${noteLabel}</div>
+          </div>`;
+        } else {
+          // Normal view: plain empty cell
+          html+=`<div style="text-align:center;padding:2px 1px;cursor:default">
+            <div style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;background:${isWe?'rgba(255,255,255,.03)':'rgba(255,255,255,.04)'}${isT?';outline:1.5px solid rgba(255,255,255,.12)':''}"></div>
+          </div>`;
+        }
       } else if(shift){
         const label=shiftLabel(shift);
         const bg=isWe?'rgba(220,160,80,.18)':'rgba(var(--brand-rgb,200,60,40),.18)';
@@ -6369,6 +6393,7 @@ async function deleteEmp(id){
 // pendingUnavail = set of date strings the employee marked but hasn't saved yet
 let pendingUnavail = new Set();
 let pendingUnavailDirty = false;
+let pendingNotes = {}; // date -> note string
 
 function getAvailMonth(){
   const now=new Date();
@@ -6531,16 +6556,19 @@ function renderAvail(mc){
         else if(isBlocked) rowCls+=' blocked';
         else if(isUnavail) rowCls+=' unavail';
         const clickable=!isPast&&!isBlocked;
-        html+=`<div class="${rowCls}"${clickable?` onclick="togglePendingUnavail('${dateStr}')"`:''}>
-          <div class="avail-day-num">${d}</div>
-          <div class="avail-day-info">
+        const savedNote=availDates.find(a=>a.employee_id===empId&&a.date===dateStr&&a.available===false)?.note||'';
+        const pendNote=pendingNotes&&pendingNotes[dateStr]!==undefined?pendingNotes[dateStr]:savedNote;
+        html+=`<div class="${rowCls}"${clickable&&!isUnavail?` onclick="togglePendingUnavail('${dateStr}')"`:''}>
+          <div class="avail-day-num" ${clickable&&isUnavail?`onclick="togglePendingUnavail('${dateStr}')" style="cursor:pointer"`:''} >${d}</div>
+          <div class="avail-day-info" style="flex:1">
             <div class="avail-day-name">${dowName}</div>
             <div class="avail-day-sub">${isBlocked?'Dzień zablokowany':isUnavail?'Niedostępny':isPast?'Miniony':'Dostępny'}</div>
+            ${isUnavail&&!isPast&&!isBlocked?`<input class="avail-note-input" type="text" maxlength="30" placeholder="wolne / urlop / off…" value="${pendNote.replace(/"/g,'&quot;')}" oninput="setPendingNote('${dateStr}',this.value)" onclick="event.stopPropagation()" />`:``}
           </div>`;
         if(isBlocked){
           html+=`<span class="avail-blocked-badge">🔒 blokada</span>`;
         } else if(!isPast){
-          html+=`<div class="avail-toggle"></div>`;
+          html+=`<div class="avail-toggle" ${isUnavail?`onclick="togglePendingUnavail('${dateStr}')" style="cursor:pointer"`:``}></div>`;
         }
         html+=`</div>`;
       });
@@ -6559,7 +6587,8 @@ function renderAvail(mc){
 
 function changeAvailMonth(d){
   availMonthOffset+=d;
-  pendingUnavailDirty=false; // reset pending on month change
+  pendingUnavailDirty=false;
+  pendingNotes={}; // reset notes on month change
   renderView();
 }
 
@@ -6591,8 +6620,14 @@ function togglePendingUnavail(date){
   }
 }
 
+function setPendingNote(date,val){
+  pendingNotes[date]=val;
+  pendingUnavailDirty=true;
+}
+
 function clearPendingUnavail(){
   pendingUnavail.clear();
+  pendingNotes={};
   pendingUnavailDirty=true;
   renderView();
 }
@@ -6605,7 +6640,7 @@ async function saveAvailability(empId,prefix){
     await sbFetch(`/rest/v1/availability_dates?employee_id=eq.${empId}&date=gte.${prefix}-01&date=lte.${prefix}-31`,{method:'DELETE'});
     // 2. Insert unavail records for each pending date
     if(pendingUnavail.size>0){
-      const rows=[...pendingUnavail].map(date=>({employee_id:empId,date,available:false}));
+      const rows=[...pendingUnavail].map(date=>({employee_id:empId,date,available:false,note:(pendingNotes[date]||null)}));
       const inserted=await sbFetch('/rest/v1/availability_dates?select=*',{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify(rows)});
       // Update local cache
       availDates=availDates.filter(a=>!(a.employee_id===empId&&a.date.startsWith(prefix)));
@@ -8190,7 +8225,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v223';
+    const CURRENT_CACHE = 'osteria-v224';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
