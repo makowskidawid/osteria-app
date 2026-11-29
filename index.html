@@ -5213,14 +5213,20 @@ async function loadBoard(){
       }
 
       const animDelay = Math.min(idx*0.04+0.04, 0.5);
-      return`<div onclick="openBoardDetail(${idx})" class="hb-row" style="animation-delay:${animDelay}s;-webkit-tap-highlight-color:transparent" ontouchstart="this.classList.add('hb-row-pressed')" ontouchend="this.classList.remove('hb-row-pressed')">
+      const previewTxt = r.body ? r.body.substring(0,80)+(r.body.length>80?'…':'') : '';
+      return`<div onclick="openBoardDetail(${idx})" class="hb-row" style="animation-delay:${animDelay}s;-webkit-tap-highlight-color:transparent;padding:14px 14px;" ontouchstart="this.classList.add('hb-row-pressed')" ontouchend="this.classList.remove('hb-row-pressed')">
         ${r.pinned?`<div style="position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,${accent},transparent)"></div>`:''}
-        <div class="hb-row-icon" style="background:${accent}22;color:${accent}">
+        <div class="hb-row-icon" style="background:${accent}22;color:${accent};width:42px;height:42px;border-radius:12px;flex-shrink:0;">
           ${iconSvg}
         </div>
-        <div class="hb-row-body">
-          <span class="hb-row-title">${r.pinned?'📌 ':''}<span style="font-size:15px;font-weight:700;letter-spacing:-.2px">${r.title}</span></span>
-          <span class="hb-row-sub">${r.body?r.body.substring(0,60)+(r.body.length>60?'…':''):(r.employees?.name||'')} · ${subLine}</span>
+        <div class="hb-row-body" style="gap:4px;">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:1px">
+            ${labelTxt?`<span style="font-size:10px;font-weight:800;letter-spacing:.08em;color:${accent};background:${accent}18;border-radius:5px;padding:2px 6px;text-transform:uppercase">${labelTxt}</span>`:''}
+            ${r.pinned?`<span style="font-size:12px">📌</span>`:''}
+          </div>
+          <span class="hb-row-title" style="font-size:17px;font-weight:700;letter-spacing:-.3px;line-height:1.25;color:#fff">${r.title}</span>
+          ${previewTxt?`<span style="font-size:12.5px;color:rgba(255,255,255,.45);line-height:1.4;margin-top:2px;display:block">${previewTxt}</span>`:''}
+          <span class="hb-row-sub" style="margin-top:4px;font-size:11.5px;color:rgba(255,255,255,.3)">${subLine}</span>
         </div>
         <div class="hb-row-arrow">
           <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
@@ -7990,7 +7996,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v205';
+    const CURRENT_CACHE = 'osteria-v206';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
