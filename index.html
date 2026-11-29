@@ -5166,23 +5166,6 @@ function renderBoard(mc){
     ${canEdit()?`<button class="btn-primary btn-sm" onclick="openAddBoard()">+ Dodaj</button>`:''}
   </div>
 
-  <!-- baner hero -->
-  <div style="margin:0 14px 18px;position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(135deg,#3a0e1e 0%,#280a16 50%,#1a0810 100%);border:1px solid rgba(224,53,32,.18)">
-    <div style="position:absolute;top:-30px;right:-20px;width:140px;height:140px;background:radial-gradient(ellipse,rgba(224,53,32,.18) 0%,transparent 70%);pointer-events:none"></div>
-    <div style="position:absolute;bottom:-20px;left:10px;width:100px;height:100px;background:radial-gradient(ellipse,rgba(180,30,30,.12) 0%,transparent 70%);pointer-events:none"></div>
-    <div style="padding:20px 20px 18px;position:relative">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-        <div style="width:36px;height:36px;border-radius:12px;background:rgba(224,53,32,.2);border:1px solid rgba(224,53,32,.3);display:flex;align-items:center;justify-content:center">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#E03520" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
-        </div>
-        <div>
-          <div style="font-size:11px;font-weight:800;letter-spacing:.12em;color:rgba(224,53,32,.9);text-transform:uppercase">Tablica</div>
-          <div style="font-size:17px;font-weight:800;color:#fff;letter-spacing:-.3px;line-height:1.1">Ogłoszenia</div>
-        </div>
-      </div>
-      <p style="margin:0;font-size:13px;color:rgba(255,255,255,.4);line-height:1.5">Informacje dla całego zespołu — sprawdzaj regularnie.</p>
-    </div>
-  </div>
 
   <div id="board-list" style="padding:0 14px 32px;display:flex;flex-direction:column;gap:10px">
     <div class="spinner" style="margin:40px auto"></div>
@@ -5235,7 +5218,7 @@ async function loadBoard(){
 
       const animDelay = Math.min(idx*0.05+0.05, 0.5);
       const previewTxt = r.body ? r.body.substring(0,100)+(r.body.length>100?'…':'') : '';
-      return`<div onclick="openBoardDetail(${idx})" style="animation:fadeInUp .4s ease both;animation-delay:${animDelay}s;-webkit-tap-highlight-color:transparent;position:relative;background:linear-gradient(135deg,rgba(255,255,255,.055) 0%,rgba(255,255,255,.025) 100%);border:1px solid ${border};border-radius:20px;padding:18px 18px;display:flex;flex-direction:column;gap:0;overflow:hidden;transition:background .15s" ontouchstart="this.style.background='rgba(255,255,255,.09)'" ontouchend="this.style.background='linear-gradient(135deg,rgba(255,255,255,.055) 0%,rgba(255,255,255,.025) 100%)'">
+      return`<div onclick="openBoardDetail(${idx})" style="animation:fadeInUp .4s ease both;animation-delay:${animDelay}s;-webkit-tap-highlight-color:transparent;position:relative;background:transparent;border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:18px 18px;display:flex;flex-direction:column;gap:0;overflow:hidden;transition:border-color .15s,background .15s" ontouchstart="this.style.background='rgba(255,255,255,.05)'" ontouchend="this.style.background='transparent'">
         ${r.pinned?`<div style="position:absolute;top:0;left:0;right:0;height:2.5px;background:linear-gradient(90deg,${accent} 0%,${accent}55 70%,transparent 100%)"></div>`:''}
         <!-- ikona + meta -->
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
@@ -8048,7 +8031,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v213';
+    const CURRENT_CACHE = 'osteria-v214';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
