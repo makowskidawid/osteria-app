@@ -56,14 +56,11 @@ body {
   min-height: 100vh; font-size: 14px; line-height: 1.5;
   -webkit-font-smoothing: antialiased; overscroll-behavior-y: none;
 }
-/* ═══ TŁO — domyślnie czarne, gradient tylko na home/auth ═══ */
+/* ═══ TŁO — bordeaux gradient na wszystkich widokach ═══ */
 body {
-  background: #0A0A0A;
-}
-body.view-home, body.view-board {
   background: #200810 fixed;
 }
-body.view-home::before, body.view-board::before {
+body::before {
   content: '';
   position: fixed; inset: 0; pointer-events: none; z-index: 0;
   background:
@@ -2733,7 +2730,7 @@ function showView(v, pushHistory=true){
   currentView=v;
   if(pushHistory && prev!==v) history.pushState({view:v},'',`#${v}`);
   // Ustaw klasę widoku na body (jak Revolut — każdy widok = własny gradient)
-  const viewClasses = ['view-home','view-sched','view-clock','view-dash','view-chat','view-recipes','view-recipe-detail','view-kitchen','view-finance','view-emps','view-avail','view-waste','view-handover','view-manager'];
+  const viewClasses = ['view-home','view-sched','view-clock','view-dash','view-chat','view-recipes','view-recipe-detail','view-kitchen','view-finance','view-emps','view-avail','view-waste','view-handover','view-manager','view-board'];
   document.body.classList.remove(...viewClasses);
   document.body.classList.add('view-'+v);
   updateSubTopbar();
@@ -8019,7 +8016,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v216';
+    const CURRENT_CACHE = 'osteria-v217';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
