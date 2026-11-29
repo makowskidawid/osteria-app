@@ -6053,8 +6053,11 @@ function renderWeek(mc){
   const thisWeekShifts=shifts.filter(s=>s.date>=from&&s.date<=to);
   thisWeekShifts.forEach(s=>{
     const emp=employees.find(e=>e.id===s.employee_id); if(!emp)return;
+    const stype=s.shift_type||'work';
+    tShifts++;
+    if(stype!=='work') return; // OFF/W - liczą się jako zmiana, ale bez godzin
     const h=calcH(s.start_time||'10:00:00',s.end_time||'18:00:00');
-    tc+=h*(emp.rate_net||0); th+=h; tShifts++;
+    tc+=h*(emp.rate_net||0); th+=h;
   });
 
   const sun=new Date(monDate); sun.setDate(monDate.getDate()+6);
@@ -6272,7 +6275,7 @@ function renderMonth(mc){
     }
     const eS=shifts.filter(s=>s.employee_id===emp.id&&s.date>=from&&s.date<=to);
     let eH=0,eCount=0;
-    eS.forEach(s=>{eH+=calcH(s.start_time||'10:00:00',s.end_time||'18:00:00');eCount++;});
+    eS.forEach(s=>{eCount++;if((s.shift_type||'work')==='work')eH+=calcH(s.start_time||'10:00:00',s.end_time||'18:00:00');});
 
     html+=`<div style="display:grid;grid-template-columns:120px repeat(${daysInMonth},1fr);align-items:center;border-bottom:1px solid rgba(255,255,255,.04);padding:0 8px;min-height:44px;animation:fadeSlide .25s ${ri*.03}s both">
       <!-- Imię + statystyki -->
@@ -6345,7 +6348,7 @@ function renderEmps(mc){
     const dc=dept==='kuchnia'?'#B45309':'#1D4ED8';
     html+=`<div class="sect-label">${dept.charAt(0).toUpperCase()+dept.slice(1)}</div><div class="emp-list" style="padding-top:0">`;
     list.forEach(emp=>{
-      const eS=shifts.filter(s=>s.employee_id===emp.id);
+      const eS=shifts.filter(s=>s.employee_id===emp.id&&(s.shift_type||'work')==='work');
       let wH=0; eS.forEach(s=>wH+=calcH(s.start_time||'10:00:00',s.end_time||'18:00:00'));
       const wC=wH*(emp.rate_net||0);
       html+=`<div class="emp-row">
@@ -6859,8 +6862,12 @@ async function exportMonthReport(monthOff) {
 // ── DASHBOARD ──
 async function renderDash(mc){
   if(!canEdit()){await renderEmpDash(mc);return;}
+  // Zawsze ładuj zmiany z bieżącego miesiąca dla dashboardu
+  const {from: dashFrom, to: dashTo} = getMonthRange(0);
+  const dashShifts = await sbFetch(`/rest/v1/shifts?select=*&date=gte.${dashFrom}&date=lte.${dashTo}`).catch(()=>[]);
   let tc=0,th=0,kC=0,kH=0,sC=0,sH=0;
-  shifts.forEach(s=>{
+  dashShifts.forEach(s=>{
+    if((s.shift_type||'work')!=='work')return; // OFF/W nie liczą godzin
     const emp=employees.find(e=>e.id===s.employee_id); if(!emp)return;
     const h=calcH(s.start_time||'10:00:00',s.end_time||'18:00:00');
     const c=h*(emp.rate_net||0); tc+=c; th+=h;
@@ -6893,7 +6900,7 @@ async function renderDash(mc){
         <div style="position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);"></div>
         <div style="font-size:10px;color:rgba(255,255,255,.45);font-weight:600;text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px;">Pracownicy</div>
         <div style="font-size:26px;font-weight:800;color:#fff;letter-spacing:-.8px;text-shadow:0 2px 8px rgba(0,0,0,.2);">${employees.length}</div>
-        <div style="font-size:11px;color:rgba(255,255,255,.4);margin-top:2px;">${shifts.length} zmian</div>
+        <div style="font-size:11px;color:rgba(255,255,255,.4);margin-top:2px;">${dashShifts.filter(s=>(s.shift_type||'work')==='work').length} zmian (ten miesiąc)</div>
       </div>
       <div style="background:linear-gradient(145deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.05) 100%);border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.08);position:relative;overflow:hidden;animation:fadeInUp .4s cubic-bezier(.2,.8,.2,1) .15s both;">
         <div style="position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);"></div>
@@ -6933,7 +6940,7 @@ async function renderDash(mc){
     <div class="dash-emp-rows" style="padding:0 16px;">`;
 
   [...employees].sort((a,b)=>(b.rate_net||0)-(a.rate_net||0)).forEach(emp=>{
-    const eS=shifts.filter(s=>s.employee_id===emp.id);
+    const eS=dashShifts.filter(s=>s.employee_id===emp.id&&(s.shift_type||'work')==='work');
     let wH=0; eS.forEach(s=>wH+=calcH(s.start_time||'10:00:00',s.end_time||'18:00:00'));
     const wC=wH*(emp.rate_net||0);
     html+=`<div class="dash-emp-row">
@@ -8284,7 +8291,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v226';
+    const CURRENT_CACHE = 'osteria-v227';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
