@@ -2648,6 +2648,7 @@ async function tryRestoreSession(){
 }
 
 function canEdit(){return['owner','manager','kitchen','front'].includes(currentRole);}
+function canEditRecipes(){return['owner','kitchen'].includes(currentRole);}
 function isKitchenRole(){return['owner','manager','kitchen'].includes(currentRole);}
 function isFrontRole(){return['owner','manager','front'].includes(currentRole);}
 // Szef kuchni: właściciel, manager lub kitchen
@@ -3261,7 +3262,7 @@ function hbTap(el, view){
 /* ═══════════════════════════════════════════════
    RECEPTURY — dane lokalne (Supabase-ready)
 ═══════════════════════════════════════════════ */
-const RECIPE_CATEGORIES = [
+const RECIPE_CATEGORIES_DEFAULT = [
   { id:'antipasti',      label:'Antipasti',         svg:'<path d="M3 11l19-9-9 19-2-8-8-2z" stroke-width="1.5"/>' },
   { id:'zuppe',          label:'Zuppe',             svg:'<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" stroke-width="1.5"/><path d="M8 12h8M12 8v8" stroke-width="1.5" fill="none"/>' },
   { id:'pasta-fresca',   label:'Pasta Fresca',      svg:'<path d="M5 12c0-3.87 3.13-7 7-7s7 3.13 7 7" stroke-width="1.5"/><path d="M3 12h18" stroke-width="1.5"/><path d="M5 16c0 2.21 3.13 4 7 4s7-1.79 7-4" stroke-width="1.5"/><line x1="12" y1="5" x2="12" y2="20" stroke-width="1.5"/>' },
@@ -3272,6 +3273,8 @@ const RECIPE_CATEGORIES = [
   { id:'bambini',        label:'Bambini',           svg:'<path d="M12 2C8.5 2 6 4.5 6 8c0 2.5 1.5 4.5 3.5 5.5L9 20h6l-.5-6.5C16.5 12.5 18 10.5 18 8c0-3.5-2.5-6-6-6z" stroke-width="1.5"/>' },
   { id:'dolci',          label:'Dolci',             svg:'<path d="M12 2C8 2 4 5 4 9c0 5 8 13 8 13s8-8 8-13c0-4-4-7-8-7z" stroke-width="1.5"/><circle cx="12" cy="9" r="2" stroke-width="1.5"/>' },
 ];
+// Dynamiczna kopia — można dodawać/usuwać/edytować
+let RECIPE_CATEGORIES = [...RECIPE_CATEGORIES_DEFAULT];
 
 // Receptury z POSbistro — składniki pobrane 2024-11, kroki przygotowania do uzupełnienia
 const RECIPES_DEFAULT = [
@@ -3972,7 +3975,7 @@ function renderRecipes(mc){
         <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>Wróć
       </button>
       <div class="page-bar-title">Receptury</div>
-      ${canEdit()?`<button class="btn-primary btn-sm" onclick="openAddRecipe()">+ Dodaj</button>`:''}
+      ${canEditRecipes()?`<button class="btn-primary btn-sm" onclick="openAddRecipe()">+ Dodaj</button>`:''}
     </div>
     <!-- Wyszukiwarka -->
     <div style="padding:12px 16px 0;">
@@ -3986,17 +3989,31 @@ function renderRecipes(mc){
     <div id="recipe-categories-list" style="padding:12px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1;">
       ${RECIPE_CATEGORIES.map(c=>{
         const count=recipesLocal.filter(r=>r.category===c.id).length;
-        return`<div onclick="currentRecipeCategory='${c.id}';renderView();" style="display:flex;align-items:center;gap:14px;background:var(--bg-card);border:1px solid var(--border-2);border-radius:14px;padding:16px;cursor:pointer;-webkit-tap-highlight-color:transparent;">
-          <div style="width:40px;height:40px;border-radius:10px;background:var(--bg-card2);border:1px solid var(--border-2);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-            <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:var(--text-3);fill:none;stroke-width:1.5;">${c.svg}</svg>
+        return`<div style="display:flex;align-items:center;gap:0;background:var(--bg-card);border:1px solid var(--border-2);border-radius:14px;overflow:hidden;">
+          <div onclick="currentRecipeCategory='${c.id}';renderView();" style="display:flex;align-items:center;gap:14px;padding:16px;cursor:pointer;flex:1;-webkit-tap-highlight-color:transparent;">
+            <div style="width:40px;height:40px;border-radius:10px;background:var(--bg-card2);border:1px solid var(--border-2);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:var(--text-3);fill:none;stroke-width:1.5;">${c.svg}</svg>
+            </div>
+            <div style="flex:1;">
+              <div style="font-size:15px;font-weight:700;color:var(--text);">${c.label}</div>
+              <div style="font-size:12px;color:var(--text-3);margin-top:2px;">${count} ${count===1?'receptura':count<5?'receptury':'receptur'}</div>
+            </div>
+            <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:var(--text-3);fill:none;stroke-width:2;flex-shrink:0"><polyline points="9 18 15 12 9 6"/></svg>
           </div>
-          <div style="flex:1;">
-            <div style="font-size:15px;font-weight:700;color:var(--text);">${c.label}</div>
-            <div style="font-size:12px;color:var(--text-3);margin-top:2px;">${count} ${count===1?'receptura':count<5?'receptury':'receptur'}</div>
-          </div>
-          <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:var(--text-3);fill:none;stroke-width:2;flex-shrink:0"><polyline points="9 18 15 12 9 6"/></svg>
+          ${canEditRecipes()?`<div style="display:flex;border-left:1px solid var(--border-2);">
+            <button onclick="event.stopPropagation();openEditCategory('${c.id}')" title="Edytuj kategorię" style="width:44px;height:72px;background:none;border:none;cursor:pointer;color:var(--text-3);display:flex;align-items:center;justify-content:center;border-right:1px solid var(--border-2);">
+              <svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+            <button onclick="event.stopPropagation();confirmDeleteCategory('${c.id}','${c.label.replace(/'/g,"\\'")}',${count})" title="Usuń kategorię" style="width:44px;height:72px;background:none;border:none;cursor:pointer;color:rgba(248,113,113,.7);display:flex;align-items:center;justify-content:center;">
+              <svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            </button>
+          </div>`:''}
         </div>`;
       }).join('')}
+      ${canEditRecipes()?`<button onclick="openAddCategory()" style="width:100%;padding:14px;background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.18);border-radius:14px;color:rgba(255,255,255,.45);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font);display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px;">
+        <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Dodaj kategorię
+      </button>`:''}
     </div></div>`;
     return;
   }
@@ -4012,7 +4029,7 @@ function renderRecipes(mc){
       <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>Receptury
     </button>
     <div class="page-bar-title">${catInfo.label}</div>
-    ${canEdit()?`<button class="btn-primary btn-sm" onclick="openAddRecipe('${cat}')">+ Dodaj</button>`:''}
+    ${canEditRecipes()?`<button class="btn-primary btn-sm" onclick="openAddRecipe('${cat}')">+ Dodaj</button>`:''}
   </div>
   <div style="padding:16px;display:flex;flex-direction:column;gap:8px;flex:1;">
     ${list.length===0
@@ -4046,7 +4063,7 @@ function renderRecipeDetail(mc){
       ${RECIPE_CATEGORIES.find(c=>c.id===r.category)?.label||'Receptury'}
     </button>
     <div class="page-bar-title">${r.name}</div>
-    ${canEdit()?`<button class="btn-primary btn-sm" onclick="openEditRecipe('${r.id}')">Edytuj</button>`:''}
+    ${canEditRecipes()?`<button class="btn-primary btn-sm" onclick="openEditRecipe('${r.id}')">Edytuj</button>`:''}
   </div>
 
   <div style="flex:1;padding:16px;display:flex;flex-direction:column;gap:12px;padding-bottom:100px;">
@@ -4259,6 +4276,72 @@ function deleteRecipe(id){
   currentRecipeId=null;
   showToast('Receptura usunięta');
   showView('recipes');
+}
+
+/* ── Zarządzanie kategoriami receptur ── */
+function openAddCategory(){
+  const overlay=document.createElement('div');
+  overlay.className='modal-overlay active'; overlay.id='cat-add-modal';
+  overlay.innerHTML=`<div class="modal">
+    <div class="modal-pill"></div>
+    <div class="modal-title">Nowa kategoria</div>
+    <div class="mfield"><label>Nazwa kategorii</label><input type="text" id="cat-name-input" placeholder="np. Contorni" autofocus></div>
+    <div style="display:flex;gap:8px;margin-top:4px;">
+      <button class="btn-primary" style="flex:1;" onclick="saveAddCategory()">Dodaj</button>
+      <button onclick="document.getElementById('cat-add-modal').remove()" style="padding:12px 16px;background:none;border:1px solid var(--border);border-radius:10px;color:var(--text-3);font-family:var(--font);font-size:14px;cursor:pointer;">Anuluj</button>
+    </div>
+  </div>`;
+  document.body.appendChild(overlay);
+  overlay.addEventListener('click',e=>{ if(e.target===overlay) overlay.remove(); });
+  setTimeout(()=>document.getElementById('cat-name-input')?.focus(),100);
+}
+
+function saveAddCategory(){
+  const name=(document.getElementById('cat-name-input')?.value||'').trim();
+  if(!name){showToast('Podaj nazwę kategorii');return;}
+  const id='cat-'+name.toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,'')+(Date.now()%10000);
+  RECIPE_CATEGORIES.push({id,label:name,svg:'<circle cx="12" cy="12" r="8" stroke-width="1.5"/><line x1="12" y1="8" x2="12" y2="16" stroke-width="1.5"/><line x1="8" y1="12" x2="16" y2="12" stroke-width="1.5"/>'});
+  document.getElementById('cat-add-modal').remove();
+  showToast('Kategoria dodana');
+  renderView();
+}
+
+function openEditCategory(id){
+  const c=RECIPE_CATEGORIES.find(x=>x.id===id); if(!c) return;
+  const overlay=document.createElement('div');
+  overlay.className='modal-overlay active'; overlay.id='cat-edit-modal';
+  overlay.innerHTML=`<div class="modal">
+    <div class="modal-pill"></div>
+    <div class="modal-title">Edytuj kategorię</div>
+    <div class="mfield"><label>Nazwa kategorii</label><input type="text" id="cat-edit-name" value="${c.label}"></div>
+    <div style="display:flex;gap:8px;margin-top:4px;">
+      <button class="btn-primary" style="flex:1;" onclick="saveEditCategory('${id}')">Zapisz</button>
+      <button onclick="document.getElementById('cat-edit-modal').remove()" style="padding:12px 16px;background:none;border:1px solid var(--border);border-radius:10px;color:var(--text-3);font-family:var(--font);font-size:14px;cursor:pointer;">Anuluj</button>
+    </div>
+  </div>`;
+  document.body.appendChild(overlay);
+  overlay.addEventListener('click',e=>{ if(e.target===overlay) overlay.remove(); });
+}
+
+function saveEditCategory(id){
+  const name=(document.getElementById('cat-edit-name')?.value||'').trim();
+  if(!name){showToast('Podaj nazwę');return;}
+  const idx=RECIPE_CATEGORIES.findIndex(x=>x.id===id); if(idx<0) return;
+  RECIPE_CATEGORIES[idx]={...RECIPE_CATEGORIES[idx],label:name};
+  document.getElementById('cat-edit-modal').remove();
+  showToast('Nazwa zaktualizowana');
+  renderView();
+}
+
+function confirmDeleteCategory(id,name,count){
+  if(count>0){
+    if(!confirm(`Kategoria „${name}" zawiera ${count} receptur${count===1?'ę':count<5?'y':''}. Usunięcie kategorii NIE usuwa receptur — zostaną bez kategorii. Kontynuować?`)) return;
+  } else {
+    if(!confirm(`Usunąć kategorię „${name}"?`)) return;
+  }
+  RECIPE_CATEGORIES=RECIPE_CATEGORIES.filter(x=>x.id!==id);
+  showToast('Kategoria usunięta');
+  renderView();
 }
 
 function renderKitchen(mc){
@@ -8107,7 +8190,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v222';
+    const CURRENT_CACHE = 'osteria-v223';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
