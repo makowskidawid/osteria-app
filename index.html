@@ -5802,7 +5802,7 @@ function setDept(d){currentDept=d;renderView();}
 // ── SCHEDULE ──
 function renderSched(mc){
   // Pracownik (nie-manager) widzi swój dashboard zamiast tabeli
-  if(!canEdit()){
+  if(!canEditSchedule()){
     renderEmployeeDashboard(mc);
     return;
   }
@@ -5928,7 +5928,7 @@ function renderWeek(mc){
     const d=new Date(monDate); d.setDate(monDate.getDate()+i);
     return{date:fd(d),label:['Pon','Wt','Śr','Czw','Pt','Sob','Nd'][i],num:d.getDate()};
   });
-  const viewEmps=canEdit()
+  const viewEmps=canEditSchedule()
     ?(currentDept==='all'?employees:employees.filter(e=>e.department===currentDept))
     :employees.filter(e=>e.email===currentUser?.user?.email);
 
@@ -5968,7 +5968,7 @@ function renderWeek(mc){
     <button class="wn-btn" onclick="changeWeek(1)">›</button>
   </div>`;
 
-  if(canEdit()){
+  if(canEditSchedule()){
     html+=`<div class="dept-row">
       <button class="dtab ${currentDept==='all'?'active':''}" onclick="setDept('all')">Wszyscy</button>
       <button class="dtab ${currentDept==='kuchnia'?'active':''}" onclick="setDept('kuchnia')">Kuchnia</button>
@@ -6031,7 +6031,7 @@ function renderWeek(mc){
       const shift=eS.find(s=>s.date===day.date);
       const isWe=di>=5, isT=day.date===tod;
       const unavail=availDates.find(a=>a.employee_id===emp.id&&a.date===day.date&&a.available===false);
-      const canClick=canEdit()&&schedEditMode;
+      const canClick=canEditSchedule()&&schedEditMode;
       const onclick=canClick?`onclick="openShiftModal('${emp.id}','${emp.name}','${day.date}','${shift?.id||''}')"` :'';
       if(unavail&&!shift){
         html+=`<div class="sw-tile sw-off${isWe?' sw-wknd':''}${isT?' sw-tod':''}" ${onclick}><span class="sw-off-x">✕</span></div>`;
@@ -6050,7 +6050,7 @@ function renderWeek(mc){
     html+=`</div>`;
   });
   html+=`</div></div></div>`;
-  if(schedEditMode&&canEdit()){
+  if(schedEditMode&&canEditSchedule()){
     html+=`<div style="padding:12px 16px 4px">
       <button onclick="openAddEmpModal()" style="width:100%;padding:12px;background:rgba(255,255,255,.06);border:1px dashed rgba(255,255,255,.18);border-radius:12px;color:rgba(255,255,255,.55);font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -6064,7 +6064,7 @@ function renderWeek(mc){
 function renderMonth(mc){
   const{from,to,first,last,year,month}=getMonthRange(currentMonthOffset);
   const tod=today();
-  const viewEmps=canEdit()
+  const viewEmps=canEditSchedule()
     ?(currentDept==='all'?employees:employees.filter(e=>e.department===currentDept))
     :employees.filter(e=>e.email===currentUser?.user?.email);
 
@@ -6109,7 +6109,7 @@ function renderMonth(mc){
     <button class="wn-btn" onclick="changeMonth(1)">›</button>
   </div>`;
 
-  if(canEdit()){
+  if(canEditSchedule()){
     html+=`<div class="dept-row">
       <button class="dtab ${currentDept==='all'?'active':''}" onclick="setDept('all')">Wszyscy</button>
       <button class="dtab ${currentDept==='kuchnia'?'active':''}" onclick="setDept('kuchnia')">Kuchnia</button>
@@ -6160,7 +6160,7 @@ function renderMonth(mc){
       const isT=day.date===tod;
       const isWe=day.weekend;
       const unavail=availDates.find(a=>a.employee_id===emp.id&&a.date===day.date&&a.available===false);
-      const canClick=canEdit()&&schedEditMode;
+      const canClick=canEditSchedule()&&schedEditMode;
       const onclick=canClick?`onclick="openShiftModal('${emp.id}','${emp.name}','${day.date}','${shift?.id||''}')"` :'';
 
       if(unavail&&!shift){
@@ -8107,7 +8107,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v220';
+    const CURRENT_CACHE = 'osteria-v221';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
