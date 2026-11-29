@@ -796,7 +796,7 @@ body.view-home .bnav-item.active .bnav-icon-wrap { background: rgba(200,50,35,.2
   box-shadow: 0 1px 8px rgba(0,0,0,.12);
   opacity: 0; animation: rowIn .3s cubic-bezier(.2,.8,.2,1) forwards;
 }
-.hb-row:active { background: rgba(255,255,255,.08); transform: scale(.98); }
+.hb-row:active, .hb-row-pressed { background: rgba(255,255,255,.08) !important; transform: scale(.98) !important; }
 .hb-row:nth-child(1) { animation-delay: .06s; }
 .hb-row:nth-child(2) { animation-delay: .10s; }
 .hb-row:nth-child(3) { animation-delay: .14s; }
@@ -5163,7 +5163,7 @@ function renderBoard(mc){
     <div class="page-bar-title">Tablica</div>
     ${canEdit()?`<button class="btn-primary btn-sm" onclick="openAddBoard()">+ Dodaj</button>`:''}
   </div>
-  <div id="board-list" style="padding:12px 16px 24px;display:flex;flex-direction:column;gap:12px">
+  <div id="board-list" style="padding:8px 14px 24px;display:flex;flex-direction:column;gap:8px">
     <div class="spinner" style="margin:40px auto"></div>
   </div>`;
   loadBoard();
@@ -5192,50 +5192,38 @@ async function loadBoard(){
       else if(isTask){ accent='#F0A500'; border='rgba(240,165,0,.2)'; labelTxt='✓ ZADANIE'; }
       else { accent='#E03520'; border='rgba(255,255,255,.08)'; labelTxt=''; }
 
-      /* KARTA Z DATĄ EVENTU */
+      /* ikona kategorii */
+      const iconSvg = isUrgent
+        ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`
+        : isTask
+        ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`
+        : r.event_date
+        ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`
+        : `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`;
+
+      /* linia czasu dla event_date */
+      let subLine = postedStr;
       if(r.event_date){
         const ed=new Date(r.event_date+'T00:00:00');
         const today=new Date(); today.setHours(0,0,0,0);
         const diff=Math.round((ed-today)/(864e5));
         const badge=diff===0?'DZIŚ':diff===1?'JUTRO':diff>0?`za ${diff} dni`:`${Math.abs(diff)} dni temu`;
         const badgeCol=diff<=0?'rgba(255,255,255,.35)':diff<=2?'#FF4D3A':diff<=7?'#F0A500':'rgba(255,255,255,.55)';
-        return`<div onclick="openBoardDetail(${idx})" style="border-radius:var(--radius);overflow:hidden;cursor:pointer;border:1px solid ${border};background:var(--bg-card);-webkit-tap-highlight-color:transparent;transition:transform .15s,opacity .15s" ontouchstart="this.style.transform='scale(.97)';this.style.opacity='.7'" ontouchend="this.style.transform='';this.style.opacity=''">
-          ${r.pinned?`<div style="padding:6px 14px;font-size:10px;font-weight:700;color:rgba(255,255,255,.4);letter-spacing:.08em;display:flex;align-items:center;gap:5px;border-bottom:1px solid var(--border-2)"><span>📌</span> PRZYPIĘTE</div>`:''}
-          <div style="display:flex;min-height:100px">
-            <div style="background:${accent};display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 12px;width:72px;flex-shrink:0">
-              <div style="font-size:9px;font-weight:700;letter-spacing:.1em;color:rgba(255,255,255,.8);text-transform:uppercase">${DS[ed.getDay()]}</div>
-              <div style="font-size:46px;font-weight:900;color:#fff;line-height:1;letter-spacing:-2px">${String(ed.getDate()).padStart(2,'0')}</div>
-              <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.8);text-transform:uppercase">${MS[ed.getMonth()]}</div>
-            </div>
-            <div style="flex:1;padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between">
-              <div>
-                ${labelTxt?`<div style="font-size:9px;font-weight:700;letter-spacing:.12em;color:${accent};text-transform:uppercase;margin-bottom:5px">${labelTxt}</div>`:''}
-                <div style="font-size:17px;font-weight:700;color:var(--text);line-height:1.25;letter-spacing:-.3px">${r.title}</div>
-                ${r.body?`<div style="font-size:13px;color:var(--text-3);line-height:1.5;margin-top:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${r.body}</div>`:''}
-              </div>
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px">
-                <span style="font-size:11px;color:var(--text-3)">${r.employees?.name||''}</span>
-                <span style="font-size:10px;font-weight:700;color:${badgeCol};background:${badgeCol}22;border:1px solid ${badgeCol}50;border-radius:6px;padding:2px 8px">${badge}</span>
-              </div>
-            </div>
-          </div>
-        </div>`;
+        subLine=`${DS[ed.getDay()]} ${String(ed.getDate()).padStart(2,'0')} ${MS[ed.getMonth()]} · <span style="color:${badgeCol};font-weight:700">${badge}</span>`;
       }
 
-      /* KARTA BEZ DATY */
-      return`<div onclick="openBoardDetail(${idx})" style="border-radius:var(--radius);overflow:hidden;cursor:pointer;border:1px solid var(--border);background:var(--bg-card);-webkit-tap-highlight-color:transparent;transition:transform .15s,opacity .15s" ontouchstart="this.style.transform='scale(.97)';this.style.opacity='.7'" ontouchend="this.style.transform='';this.style.opacity=''">
-        <div style="display:flex">
-          <div style="width:4px;background:${accent};flex-shrink:0"></div>
-          <div style="flex:1;padding:16px 16px 14px">
-            ${r.pinned?`<div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.35);letter-spacing:.08em;display:flex;align-items:center;gap:4px;margin-bottom:8px"><span>📌</span> PRZYPIĘTE</div>`:''}
-            ${labelTxt?`<div style="font-size:9px;font-weight:700;letter-spacing:.12em;color:${accent};text-transform:uppercase;margin-bottom:6px">${labelTxt}</div>`:''}
-            <div style="font-size:17px;font-weight:700;color:var(--text);line-height:1.3;letter-spacing:-.3px">${r.title}</div>
-            ${r.body?`<div style="font-size:13px;color:var(--text-3);line-height:1.55;margin-top:6px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical">${r.body}</div>`:''}
-            <div style="margin-top:12px;display:flex;align-items:center;justify-content:space-between">
-              <span style="font-size:11px;color:var(--text-3);font-weight:600">${r.employees?.name||''}</span>
-              <span style="font-size:11px;color:var(--text-3)">${postedStr}</span>
-            </div>
-          </div>
+      const animDelay = Math.min(idx*0.04+0.04, 0.5);
+      return`<div onclick="openBoardDetail(${idx})" class="hb-row" style="animation-delay:${animDelay}s;-webkit-tap-highlight-color:transparent" ontouchstart="this.classList.add('hb-row-pressed')" ontouchend="this.classList.remove('hb-row-pressed')">
+        ${r.pinned?`<div style="position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,${accent},transparent)"></div>`:''}
+        <div class="hb-row-icon" style="background:${accent}22;color:${accent}">
+          ${iconSvg}
+        </div>
+        <div class="hb-row-body">
+          <span class="hb-row-title">${r.pinned?'📌 ':''}<span style="font-size:15px;font-weight:700;letter-spacing:-.2px">${r.title}</span></span>
+          <span class="hb-row-sub">${r.body?r.body.substring(0,60)+(r.body.length>60?'…':''):(r.employees?.name||'')} · ${subLine}</span>
+        </div>
+        <div class="hb-row-arrow">
+          <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
         </div>
       </div>`;
     }).join('');
@@ -8002,7 +7990,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v204';
+    const CURRENT_CACHE = 'osteria-v205';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
