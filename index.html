@@ -5283,53 +5283,60 @@ function openBoardDetail(idx){
   const canEdit_=canEdit();
   const catLabel=isUrgent?'⚠ PILNE':isTask?'✓ ZADANIE':'';
 
+  const authorInitial=(r.employees?.name||'?')[0].toUpperCase();
   const wrap=document.createElement('div');
   wrap.id='board-detail-wrap';
   wrap.style.cssText='position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;justify-content:flex-end';
   wrap.innerHTML=`
-    <div id="bd-backdrop" onclick="closeBoardDetail()" style="position:absolute;inset:0;background:rgba(0,0,0,0);-webkit-backdrop-filter:blur(0px);backdrop-filter:blur(0px);transition:all .3s ease"></div>
-    <div id="bd-sheet" style="position:relative;background:linear-gradient(170deg,#2a0e18 0%,#1a0810 60%,#120408 100%);border-radius:28px 28px 0 0;max-height:92vh;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .38s cubic-bezier(.32,.72,0,1);box-shadow:0 -40px 100px rgba(0,0,0,.95);overflow:hidden">
+    <div id="bd-backdrop" onclick="closeBoardDetail()" style="position:absolute;inset:0;background:rgba(0,0,0,0);-webkit-backdrop-filter:blur(0px);backdrop-filter:blur(0px);transition:all .35s ease"></div>
+    <div id="bd-sheet" style="position:relative;background:linear-gradient(175deg,#2e1020 0%,#1c0a12 45%,#0e0408 100%);border-radius:32px 32px 0 0;max-height:94vh;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .42s cubic-bezier(.25,.8,.2,1);box-shadow:0 -60px 120px rgba(0,0,0,.98);overflow:hidden">
 
-      <!-- kolorowy pasek na górze -->
-      <div style="height:3px;background:linear-gradient(90deg,${accent},${accent}88,transparent);flex-shrink:0"></div>
+      <!-- gradient accent top bar -->
+      <div style="height:4px;background:linear-gradient(90deg,${accent} 0%,${accent}bb 50%,transparent 100%);flex-shrink:0"></div>
 
       <!-- handle -->
-      <div style="display:flex;justify-content:center;padding:10px 0 0;flex-shrink:0">
-        <div style="width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,.18)"></div>
+      <div style="display:flex;justify-content:center;padding:14px 0 0;flex-shrink:0">
+        <div style="width:40px;height:4px;border-radius:3px;background:rgba(255,255,255,.15)"></div>
       </div>
 
       ${heroHtml}
 
-      <!-- header: kategoria + przyciski -->
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:${heroHtml?'14px':'18px'} 22px 10px;flex-shrink:0">
-        <div style="display:flex;align-items:center;gap:8px">
-          <div style="width:8px;height:8px;border-radius:50%;background:${accent};box-shadow:0 0 8px ${accent}"></div>
-          <span style="font-size:11px;font-weight:800;letter-spacing:.12em;color:${accent};text-transform:uppercase">${catLabel||'Ogłoszenie'}</span>
-        </div>
-        ${canEdit_?`<div style="display:flex;gap:8px">
-          <button onclick="closeBoardDetail();editBoardItem(${idx})" style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:7px 18px;color:rgba(255,255,255,.8);font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent">Edytuj</button>
-          <button onclick="if(confirm('Usunąć?')){deleteBoardItem(${r.id});closeBoardDetail();}" style="background:rgba(255,77,58,.12);border:1px solid rgba(255,77,58,.3);border-radius:20px;padding:7px 16px;color:#FF6B5A;font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent">Usuń</button>
-        </div>`:''}
-      </div>
+      <!-- scrollable content -->
+      <div style="overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;padding-bottom:52px">
 
-      <!-- treść -->
-      <div style="overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 24px 52px;flex:1">
-
-        <!-- tytuł -->
-        <div style="font-size:30px;font-weight:900;color:#fff;line-height:1.15;letter-spacing:-.8px;margin-bottom:${r.body?'18px':'0'}">${r.title}</div>
-
-        <!-- treść ogłoszenia -->
-        ${r.body?`<div style="font-size:17px;color:rgba(255,255,255,.75);line-height:1.8;white-space:pre-wrap;margin-bottom:28px;font-weight:400">${r.body}</div>`:''}
-
-        <!-- autor na dole -->
-        <div style="display:flex;align-items:center;gap:12px;padding-top:18px;border-top:1px solid rgba(255,255,255,.07)">
-          <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,${accent}44,${accent}22);border:1.5px solid ${accent}40;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;color:${accent};flex-shrink:0">${(r.employees?.name||'?')[0].toUpperCase()}</div>
-          <div style="flex:1">
-            <div style="font-size:14px;font-weight:700;color:rgba(255,255,255,.65)">${r.employees?.name||'—'}</div>
-            <div style="font-size:12px;color:rgba(255,255,255,.28);margin-top:2px">${postedStr}</div>
+        <!-- kategoria + akcje -->
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:20px 22px 10px;flex-shrink:0">
+          <div style="display:flex;align-items:center;gap:8px;background:${accent}18;border:1px solid ${accent}30;border-radius:20px;padding:5px 12px 5px 8px">
+            <div style="width:7px;height:7px;border-radius:50%;background:${accent};box-shadow:0 0 6px ${accent}99;flex-shrink:0"></div>
+            <span style="font-size:11px;font-weight:800;letter-spacing:.1em;color:${accent};text-transform:uppercase">${catLabel||'Ogłoszenie'}</span>
           </div>
-          ${r.pinned?`<span style="font-size:20px;opacity:.6">📌</span>`:''}
+          ${canEdit_?`<div style="display:flex;gap:8px">
+            <button onclick="closeBoardDetail();editBoardItem(${idx})" style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:22px;padding:8px 20px;color:rgba(255,255,255,.75);font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent" ontouchstart="this.style.background='rgba(255,255,255,.14)'" ontouchend="this.style.background='rgba(255,255,255,.07)'">Edytuj</button>
+            <button onclick="if(confirm('Usunąć?')){deleteBoardItem(${r.id});closeBoardDetail();}" style="background:rgba(224,53,32,.1);border:1px solid rgba(224,53,32,.25);border-radius:22px;padding:8px 18px;color:#FF6B5A;font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent" ontouchstart="this.style.background='rgba(224,53,32,.2)'" ontouchend="this.style.background='rgba(224,53,32,.1)'">Usuń</button>
+          </div>`:''}
         </div>
+
+        <!-- tytuł ogłoszenia -->
+        <div style="padding:4px 24px 20px">
+          <h2 style="margin:0;font-size:34px;font-weight:900;color:#fff;line-height:1.1;letter-spacing:-1.2px">${r.title}</h2>
+        </div>
+
+        <!-- treść -->
+        ${r.body?`
+        <div style="margin:0 18px 20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:20px 20px">
+          <p style="margin:0;font-size:17px;color:rgba(255,255,255,.8);line-height:1.9;white-space:pre-wrap;font-weight:400;letter-spacing:.01em">${r.body}</p>
+        </div>`:''}
+
+        <!-- data i autor — duże, czytelne -->
+        <div style="margin:0 18px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:18px 20px;display:flex;align-items:center;gap:16px">
+          <div style="width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,${accent}55,${accent}22);border:2px solid ${accent}55;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff;flex-shrink:0">${authorInitial}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:16px;font-weight:700;color:rgba(255,255,255,.9);margin-bottom:4px">${r.employees?.name||'—'}</div>
+            <div style="font-size:15px;color:rgba(255,255,255,.45);font-weight:500">${postedStr}</div>
+          </div>
+          ${r.pinned?`<div style="background:rgba(255,255,255,.07);border-radius:14px;padding:8px 12px;font-size:18px">📌</div>`:''}
+        </div>
+
       </div>
     </div>`;
   document.body.appendChild(wrap);
@@ -8015,7 +8022,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v210';
+    const CURRENT_CACHE = 'osteria-v211';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
