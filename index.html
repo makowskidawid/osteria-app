@@ -7996,7 +7996,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v206';
+    const CURRENT_CACHE = 'osteria-v207';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
@@ -8015,12 +8015,24 @@ function toggleAvatarMenu(e){
 
     reg.update(); // sprawdź aktualizację natychmiast
 
+    // iOS fix: jeśli SW czeka — natychmiast go aktywuj
+    const activateWaiting = (sw) => {
+      sw.postMessage({ type: 'SKIP_WAITING' });
+    };
+
+    if (reg.waiting) {
+      activateWaiting(reg.waiting);
+    }
+
     reg.addEventListener('updatefound', () => {
       const newSW = reg.installing;
       if (!newSW) return;
       newSW.addEventListener('statechange', () => {
         if (newSW.state === 'installed') {
-          newSW.postMessage({ type: 'SKIP_WAITING' });
+          activateWaiting(newSW);
+        }
+        if (newSW.state === 'activated') {
+          window.location.reload(true);
         }
       });
     });
@@ -8030,9 +8042,14 @@ function toggleAvatarMenu(e){
       if (!refreshing) { refreshing = true; window.location.reload(true); }
     });
 
-    if (reg.waiting) {
-      reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-    }
+    // iOS PWA: sprawdź ponownie po 2 sekundach (iOS bywa leniwy)
+    setTimeout(async () => {
+      try {
+        const r = await navigator.serviceWorker.getRegistration();
+        if (r?.waiting) activateWaiting(r.waiting);
+      } catch(_) {}
+    }, 2000);
+
   } catch(e) {}
 })();
 
