@@ -5356,7 +5356,7 @@ async function loadBoard(){
             ${iconSvg}
           </div>
           <div style="flex:1;min-width:0">
-            ${labelTxt?`<div style="font-size:10px;font-weight:800;letter-spacing:.12em;color:${accent};text-transform:uppercase;margin-bottom:1px">${labelTxt}</div>`:`<div style="font-size:10px;font-weight:700;letter-spacing:.1em;color:rgba(255,255,255,.3);text-transform:uppercase;margin-bottom:1px">Ogłoszenie</div>`}
+            ${labelTxt?`<div style="font-size:10px;font-weight:800;letter-spacing:.12em;color:${accent};text-transform:uppercase;margin-bottom:1px">${labelTxt}</div>`:''}
             <div style="font-size:12px;color:rgba(255,255,255,.35);font-weight:500">${postedStr}${r.pinned?' · 📌':''}</div>
           </div>
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="2.5" style="flex-shrink:0"><polyline points="9 18 15 12 9 6"/></svg>
@@ -5432,16 +5432,16 @@ function openBoardDetail(idx){
 
         <!-- meta row: kategoria + akcje -->
         <div style="display:flex;align-items:center;justify-content:space-between;padding:22px 24px 10px">
-          <span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:${accent};text-transform:uppercase;opacity:.85">${catLabel||'Ogłoszenie'}</span>
+          ${catLabel?`<span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:${accent};text-transform:uppercase;opacity:.85">${catLabel}</span>`:'<span></span>'}
           ${canEdit_?`<div style="display:flex;gap:8px">
             <button onclick="closeBoardDetail();editBoardItem(${idx})" style="background:transparent;border:none;padding:0;color:rgba(255,255,255,.4);font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent" ontouchstart="this.style.color='rgba(255,255,255,.75)'" ontouchend="this.style.color='rgba(255,255,255,.4)'">Edytuj</button>
-            <button onclick="if(confirm('Usunąć?')){deleteBoardItem(${r.id});closeBoardDetail();}" style="background:transparent;border:none;padding:0;color:rgba(224,53,32,.55);font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent" ontouchstart="this.style.color='rgba(224,53,32,.85)'" ontouchend="this.style.color='rgba(224,53,32,.55)'">Usuń</button>
+            <button onclick="confirmDeleteBoard(${r.id})" style="background:transparent;border:none;padding:0;color:rgba(224,53,32,.55);font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent" ontouchstart="this.style.color='rgba(224,53,32,.85)'" ontouchend="this.style.color='rgba(224,53,32,.55)'">Usuń</button>
           </div>`:''}
         </div>
 
         <!-- tytuł ogłoszenia -->
         <div style="padding:0 24px 24px">
-          <h2 style="margin:0;font-size:32px;font-weight:900;color:#fff;line-height:1.15;letter-spacing:-1px">${r.title}</h2>
+          <h2 style="margin:0;font-size:30px;font-weight:700;color:#fff;line-height:1.2;letter-spacing:-.3px;font-family:'Georgia',serif">${r.title}</h2>
         </div>
 
         ${heroHtml}
@@ -8351,7 +8351,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v234';
+    const CURRENT_CACHE = 'osteria-v235';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
