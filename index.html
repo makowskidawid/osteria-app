@@ -6067,6 +6067,8 @@ function renderWeek(mc){
   const thisWeekShifts=shifts.filter(s=>s.date>=from&&s.date<=to);
   thisWeekShifts.forEach(s=>{
     const emp=employees.find(e=>e.id===s.employee_id); if(!emp)return;
+    // filtruj wg aktywnego działu
+    if(currentDept!=='all'&&emp.department!==currentDept) return;
     const stype=s.shift_type||'work';
     tShifts++;
     if(stype!=='work') return; // OFF/W - liczą się jako zmiana, ale bez godzin
@@ -8355,7 +8357,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v240';
+    const CURRENT_CACHE = 'osteria-v241';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
