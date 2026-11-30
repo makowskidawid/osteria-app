@@ -1152,7 +1152,7 @@ body:not(.view-home) .chat-fab {
 .sw-dayheader { display: flex; padding: 6px 0 4px; gap: 3px; }
 .sw-dh-emp { width: 92px; flex-shrink: 0; }
 .sw-dh-day {
-  width: 44px; flex-shrink: 0;
+  width: 56px; flex-shrink: 0;
   display: flex; flex-direction: column; align-items: center; gap: 1px;
   padding: 4px 2px 3px;
 }
@@ -1190,7 +1190,7 @@ body:not(.view-home) .chat-fab {
 
 /* Kafelki dni — stały rozmiar 44×44 */
 .sw-tile {
-  width: 44px; height: 44px; flex-shrink: 0; border-radius: 10px;
+  width: 56px; height: 44px; flex-shrink: 0; border-radius: 10px;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   cursor: pointer; position: relative; overflow: hidden;
   transition: transform .1s, opacity .1s;
@@ -1212,7 +1212,7 @@ body:not(.view-home) .chat-fab {
 }
 .sw-tile.sw-has.sw-wknd { background: rgba(200,50,30,.35); border-color: rgba(200,50,30,.5); }
 .sw-tile.sw-has.sw-tod  { background: rgba(200,50,30,.5); border-color: rgba(200,50,30,.7); box-shadow: 0 2px 12px rgba(200,50,30,.3); }
-.sw-time { font-size: 7.5px; font-weight: 700; color: #fff; letter-spacing: -.2px; white-space: nowrap; overflow: hidden; max-width: 42px; text-align: center; }
+.sw-time { font-size: 8px; font-weight: 700; color: #fff; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; max-width: 54px; text-align: center; }
 .sw-hrs  { font-size: 7px; color: rgba(255,255,255,.5); margin-top: 1px; }
 
 .sw-tile.sw-off { background: rgba(255,255,255,.03); border: 1px dashed rgba(255,255,255,.12); }
@@ -8355,7 +8355,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v239';
+    const CURRENT_CACHE = 'osteria-v240';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
