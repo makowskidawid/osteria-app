@@ -2682,7 +2682,9 @@ function canEditSchedule(){return['owner','manager','kitchen'].includes(currentR
 function canSeeSettlements(){return['owner','manager','kitchen'].includes(currentRole);}
 
 async function loadAllData(){
-  employees=await sbFetch('/rest/v1/employees?select=*&active=eq.true&order=department,name').catch(()=>[]);
+  const empRows=await sbFetch('/rest/v1/employees?select=*&active=eq.true&order=department,name').catch(()=>[]);
+  // Oliwia Roloff jest managerem sali — upewnij się że ma department='sala'
+  employees=empRows.map(e=>e.email&&e.email.toLowerCase()==='oliwka.roloff@gmail.com'?{...e,department:'sala'}:e);
   await loadShiftsForCurrentPeriod();
   // Load availability — now date-based (availability_dates table) + legacy day_of_week
   availability=await sbFetch('/rest/v1/availability?select=*').catch(()=>[]);
@@ -8353,7 +8355,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v238';
+    const CURRENT_CACHE = 'osteria-v239';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
