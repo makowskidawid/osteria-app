@@ -2999,7 +2999,7 @@ function renderHome(mc){
 
   /* ── Dane do banerów ── */
   const nowWorking = workSessions.filter(s=>!s.clock_out);
-  const todayShifts = shifts.filter(s=>s.date===tod);
+  const todayShifts = shifts.filter(s=>s.date===tod&&(s.shift_type||'work')==='work');
 
   /* Baner 1: zegar / zmiana — zawsze widoczny */
   const banner1 = active ? `
@@ -3129,7 +3129,7 @@ function renderHome(mc){
     const statusSub = nowWorking.length === 0 ? 'Nikt nie pracuje' : workingSubNames;
     const tomorrowShifts = shifts.filter(s=>{
       const tom = new Date(); tom.setDate(tom.getDate()+1);
-      return s.date === tom.toISOString().slice(0,10);
+      return s.date === tom.toISOString().slice(0,10) && (s.shift_type||'work')==='work';
     });
     centerBlock = `
       <div class="hw-admin-panel">
@@ -8357,7 +8357,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v241';
+    const CURRENT_CACHE = 'osteria-v242';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
