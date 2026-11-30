@@ -2502,7 +2502,7 @@ async function doLogin() {
     // Załaduj employees (mały request) żeby splash miał imię, max 2s timeout
     try{
       const empRows=await Promise.race([
-        sbFetch('/rest/v1/employees?select=id,name,email,department,rate_net&active=eq.true&order=department,name'),
+        sbFetch('/rest/v1/employees?select=id,name,email,department,rate_net,rate_gross&active=eq.true&order=department,name'),
         new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),2000))
       ]);
       if(Array.isArray(empRows)) employees=empRows;
@@ -6062,7 +6062,7 @@ function renderWeek(mc){
     ?(currentDept==='all'?employees:employees.filter(e=>e.department===currentDept))
     :employees.filter(e=>e.email===currentUser?.user?.email);
 
-  let tc=0,th=0,tShifts=0;
+  let tc=0,tcNet=0,th=0,tShifts=0;
   const thisWeekShifts=shifts.filter(s=>s.date>=from&&s.date<=to);
   thisWeekShifts.forEach(s=>{
     const emp=employees.find(e=>e.id===s.employee_id); if(!emp)return;
@@ -6070,7 +6070,7 @@ function renderWeek(mc){
     tShifts++;
     if(stype!=='work') return; // OFF/W - liczą się jako zmiana, ale bez godzin
     const h=calcH(s.start_time||'10:00:00',s.end_time||'18:00:00');
-    tc+=h*(emp.rate_net||0); th+=h;
+    tc+=h*(emp.rate_gross||emp.rate_net||0); tcNet+=h*(emp.rate_net||0); th+=h;
   });
 
   const sun=new Date(monDate); sun.setDate(monDate.getDate()+6);
@@ -6107,12 +6107,16 @@ function renderWeek(mc){
       <button class="dtab ${currentDept==='kuchnia'?'active':''}" onclick="setDept('kuchnia')">Kuchnia</button>
       <button class="dtab ${currentDept==='sala'?'active':''}" onclick="setDept('sala')">Sala</button>
     </div>`;
-    // stat strip zamiast cost-strip
+    // stat strip
     html+=`<div class="cost-strip" style="display:grid;grid-template-columns:1fr 1px 1fr 1px 1fr;align-items:stretch;gap:0;padding:0;">
-      <div style="padding:10px 14px;text-align:center;">
-        <div class="cs-label">Koszt tyg.</div>
+      ${canSeeFinance()?`<div style="padding:10px 14px;text-align:center;">
+        <div class="cs-label">Brutto tyg.</div>
         <div class="cs-val">${tc>0?tc.toFixed(0)+' zł':'—'}</div>
-      </div>
+        ${tcNet>0?`<div style="font-size:10px;color:var(--text-3);margin-top:1px;">${tcNet.toFixed(0)} netto</div>`:''}
+      </div>`:`<div style="padding:10px 14px;text-align:center;">
+        <div class="cs-label">Zmian</div>
+        <div class="cs-val">${tShifts}</div>
+      </div>`}
       <div style="background:rgba(255,255,255,.07);"></div>
       <div style="padding:10px 14px;text-align:center;">
         <div class="cs-label">Zmian</div>
@@ -6364,17 +6368,18 @@ function renderEmps(mc){
     list.forEach(emp=>{
       const eS=shifts.filter(s=>s.employee_id===emp.id&&(s.shift_type||'work')==='work');
       let wH=0; eS.forEach(s=>wH+=calcH(s.start_time||'10:00:00',s.end_time||'18:00:00'));
-      const wC=wH*(emp.rate_net||0);
+      const wCGross=wH*(emp.rate_gross||emp.rate_net||0);
       html+=`<div class="emp-row">
         <div class="av" style="background:${avatarColor(emp.name)}">${initials(emp.name)}</div>
         <div class="emp-row-info">
           <div class="emp-row-name">${emp.name}</div>
           <div class="emp-row-meta"><span class="dept-dot" style="background:${dc};display:inline-block;width:5px;height:5px;border-radius:50%;margin-right:4px;vertical-align:middle"></span>${emp.email||'—'}</div>
-          ${wH>0?`<div class="emp-row-stat">${wH.toFixed(1)}h${canSeeFinance()?` · ${wC.toFixed(0)} zł ten tydzień`:''}</div>`:''}
+          ${wH>0?`<div class="emp-row-stat">${wH.toFixed(1)}h${canSeeFinance()?` · ${wCGross.toFixed(0)} zł brutto ten tydzień`:''}</div>`:''}
         </div>
         ${canSeeFinance()?`<div class="emp-rate">
-          <div class="emp-rate-val">${(emp.rate_net||0).toFixed(2)}</div>
-          <div class="emp-rate-lbl">zł / h</div>
+          <div class="emp-rate-val">${(emp.rate_gross||emp.rate_net||0).toFixed(2)}</div>
+          <div class="emp-rate-lbl">brutto / h</div>
+          <div style="font-size:9px;color:var(--text-3);margin-top:1px;">${(emp.rate_net||0).toFixed(2)} netto</div>
         </div>`:''}
         ${canSeeFinance()?`<div class="icon-btn" onclick="openEmpModal('${emp.id}')">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -8320,7 +8325,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v232';
+    const CURRENT_CACHE = 'osteria-v233';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
