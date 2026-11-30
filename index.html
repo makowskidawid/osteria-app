@@ -2452,6 +2452,7 @@ let currentUser=null, currentRole=null;
 let employees=[], shifts=[], availability=[];
 let currentWeekOffset=0, currentDept='all', currentView='home', schedView='week', schedEditMode=false;
 let currentMonthOffset=0;
+let dashMonthOffset=1; // domyślnie następny miesiąc (grudzień)
 let currentShiftEmpId=null, currentShiftDate=null;
 let currentRecipeCategory=null, currentRecipeId=null;
 let recipesData=[], eventsData=[];
@@ -6896,58 +6897,65 @@ async function exportMonthReport(monthOff) {
 // ── DASHBOARD ──
 async function renderDash(mc){
   if(!canEdit()){await renderEmpDash(mc);return;}
-  // Zawsze ładuj zmiany z bieżącego miesiąca dla dashboardu
-  const {from: dashFrom, to: dashTo} = getMonthRange(0);
+  // Załaduj zmiany dla wybranego miesiąca
+  const {from: dashFrom, to: dashTo} = getMonthRange(dashMonthOffset);
   const dashShifts = await sbFetch(`/rest/v1/shifts?select=*&date=gte.${dashFrom}&date=lte.${dashTo}`).catch(()=>[]);
   let tc=0,th=0,kC=0,kH=0,sC=0,sH=0;
+  let tcNet=0,kCNet=0,sCNet=0;
   dashShifts.forEach(s=>{
-    if((s.shift_type||'work')!=='work')return; // OFF/W nie liczą godzin
+    if((s.shift_type||'work')!=='work')return;
     const emp=employees.find(e=>e.id===s.employee_id); if(!emp)return;
     const h=calcH(s.start_time||'10:00:00',s.end_time||'18:00:00');
-    const c=h*(emp.rate_net||0); tc+=c; th+=h;
-    if(emp.department==='kuchnia'){kC+=c;kH+=h;}else{sC+=c;sH+=h;}
+    const cGross=h*(emp.rate_gross||emp.rate_net||0);
+    const cNet=h*(emp.rate_net||0);
+    tc+=cGross; tcNet+=cNet; th+=h;
+    if(emp.department==='kuchnia'){kC+=cGross;kCNet+=cNet;kH+=h;}else{sC+=cGross;sCNet+=cNet;sH+=h;}
   });
 
-  // Build export month options (current + 2 past months)
+  // Nazwa miesiąca dla nagłówka
   const now = new Date();
-  const exportMonths = [-2,-1,0].map(off => {
+  const dashDate = new Date(now.getFullYear(), now.getMonth()+dashMonthOffset, 1);
+  const dashMonthLabel = monthName(dashDate.getMonth())+' '+dashDate.getFullYear();
+  const isCurrentMonth = dashMonthOffset === 0;
+
+  // Miesiące do eksportu: wybrany + 2 wstecz
+  const exportMonths = [-2,-1,0,1].map(off => {
     const d = new Date(now.getFullYear(), now.getMonth()+off, 1);
     return {off, label: monthName(d.getMonth())+' '+d.getFullYear()};
   });
+
+  const card=(label,val,sub,delay,bright=false)=>`
+    <div style="background:linear-gradient(145deg,rgba(255,255,255,${bright?.12:.09}) 0%,rgba(255,255,255,${bright?.07:.05}) 100%);border:1px solid rgba(255,255,255,${bright?.14:.10});border-radius:16px;padding:16px;box-shadow:0 2px ${bright?16:12}px rgba(0,0,0,${bright?.2:.18}),inset 0 1px 0 rgba(255,255,255,${bright?.12:.08});position:relative;overflow:hidden;animation:fadeInUp .4s cubic-bezier(.2,.8,.2,1) ${delay}s both;">
+      <div style="position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,${bright?.25:.18}),transparent);"></div>
+      <div style="font-size:10px;color:rgba(255,255,255,.45);font-weight:600;text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px;">${label}</div>
+      <div style="font-size:${bright?26:22}px;font-weight:800;color:#fff;letter-spacing:-.6px;text-shadow:0 2px 8px rgba(0,0,0,.2);">${val}</div>
+      <div style="font-size:11px;color:rgba(255,255,255,.4);margin-top:2px;">${sub}</div>
+    </div>`;
 
   let html=`
   <div style="min-height:calc(100dvh - 56px);display:flex;flex-direction:column;">
 
   <!-- Hero manager -->
-  <div style="background:rgba(80,15,10,.6);padding:24px 20px 20px;border-bottom:1px solid rgba(139,26,46,.2);position:relative;backdrop-filter:blur(8px);">
-    <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#8B1A2E 0%,#C05A22 60%,transparent 100%);border-radius:0;"></div>
-    <div style="font-size:11px;color:rgba(255,255,255,.45);font-weight:600;letter-spacing:.6px;text-transform:uppercase;margin-bottom:4px;">Dashboard managera</div>
-    <div style="font-size:24px;font-weight:800;letter-spacing:-.6px;color:var(--text);margin-bottom:16px;">Osteria Antonina</div>
+  <div style="background:rgba(80,15,10,.6);padding:20px 20px 16px;border-bottom:1px solid rgba(139,26,46,.2);position:relative;backdrop-filter:blur(8px);">
+    <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#8B1A2E 0%,#C05A22 60%,transparent 100%);"></div>
+    <div style="font-size:11px;color:rgba(255,255,255,.45);font-weight:600;letter-spacing:.6px;text-transform:uppercase;margin-bottom:2px;">Dashboard managera</div>
+    <div style="font-size:22px;font-weight:800;letter-spacing:-.6px;color:var(--text);margin-bottom:12px;">Osteria Antonina</div>
+
+    <!-- Nawigacja miesiąca -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;background:rgba(0,0,0,.2);border-radius:12px;padding:6px 4px;">
+      <button onclick="dashMonthOffset--;renderView()" style="background:none;border:none;color:rgba(255,255,255,.7);font-size:20px;padding:4px 12px;cursor:pointer;line-height:1;">‹</button>
+      <div style="text-align:center;">
+        <div style="font-size:14px;font-weight:700;color:#fff;">${dashMonthLabel}</div>
+        ${!isCurrentMonth?`<div style="font-size:10px;color:rgba(255,255,255,.4);margin-top:1px;cursor:pointer;" onclick="dashMonthOffset=0;renderView()">wróć do bieżącego</div>`:''}
+      </div>
+      <button onclick="dashMonthOffset++;renderView()" style="background:none;border:none;color:rgba(255,255,255,.7);font-size:20px;padding:4px 12px;cursor:pointer;line-height:1;">›</button>
+    </div>
+
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-      <div style="background:linear-gradient(145deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,.07) 100%);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:16px;box-shadow:0 2px 16px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.12);position:relative;overflow:hidden;animation:fadeInUp .4s cubic-bezier(.2,.8,.2,1) .05s both;">
-        <div style="position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent);"></div>
-        <div style="font-size:10px;color:rgba(255,255,255,.45);font-weight:600;text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px;">Koszt pracy</div>
-        <div style="font-size:26px;font-weight:800;color:white;letter-spacing:-.8px;text-shadow:0 2px 8px rgba(0,0,0,.2);">${tc.toFixed(0)}<span style="font-size:14px;font-weight:400;opacity:.7"> zł</span></div>
-        <div style="font-size:11px;color:rgba(255,255,255,.4);margin-top:2px;">${th.toFixed(1)} godz.</div>
-      </div>
-      <div style="background:linear-gradient(145deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.05) 100%);border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.08);position:relative;overflow:hidden;animation:fadeInUp .4s cubic-bezier(.2,.8,.2,1) .1s both;">
-        <div style="position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);"></div>
-        <div style="font-size:10px;color:rgba(255,255,255,.45);font-weight:600;text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px;">Pracownicy</div>
-        <div style="font-size:26px;font-weight:800;color:#fff;letter-spacing:-.8px;text-shadow:0 2px 8px rgba(0,0,0,.2);">${employees.length}</div>
-        <div style="font-size:11px;color:rgba(255,255,255,.4);margin-top:2px;">${dashShifts.filter(s=>(s.shift_type||'work')==='work').length} zmian (ten miesiąc)</div>
-      </div>
-      <div style="background:linear-gradient(145deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.05) 100%);border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.08);position:relative;overflow:hidden;animation:fadeInUp .4s cubic-bezier(.2,.8,.2,1) .15s both;">
-        <div style="position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);"></div>
-        <div style="font-size:10px;color:rgba(255,255,255,.45);font-weight:600;text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px;">Kuchnia</div>
-        <div style="font-size:22px;font-weight:800;color:#fff;letter-spacing:-.6px;text-shadow:0 2px 8px rgba(0,0,0,.2);">${kC.toFixed(0)}<span style="font-size:12px;font-weight:400;opacity:.6"> zł</span></div>
-        <div style="font-size:11px;color:rgba(255,255,255,.4);margin-top:2px;">${kH.toFixed(1)}h · ${employees.filter(e=>e.department==='kuchnia').length} os.</div>
-      </div>
-      <div style="background:linear-gradient(145deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.05) 100%);border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.08);position:relative;overflow:hidden;animation:fadeInUp .4s cubic-bezier(.2,.8,.2,1) .2s both;">
-        <div style="position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);"></div>
-        <div style="font-size:10px;color:rgba(255,255,255,.45);font-weight:600;text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px;">Sala</div>
-        <div style="font-size:22px;font-weight:800;color:#fff;letter-spacing:-.6px;text-shadow:0 2px 8px rgba(0,0,0,.2);">${sC.toFixed(0)}<span style="font-size:12px;font-weight:400;opacity:.6"> zł</span></div>
-        <div style="font-size:11px;color:rgba(255,255,255,.4);margin-top:2px;">${sH.toFixed(1)}h · ${employees.filter(e=>e.department==='sala').length} os.</div>
-      </div>
+      ${card('Koszt brutto',`${tc.toFixed(0)}<span style="font-size:14px;font-weight:400;opacity:.7"> zł</span>`,`${th.toFixed(1)} godz. · ${tcNet.toFixed(0)} zł netto`,.05,true)}
+      ${card('Pracownicy',`${employees.filter(e=>e.department!=='zarzad').length}`,`${dashShifts.filter(s=>(s.shift_type||'work')==='work').length} zmian`,.1)}
+      ${card('Kuchnia',`${kC.toFixed(0)}<span style="font-size:12px;font-weight:400;opacity:.6"> zł</span>`,`${kH.toFixed(1)}h · ${employees.filter(e=>e.department==='kuchnia').length} os.`,.15)}
+      ${card('Sala',`${sC.toFixed(0)}<span style="font-size:12px;font-weight:400;opacity:.6"> zł</span>`,`${sH.toFixed(1)}h · ${employees.filter(e=>e.department==='sala').length} os.`,.2)}
     </div>
   </div>
 
@@ -6959,36 +6967,54 @@ async function renderDash(mc){
       <div style="position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);"></div>
       <div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;">Eksport raportu</div>
       <div class="month-sel-row" style="margin-bottom:10px;">
-        ${exportMonths.map(m=>`<button class="msel-btn" onclick="exportMonthReport(${m.off})">${m.label}</button>`).join('')}
+        ${exportMonths.map(m=>`<button class="msel-btn${m.off===dashMonthOffset?' active':''}" onclick="dashMonthOffset=${m.off};renderView()">${m.label}</button>`).join('')}
       </div>
-      <button class="export-btn" onclick="exportMonthReport(exportMonthOffset)">
+      <button class="export-btn" onclick="exportMonthReport(dashMonthOffset)">
         <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Pobierz Excel — pełen raport
+        Pobierz Excel — ${dashMonthLabel}
       </button>
     </div>
 
-    <!-- Lista pracowników -->
-    <div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px;padding:0 2px;">Stawki i koszty</div>
+    <!-- Lista pracowników wg kosztu -->
+    <div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px;padding:0 2px;">Stawki i koszty — ${dashMonthLabel}</div>
     <div style="background:linear-gradient(145deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,.04) 100%);border:1px solid rgba(255,255,255,.09);border-radius:16px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.15);position:relative;animation:fadeInUp .4s cubic-bezier(.2,.8,.2,1) .3s both;">
     <div style="position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent);"></div>
     <div class="dash-emp-rows" style="padding:0 16px;">`;
 
-  [...employees].sort((a,b)=>(b.rate_net||0)-(a.rate_net||0)).forEach(emp=>{
-    const eS=dashShifts.filter(s=>s.employee_id===emp.id&&(s.shift_type||'work')==='work');
-    let wH=0; eS.forEach(s=>wH+=calcH(s.start_time||'10:00:00',s.end_time||'18:00:00'));
-    const wC=wH*(emp.rate_net||0);
-    html+=`<div class="dash-emp-row">
-      <div class="av" style="background:${avatarColor(emp.name)}">${initials(emp.name)}</div>
-      <div class="der-info">
-        <div class="der-name">${emp.name}</div>
-        <div class="der-meta">${emp.department} · ${wH.toFixed(1)}h · ${eS.length} zm.</div>
-      </div>
-      <div class="der-right">
-        <div class="der-rate">${(emp.rate_net||0).toFixed(2)} zł/h</div>
-        ${wC>0?`<div class="der-cost">${wC.toFixed(0)} zł</div>`:`<div style="font-size:11px;color:var(--text-3)">brak zmian</div>`}
-      </div>
-    </div>`;
-  });
+  // Sortuj wg kosztu brutto malejąco, pomijaj zarząd
+  [...employees]
+    .filter(e=>e.department!=='zarzad')
+    .sort((a,b)=>{
+      const aS=dashShifts.filter(s=>s.employee_id===a.id&&(s.shift_type||'work')==='work');
+      const bS=dashShifts.filter(s=>s.employee_id===b.id&&(s.shift_type||'work')==='work');
+      let aH=0,bH=0;
+      aS.forEach(s=>aH+=calcH(s.start_time||'10:00:00',s.end_time||'18:00:00'));
+      bS.forEach(s=>bH+=calcH(s.start_time||'10:00:00',s.end_time||'18:00:00'));
+      const aC=aH*(a.rate_gross||a.rate_net||0);
+      const bC=bH*(b.rate_gross||b.rate_net||0);
+      // Jeśli brak zmian — sortuj wg stawki brutto
+      if( aC===0&&bC===0) return (b.rate_gross||b.rate_net||0)-(a.rate_gross||a.rate_net||0);
+      return bC-aC;
+    })
+    .forEach(emp=>{
+      const eS=dashShifts.filter(s=>s.employee_id===emp.id&&(s.shift_type||'work')==='work');
+      let wH=0; eS.forEach(s=>wH+=calcH(s.start_time||'10:00:00',s.end_time||'18:00:00'));
+      const wCGross=wH*(emp.rate_gross||emp.rate_net||0);
+      const wCNet=wH*(emp.rate_net||0);
+      html+=`<div class="dash-emp-row">
+        <div class="av" style="background:${avatarColor(emp.name)}">${initials(emp.name)}</div>
+        <div class="der-info">
+          <div class="der-name">${emp.name}</div>
+          <div class="der-meta">${emp.department} · ${wH.toFixed(1)}h · ${eS.length} zm.</div>
+        </div>
+        <div class="der-right">
+          <div class="der-rate">${(emp.rate_gross||emp.rate_net||0).toFixed(2)} zł/h</div>
+          ${wCGross>0
+            ?`<div class="der-cost">${wCGross.toFixed(0)} zł</div><div style="font-size:10px;color:var(--text-3);margin-top:1px;">${wCNet.toFixed(0)} netto</div>`
+            :`<div style="font-size:11px;color:var(--text-3)">brak zmian</div>`}
+        </div>
+      </div>`;
+    });
   html+=`</div></div></div></div>`;
   mc.innerHTML=html;
 }
@@ -8325,7 +8351,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v233';
+    const CURRENT_CACHE = 'osteria-v234';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
