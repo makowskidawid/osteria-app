@@ -2496,9 +2496,7 @@ async function doLogin() {
     if(data.error||!data.access_token) throw new Error(data.error_description||'Błąd logowania');
     currentUser=data;
     const rows=await sbFetch(`/rest/v1/user_roles?email=eq.${encodeURIComponent(email)}&select=role`).catch(()=>[]);
-    // Role overrides: kitchen managers and front managers
-    const ROLE_OVERRIDES={'oliwka.roloff@gmail.com':'front'};
-    currentRole=ROLE_OVERRIDES[email.toLowerCase()]||rows?.[0]?.role||'employee';
+    currentRole=rows?.[0]?.role||'employee';
     saveSession();
     // Załaduj employees (mały request) żeby splash miał imię, max 2s timeout
     try{
@@ -8354,7 +8352,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v236';
+    const CURRENT_CACHE = 'osteria-v237';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
