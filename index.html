@@ -2536,7 +2536,7 @@ async function doLogin() {
     if(menuName) menuName.textContent=email;
     // Kontrola widoczności dolnej nawigacji wg roli
     const navDash = document.getElementById('nav-dash');
-    if(navDash) navDash.style.display = canSeeFinance() ? 'flex' : 'none';
+    if(navDash) navDash.style.display = ['owner','manager'].includes(currentRole) ? 'flex' : 'none';
     if(!canEdit()){
       document.getElementById('nav-emps') && (document.getElementById('nav-emps').style.display='none');
     }
@@ -2825,7 +2825,7 @@ function renderView(){
   else if(currentView==='emps') renderEmps(mc);
   else if(currentView==='avail') renderAvail(mc);
   else if(currentView==='dash'){
-    if(!canSeeFinance()){ renderStub(mc,'Panel','home','Brak dostępu do panelu managera.'); return; }
+    if(!['owner','manager'].includes(currentRole)){ renderStub(mc,'Panel','home','Brak dostępu do panelu managera.'); return; }
     // Pokaż ciemny szkielet od razu — bez białego flashu
     mc.innerHTML=`<div style="min-height:calc(100dvh - 56px);display:flex;flex-direction:column;align-items:center;justify-content:center;"><div style="width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:spin .7s linear infinite;"></div></div>`;
     mc.classList.remove('view-transition'); void mc.offsetWidth; mc.classList.add('view-transition');
@@ -6952,10 +6952,12 @@ async function renderDash(mc){
     </div>
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-      ${card('Koszt brutto',`${tc.toFixed(0)}<span style="font-size:14px;font-weight:400;opacity:.7"> zł</span>`,`${th.toFixed(1)} godz. · ${tcNet.toFixed(0)} zł netto`,.05,true)}
+      ${canSeeFinance()
+        ? card('Koszt brutto',`${tc.toFixed(0)}<span style="font-size:14px;font-weight:400;opacity:.7"> zł</span>`,`${th.toFixed(1)} godz. · ${tcNet.toFixed(0)} zł netto`,.05,true)
+        : card('Godziny',`${th.toFixed(1)}<span style="font-size:14px;font-weight:400;opacity:.7">h</span>`,`${dashShifts.filter(s=>(s.shift_type||'work')==='work').length} zmian`,.05,true)}
       ${card('Pracownicy',`${employees.filter(e=>e.department!=='zarzad').length}`,`${dashShifts.filter(s=>(s.shift_type||'work')==='work').length} zmian`,.1)}
-      ${card('Kuchnia',`${kC.toFixed(0)}<span style="font-size:12px;font-weight:400;opacity:.6"> zł</span>`,`${kH.toFixed(1)}h · ${employees.filter(e=>e.department==='kuchnia').length} os.`,.15)}
-      ${card('Sala',`${sC.toFixed(0)}<span style="font-size:12px;font-weight:400;opacity:.6"> zł</span>`,`${sH.toFixed(1)}h · ${employees.filter(e=>e.department==='sala').length} os.`,.2)}
+      ${card('Kuchnia',`${kH.toFixed(1)}<span style="font-size:12px;font-weight:400;opacity:.6">h</span>`,`${employees.filter(e=>e.department==='kuchnia').length} os.`,.15)}
+      ${card('Sala',`${sH.toFixed(1)}<span style="font-size:12px;font-weight:400;opacity:.6">h</span>`,`${employees.filter(e=>e.department==='sala'||e.department==='front'||e.department==='manager').length} os.`,.2)}
     </div>
   </div>
 
@@ -6976,7 +6978,7 @@ async function renderDash(mc){
     </div>
 
     <!-- Lista pracowników wg kosztu -->
-    <div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px;padding:0 2px;">Stawki i koszty — ${dashMonthLabel}</div>
+    <div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px;padding:0 2px;">${canSeeFinance()?`Stawki i koszty — ${dashMonthLabel}`:`Godziny — ${dashMonthLabel}`}</div>
     <div style="background:linear-gradient(145deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,.04) 100%);border:1px solid rgba(255,255,255,.09);border-radius:16px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.15);position:relative;animation:fadeInUp .4s cubic-bezier(.2,.8,.2,1) .3s both;">
     <div style="position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent);"></div>
     <div class="dash-emp-rows" style="padding:0 16px;">`;
@@ -7008,10 +7010,11 @@ async function renderDash(mc){
           <div class="der-meta">${emp.department} · ${wH.toFixed(1)}h · ${eS.length} zm.</div>
         </div>
         <div class="der-right">
-          <div class="der-rate">${(emp.rate_gross||emp.rate_net||0).toFixed(2)} zł/h</div>
-          ${wCGross>0
-            ?`<div class="der-cost">${wCGross.toFixed(0)} zł</div><div style="font-size:10px;color:var(--text-3);margin-top:1px;">${wCNet.toFixed(0)} netto</div>`
-            :`<div style="font-size:11px;color:var(--text-3)">brak zmian</div>`}
+          ${canSeeFinance()
+            ?`<div class="der-rate">${(emp.rate_gross||emp.rate_net||0).toFixed(2)} zł/h</div>
+              ${wCGross>0?`<div class="der-cost">${wCGross.toFixed(0)} zł</div><div style="font-size:10px;color:var(--text-3);margin-top:1px;">${wCNet.toFixed(0)} netto</div>`:`<div style="font-size:11px;color:var(--text-3)">brak zmian</div>`}`
+            :`<div class="der-cost">${wH.toFixed(1)}h</div>
+              ${eS.length>0?`<div style="font-size:10px;color:var(--text-3);margin-top:1px;">${eS.length} zmian</div>`:`<div style="font-size:11px;color:var(--text-3)">brak zmian</div>`}`}
         </div>
       </div>`;
     });
@@ -8351,7 +8354,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v235';
+    const CURRENT_CACHE = 'osteria-v236';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
