@@ -6302,7 +6302,7 @@ function renderMonth(mc){
       lastDept=emp.department;
       html+=`<div style="grid-column:1/-1;padding:10px 12px 4px;font-size:10px;font-weight:700;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:.6px;background:var(--bg)">${lastDept}</div>`;
     }
-    const eS=shifts.filter(s=>s.employee_id===emp.id&&s.date>=from&&s.date<=to);
+    const eS=shifts.filter(s=>s.employee_id===emp.id&&(s.date||'').slice(0,10)>=from&&(s.date||'').slice(0,10)<=to);
     let eH=0,eCount=0;
     eS.forEach(s=>{eCount++;if((s.shift_type||'work')==='work')eH+=calcH(s.start_time||'10:00:00',s.end_time||'18:00:00');});
 
@@ -6318,10 +6318,10 @@ function renderMonth(mc){
       <div style="display:flex;align-items:center;">`;
 
     days.forEach(day=>{
-      const shift=eS.find(s=>s.date===day.date);
+      const shift=eS.find(s=>(s.date||'').slice(0,10)===day.date);
       const isT=day.date===tod;
       const isWe=day.weekend;
-      const unavail=availDates.find(a=>a.employee_id===emp.id&&a.date===day.date&&a.available===false);
+      const unavail=availDates.find(a=>a.employee_id===emp.id&&(a.date||'').slice(0,10)===day.date&&a.available===false);
       const canClick=canEditSchedule()&&schedEditMode;
       const onclick=canClick?`onclick="openShiftModal('${emp.id}','${emp.name}','${day.date}','${shift?.id||''}')"` :'';
 
@@ -8363,7 +8363,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v243';
+    const CURRENT_CACHE = 'osteria-v244';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
