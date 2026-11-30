@@ -6153,7 +6153,7 @@ function renderWeek(mc){
     html+=`<div class="sw-emp-row">`;
     html+=`<div class="sw-emp-id" style="${schedEditMode?'flex-direction:column;align-items:center;gap:4px;padding:4px 2px;':''}">
       <div class="sw-av" style="background:${avatarColor(emp.name)}">${initials(emp.name)}</div>
-      <div class="sw-empname" style="font-size:${schedEditMode?'10px':'11px'}">${emp.name.split(' ')[0]}</div>
+      <div class="sw-empname" style="font-size:${schedEditMode?'10px':'11px'}">${emp.name.split(' ').length>1?emp.name.split(' ')[0]+' '+emp.name.split(' ')[1][0]+'.':emp.name.split(' ')[0]}</div>
       ${schedEditMode?`<div style="display:flex;gap:3px;margin-top:1px">
         <button onclick="openEmpModal('${emp.id}')" style="background:rgba(255,255,255,.08);border:none;border-radius:5px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,.6);padding:0" title="Edytuj">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -6301,7 +6301,7 @@ function renderMonth(mc){
       <div style="width:76px;flex-shrink:0;position:sticky;left:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:5px;padding:4px 2px;height:38px;">
         <div class="sw-av" style="background:${avatarColor(emp.name)};flex-shrink:0;width:24px;height:24px;font-size:9px">${initials(emp.name)}</div>
         <div style="min-width:0;overflow:hidden;">
-          <div style="font-size:11px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46px">${emp.name.split(' ')[0]}</div>
+          <div style="font-size:11px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46px">${emp.name.split(' ').length>1?emp.name.split(' ')[0]+' '+emp.name.split(' ')[1][0]+'.':emp.name.split(' ')[0]}</div>
           <div style="font-size:9px;color:var(--text-3);white-space:nowrap">${eCount>0?`${eCount}zm·${eH.toFixed(0)}h`:'—'}</div>
         </div>
       </div>
