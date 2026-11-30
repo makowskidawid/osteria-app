@@ -1212,7 +1212,7 @@ body:not(.view-home) .chat-fab {
 }
 .sw-tile.sw-has.sw-wknd { background: rgba(200,50,30,.35); border-color: rgba(200,50,30,.5); }
 .sw-tile.sw-has.sw-tod  { background: rgba(200,50,30,.5); border-color: rgba(200,50,30,.7); box-shadow: 0 2px 12px rgba(200,50,30,.3); }
-.sw-time { font-size: 8.5px; font-weight: 700; color: #fff; letter-spacing: -.1px; white-space: nowrap; }
+.sw-time { font-size: 7.5px; font-weight: 700; color: #fff; letter-spacing: -.2px; white-space: nowrap; overflow: hidden; max-width: 42px; text-align: center; }
 .sw-hrs  { font-size: 7px; color: rgba(255,255,255,.5); margin-top: 1px; }
 
 .sw-tile.sw-off { background: rgba(255,255,255,.03); border: 1px dashed rgba(255,255,255,.12); }
@@ -6185,9 +6185,10 @@ function renderWeek(mc){
           html+=`<div class="sw-tile sw-has sw-type-holiday${isWe?' sw-wknd':''}${isT?' sw-tod':''}" ${onclick}><span class="sw-hrs" style="font-size:9px;letter-spacing:.5px">W</span></div>`;
         } else {
           const hS=(shift.start_time||'10:00').slice(0,5);
+          const hE=(shift.end_time||'18:00').slice(0,5);
           const h=calcH(shift.start_time||'10:00:00',shift.end_time||'18:00:00');
           html+=`<div class="sw-tile sw-has${isWe?' sw-wknd':''}${isT?' sw-tod':''}" ${onclick}>
-            <span class="sw-time">${hS}</span>
+            <span class="sw-time">${hS}–${hE}</span>
             <span class="sw-hrs">${h.toFixed(0)}h</span>
           </div>`;
         }
@@ -8352,7 +8353,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v237';
+    const CURRENT_CACHE = 'osteria-v238';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
