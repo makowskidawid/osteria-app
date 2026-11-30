@@ -6087,13 +6087,16 @@ function renderWeek(mc){
       ${schedEditMode?'Zakończ':'Wróć'}
     </button>
     <div class="page-bar-title">${schedEditMode?'Edycja grafiku':'Grafik'}</div>
-    ${schedEditMode
-      ? `<div class="view-toggle">
-          <button class="vt-btn active" onclick="switchSchedView('week')">Tydzień</button>
-          <button class="vt-btn" onclick="switchSchedView('month')">Miesiąc</button>
-        </div>`
-      : `<button onclick="schedEditMode=true;renderView()" style="background:var(--brand);color:#fff;border:none;border-radius:9px;padding:7px 13px;font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer;">Edytuj</button>`
-    }
+    <div style="display:flex;align-items:center;gap:8px;">
+      <div class="view-toggle">
+        <button class="vt-btn ${schedView==='week'?'active':''}" onclick="switchSchedView('week')">Tydzień</button>
+        <button class="vt-btn ${schedView==='month'?'active':''}" onclick="switchSchedView('month')">Miesiąc</button>
+      </div>
+      ${schedEditMode
+        ? ''
+        : `<button onclick="schedEditMode=true;renderView()" style="background:var(--brand);color:#fff;border:none;border-radius:9px;padding:7px 13px;font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer;">Edytuj</button>`
+      }
+    </div>
   </div>
   <div class="week-nav">
     <button class="wn-btn" onclick="changeWeek(-1)">‹</button>
@@ -6245,13 +6248,16 @@ function renderMonth(mc){
       <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>${schedEditMode?'Zakończ':'Wróć'}
     </button>
     <div class="page-bar-title">${schedEditMode?'Edycja grafiku':'Grafik'}</div>
-    ${schedEditMode
-      ? `<div class="view-toggle">
-          <button class="vt-btn" onclick="switchSchedView('week')">Tydzień</button>
-          <button class="vt-btn active" onclick="switchSchedView('month')">Miesiąc</button>
-        </div>`
-      : `<button onclick="schedEditMode=true;renderView()" style="background:var(--brand);color:#fff;border:none;border-radius:9px;padding:7px 13px;font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer;">Edytuj</button>`
-    }
+    <div style="display:flex;align-items:center;gap:8px;">
+      <div class="view-toggle">
+        <button class="vt-btn ${schedView==='week'?'active':''}" onclick="switchSchedView('week')">Tydzień</button>
+        <button class="vt-btn ${schedView==='month'?'active':''}" onclick="switchSchedView('month')">Miesiąc</button>
+      </div>
+      ${schedEditMode
+        ? ''
+        : `<button onclick="schedEditMode=true;renderView()" style="background:var(--brand);color:#fff;border:none;border-radius:9px;padding:7px 13px;font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer;">Edytuj</button>`
+      }
+    </div>
   </div>
   <div class="week-nav">
     <button class="wn-btn" onclick="changeMonth(-1)">‹</button>
@@ -8357,7 +8363,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v242';
+    const CURRENT_CACHE = 'osteria-v243';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
