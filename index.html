@@ -3158,6 +3158,18 @@ function renderHome(mc){
             <div class="hw-admin-mini-sub">${tomorrowShifts.length === 0 ? 'Brak zmian' : 'zmian'}</div>
           </div>
         </div>
+        <div class="hw-admin-row">
+          <div class="hw-admin-mini" onclick="hbTap(this,'finance')">
+            <div class="hw-admin-mini-label">Utarg wczoraj</div>
+            <div class="hw-admin-mini-val" id="hw-rev-yday">—</div>
+            <div class="hw-admin-mini-sub" id="hw-rev-yday-sub">wczytuję…</div>
+          </div>
+          <div class="hw-admin-mini" onclick="hbTap(this,'finance')">
+            <div class="hw-admin-mini-label">Śr. rachunek</div>
+            <div class="hw-admin-mini-val" id="hw-rev-avg">—</div>
+            <div class="hw-admin-mini-sub" id="hw-rev-avg-sub">7 dni</div>
+          </div>
+        </div>
       </div>`;
   } else {
     /* Pracownik: jego zmiana dziś */
@@ -3227,6 +3239,39 @@ function renderHome(mc){
   </div>`;
 
   updateFabBadge();
+
+  /* Kafelki finansowe — asynchronicznie */
+  if(isOwnerOrMgr){
+    (async () => {
+      try {
+        const yday = new Date(); yday.setDate(yday.getDate()-1);
+        const ydayStr = `${yday.getFullYear()}-${pad(yday.getMonth()+1)}-${pad(yday.getDate())}`;
+        const ago7 = new Date(); ago7.setDate(ago7.getDate()-7);
+        const ago7Str = `${ago7.getFullYear()}-${pad(ago7.getMonth()+1)}-${pad(ago7.getDate())}`;
+        const rows = await sbFetch(`/rest/v1/daily_revenue?date=gte.${ago7Str}&date=lte.${ydayStr}&order=date.desc`).catch(()=>[]);
+        if(!Array.isArray(rows)) return;
+        const fmtRev = n => n >= 1000 ? (n/1000).toFixed(1).replace('.',',')+' k' : Math.round(n)+' zł';
+        const ydayRow = rows.find(r=>r.date===ydayStr);
+        const revEl = document.getElementById('hw-rev-yday');
+        const revSub = document.getElementById('hw-rev-yday-sub');
+        if(revEl){
+          if(ydayRow){
+            const tot = parseFloat(ydayRow.revenue_cash||0)+parseFloat(ydayRow.revenue_card||0);
+            revEl.textContent = fmtRev(tot);
+            revSub.textContent = (ydayRow.covers||'?')+' rach.';
+          } else { revEl.textContent='—'; revSub.textContent='brak danych'; }
+        }
+        const totRev = rows.reduce((a,r)=>a+parseFloat(r.revenue_cash||0)+parseFloat(r.revenue_card||0),0);
+        const totCov = rows.reduce((a,r)=>a+parseInt(r.covers||0),0);
+        const avgEl = document.getElementById('hw-rev-avg');
+        const avgSub = document.getElementById('hw-rev-avg-sub');
+        if(avgEl && totCov>0){
+          avgEl.textContent = Math.round(totRev/totCov)+' zł';
+          avgSub.textContent = 'śr. '+totCov+' rach.';
+        } else if(avgEl){ avgEl.textContent='—'; avgSub.textContent='brak danych'; }
+      } catch(_){}
+    })();
+  }
 
   /* Live timer — aktualizuj co sekundę gdy trwa zmiana */
   if(window._hwTimerInt) clearInterval(window._hwTimerInt);
@@ -8363,7 +8408,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v244';
+    const CURRENT_CACHE = 'osteria-v245';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
