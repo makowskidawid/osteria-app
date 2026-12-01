@@ -3147,7 +3147,7 @@ function renderHome(mc){
     centerBlock = `
       <div class="hw-admin-panel">
         <!-- Główna karta: Teraz w pracy -->
-        <div class="hw-admin-main" onclick="hbTap(this,'panel')">
+        <div class="hw-admin-main" onclick="hbTap(this,'dash')">
           <div class="hw-admin-main-eyebrow">Teraz w pracy</div>
           <div class="hw-admin-main-row">
             <div style="display:flex;align-items:flex-end;gap:4px">
@@ -8435,7 +8435,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v245';
+    const CURRENT_CACHE = 'osteria-v246';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
