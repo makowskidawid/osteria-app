@@ -2654,15 +2654,28 @@ function saveSession(){
   try{localStorage.setItem('oa_session',JSON.stringify({user:currentUser,role:currentRole,ts:Date.now()}));}catch(_){}
 }
 
-// Przywróć sesję z localStorage (max 12h)
+// Przywróć sesję z localStorage (max 7 dni), odświeżając token gdy wygasł
 async function tryRestoreSession(){
   try{
     const raw=localStorage.getItem('oa_session');
     if(!raw) return false;
     const {user,role,ts}=JSON.parse(raw);
-    if(!user||!role||Date.now()-ts>12*3600*1000) return false;
-    // Sprawdź czy token nadal ważny
-    if(user.expires_at && Date.now()/1000 > user.expires_at-60) return false;
+    if(!user||!role||Date.now()-ts>7*24*3600*1000) return false;
+    // Jeśli token wygasł — odśwież przez refresh_token
+    const tokenExpired = user.expires_at && Date.now()/1000 > user.expires_at-30;
+    if(tokenExpired){
+      if(!user.refresh_token) return false;
+      const r=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{
+        method:'POST',
+        headers:{'apikey':SB_KEY,'Content-Type':'application/json'},
+        body:JSON.stringify({refresh_token:user.refresh_token})
+      });
+      const data=await r.json();
+      if(data.error||!data.access_token) return false;
+      currentUser=data; currentRole=role;
+      saveSession();
+      return true;
+    }
     currentUser=user; currentRole=role;
     return true;
   }catch(_){return false;}
@@ -8285,6 +8298,20 @@ function startGlobalPolling(){
   chatPollTimer=setInterval(()=>{
     if(currentView!=='chat') pollChat();
   },10000);
+  // Odświeżaj token co 50 minut (token żyje 1h)
+  if(window._tokenRefreshInt) clearInterval(window._tokenRefreshInt);
+  window._tokenRefreshInt=setInterval(async()=>{
+    if(!currentUser?.refresh_token) return;
+    try{
+      const r=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{
+        method:'POST',
+        headers:{'apikey':SB_KEY,'Content-Type':'application/json'},
+        body:JSON.stringify({refresh_token:currentUser.refresh_token})
+      });
+      const data=await r.json();
+      if(data.access_token){currentUser=data;saveSession();}
+    }catch(_){}
+  },50*60*1000);
 }
 
 /* ═══════════════════════════════════════════════
