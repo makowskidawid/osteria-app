@@ -7,25 +7,11 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v259';
+  var V='osteria-v260';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
-      // Wyczyść wszystkie cache service workera
-      if('caches' in window){
-        caches.keys().then(function(keys){
-          keys.forEach(function(k){ caches.delete(k); });
-        });
-      }
-      // Wyrejestruj stary SW i przeładuj
-      if('serviceWorker' in navigator){
-        navigator.serviceWorker.getRegistrations().then(function(regs){
-          var unregs=regs.map(function(r){return r.unregister();});
-          Promise.all(unregs).then(function(){ window.location.reload(true); });
-        });
-      } else {
-        window.location.reload(true);
-      }
+      window.location.reload(true);
     }
   } catch(e){}
 })();
@@ -8680,11 +8666,6 @@ function toggleAvatarMenu(e){
           activateWaiting(newSW);
         }
       });
-    });
-
-    let refreshing = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!refreshing) { refreshing = true; window.location.reload(true); }
     });
 
     // iOS PWA: sprawdź ponownie po 2 sekundach (iOS bywa leniwy)
