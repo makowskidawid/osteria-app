@@ -4,6 +4,32 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Osteria Antonina</title>
+<script>
+// Auto-update: wymuś przeładowanie gdy wersja się zmieniła
+(function(){
+  var V='osteria-v256';
+  try {
+    if(localStorage.getItem('app-version')!==V){
+      localStorage.setItem('app-version',V);
+      // Wyczyść wszystkie cache service workera
+      if('caches' in window){
+        caches.keys().then(function(keys){
+          keys.forEach(function(k){ caches.delete(k); });
+        });
+      }
+      // Wyrejestruj stary SW i przeładuj
+      if('serviceWorker' in navigator){
+        navigator.serviceWorker.getRegistrations().then(function(regs){
+          var unregs=regs.map(function(r){return r.unregister();});
+          Promise.all(unregs).then(function(){ window.location.reload(true); });
+        });
+      } else {
+        window.location.reload(true);
+      }
+    }
+  } catch(e){}
+})();
+</script>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#7A1E17">
 <meta name="mobile-web-app-capable" content="yes">
@@ -8611,7 +8637,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v255';
+    const CURRENT_CACHE = 'osteria-v256';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
