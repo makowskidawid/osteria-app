@@ -6071,29 +6071,33 @@ async function saveEvent(editId,isLocal){
     guests:parseInt(document.getElementById('ev-guests').value)||null
   };
 
-  if(editId&&isLocal){
-    // Edycja lokalnego
-    const idx=eventsLocal.findIndex(x=>x.id===editId);
-    if(idx>=0) eventsLocal[idx]={...eventsLocal[idx],...data};
-    document.getElementById('event-modal')?.remove();
-    showToast('Zapisano'); renderView(); return;
-  }
-  if(!editId){
-    // Spróbuj dodać do Supabase, fallback lokalny
+  if(editId){
+    // Edycja — zawsze przez Supabase (UPSERT), fallback lokalny
+    try{
+      await sbFetch(`/rest/v1/events?id=eq.${editId}`,{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify(data)});
+      // Jeśli rekord był lokalny (nie istniał w Supabase), PATCH może nic nie zrobić — spróbuj INSERT
+      const check=await sbFetch(`/rest/v1/events?id=eq.${encodeURIComponent(editId)}&select=id`);
+      if(!Array.isArray(check)||check.length===0){
+        await sbFetch('/rest/v1/events',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify({...data,id:editId})});
+      }
+    }catch(e){
+      // Fallback lokalny
+      const idx=eventsLocal.findIndex(x=>x.id===editId);
+      if(idx>=0) eventsLocal[idx]={...eventsLocal[idx],...data};
+      showToast('Zapisano lokalnie');
+      document.getElementById('event-modal')?.remove();
+      renderView(); return;
+    }
+  } else {
+    // Nowe wydarzenie — dodaj do Supabase, fallback lokalny
     try{
       await sbFetch('/rest/v1/events',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify(data)});
     }catch(e){
       eventsLocal.push({id:'ev-'+Date.now(),...data,_local:true});
     }
-    document.getElementById('event-modal')?.remove();
-    showToast('✓ Wydarzenie dodane'); renderView(); return;
   }
-  // Edycja Supabase
-  try{
-    await sbFetch(`/rest/v1/events?id=eq.${editId}`,{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify(data)});
-  }catch(e){ showToast('Błąd: '+e.message.slice(0,60)); return; }
   document.getElementById('event-modal')?.remove();
-  showToast('Zapisano'); renderView();
+  showToast('✓ Zapisano'); renderView();
 }
 
 async function deleteEventLocal(id,isLocal){
@@ -8607,7 +8611,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v254';
+    const CURRENT_CACHE = 'osteria-v255';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
