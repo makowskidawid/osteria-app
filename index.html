@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v258';
+  var V='osteria-v259';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -8678,9 +8678,6 @@ function toggleAvatarMenu(e){
       newSW.addEventListener('statechange', () => {
         if (newSW.state === 'installed') {
           activateWaiting(newSW);
-        }
-        if (newSW.state === 'activated') {
-          window.location.reload(true);
         }
       });
     });
