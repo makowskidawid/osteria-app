@@ -5678,6 +5678,33 @@ async function saveBoardItem(){
 // Przykładowe wydarzenia — zastępowane danymi z Supabase gdy tabela istnieje
 const EVENTS_DEFAULT = [
   {
+    id:'ev-wigilia-firmowa-2026',
+    date:'2026-12-14',
+    type:'event',
+    title:'Wigilia Firmowa — 29 osób',
+    description:'Restauracja na wyłączność. Godz. 18:00. Cena: 270 zł/os. MENU: Przystawki — półmisek wędlin i serów regionalnych, bruschetta z pomidorami. Zupa — żurek z jajkiem i białą kiełbasą lub barszcz czerwony z uszkami (do wyboru). Dania główne — karp w galarecie, pierogi z kapustą i grzybami, łosoś pieczony z warzywami, schab w sosie żurawinowym, ziemniaki pieczone, surówki. Deser — makowiec, sernik, piernik. Napoje — woda, soki, kawa, herbata (opcjonalnie alkohol do uzgodnienia). Kontakt: osoba odpowiedzialna za rezerwację — Dawid.',
+    guests:29,
+    _local:true,
+  },
+  {
+    id:'ev-catering-ewa-2312',
+    date:'2026-12-23',
+    type:'catering',
+    title:'Catering — Pani Ewa (odbiór 23.12)',
+    description:'ZAMÓWIENIE DO ODBIORU 23 grudnia. Pozycje: 2× słoik barszczu czerwonego, karp w galarecie — 4 porcje, pierogi z kapustą i grzybami — 12 sztuk, ryba po grecku — 4 porcje.',
+    guests:null,
+    _local:true,
+  },
+  {
+    id:'ev-catering-edyta-2312',
+    date:'2026-12-23',
+    type:'catering',
+    title:'Catering — Pani Edyta Ambroziak (odbiór 23.12)',
+    description:'ZAMÓWIENIE DO ODBIORU 23 grudnia. Pozycje: 2× słoik barszczu czerwonego, uszka — ok. 20 sztuk, karp w galarecie — 4 sztuki, pierogi z kapustą i grzybami — 12 sztuk.',
+    guests:null,
+    _local:true,
+  },
+  {
     id:'ev-demo-1',
     date:'2026-12-24',
     type:'event',
@@ -5693,15 +5720,6 @@ const EVENTS_DEFAULT = [
     title:'Sylwester 2026/2027',
     description:'Menu à la carte + open bar. Muzyka na żywo od 21:00. Obowiązkowe rezerwacje z przedpłatą.',
     guests:65,
-    _local:true,
-  },
-  {
-    id:'ev-demo-3',
-    date:'2026-12-14',
-    type:'menu',
-    title:'Seafood Night',
-    description:'Menu sezonowe: langustynki, branzino, ostrzygi. Sprawdzić dostawy u Marka w czwartek.',
-    guests:30,
     _local:true,
   },
 ];
@@ -5764,8 +5782,8 @@ function eventCard(r,past){
   const d=new Date(r.date+'T12:00:00');
   const monthNames=['STY','LUT','MAR','KWI','MAJ','CZE','LIP','SIE','WRZ','PAŹ','LIS','GRU'];
   const dayNames=['Nd','Pon','Wt','Śr','Czw','Pt','Sob'];
-  const typeColors={'event':'#7C3AED','menu':'#C2410C','note':'#0369A1'};
-  const typeLabel={'event':'Wydarzenie','menu':'Menu specjalne','note':'Info'};
+  const typeColors={'event':'#7C3AED','menu':'#C2410C','note':'#0369A1','catering':'#0F766E'};
+  const typeLabel={'event':'Wydarzenie','menu':'Menu specjalne','note':'Info','catering':'Catering'};
   const col=typeColors[r.type]||'#64748B';
   const isLocal=r._local;
   // Kliknięcie karty zawsze otwiera podgląd — edycja tylko przez ikonkę ołówka
@@ -5807,8 +5825,8 @@ function openEventDetail(id){
   const d=new Date(r.date+'T12:00:00');
   const monthNames=['Stycznia','Lutego','Marca','Kwietnia','Maja','Czerwca','Lipca','Sierpnia','Września','Października','Listopada','Grudnia'];
   const dayNames=['Niedziela','Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
-  const typeLabel={'event':'Wydarzenie','menu':'Menu specjalne','note':'Info'};
-  const typeColors={'event':'#7C3AED','menu':'#C2410C','note':'#0369A1'};
+  const typeLabel={'event':'Wydarzenie','menu':'Menu specjalne','note':'Info','catering':'Catering'};
+  const typeColors={'event':'#7C3AED','menu':'#C2410C','note':'#0369A1','catering':'#0F766E'};
   const col=typeColors[r.type]||'#64748B';
   const existing=document.getElementById('event-detail-modal');
   if(existing) existing.remove();
@@ -8435,7 +8453,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v246';
+    const CURRENT_CACHE = 'osteria-v247';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
