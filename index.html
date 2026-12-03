@@ -1710,6 +1710,12 @@ body:not(.view-home) .chat-fab {
 }
 .modal-overlay.open .modal, .modal-overlay.active .modal { transform: translateY(0); }
 .modal-pill { width: 32px; height: 3px; background: rgba(255,255,255,.10); border-radius: 2px; margin: 0 auto 16px; }
+.ev-rich-content ul,.ev-rich-content ol{padding-left:1.5em;margin:6px 0;}
+.ev-rich-content li{margin:3px 0;}
+.ev-rich-content b,.ev-rich-content strong{font-weight:700;}
+.ev-rich-content i,.ev-rich-content em{font-style:italic;}
+.ev-rich-content u{text-decoration:underline;}
+.ev-rich-content p{margin:4px 0;}
 .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 2px; letter-spacing: -.3px; color: #fff; }
 .modal-sub { font-size: 12px; color: rgba(255,255,255,.45); margin-bottom: 16px; }
 .mfield { margin-bottom: 12px; }
@@ -5840,69 +5846,44 @@ function openEventDetail(id){
   const isCatering = r.type==='catering';
   const isEvent = r.type==='event';
 
-  // Buduj sekcje szczegółów
-  let detailRows = '';
-  if(isEvent){
-    // Wyodrębnij godzinę i cenę z opisu
-    const timeMatch = r.description?.match(/(\d{1,2}:\d{2})/);
-    const priceMatch = r.description?.match(/(\d+)\s*zł\/os/);
-    if(timeMatch) detailRows+=`<div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border-2);">
-      <div style="width:36px;height:36px;border-radius:10px;background:${col}18;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 15.5"/></svg>
-      </div>
-      <div><div style="font-size:11px;color:var(--text-3);font-weight:600;letter-spacing:.3px;margin-bottom:2px;">GODZINA ROZPOCZĘCIA</div><div style="font-size:16px;font-weight:700;color:var(--text);">${timeMatch[1]}</div></div>
-    </div>`;
-    if(priceMatch) detailRows+=`<div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border-2);">
-      <div style="width:36px;height:36px;border-radius:10px;background:${col}18;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="1.8"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-      </div>
-      <div><div style="font-size:11px;color:var(--text-3);font-weight:600;letter-spacing:.3px;margin-bottom:2px;">CENA NA OSOBĘ</div><div style="font-size:16px;font-weight:700;color:var(--text);">${priceMatch[1]} zł / os.</div></div>
-    </div>`;
-  }
-  if(r.guests) detailRows+=`<div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border-2);">
-    <div style="width:36px;height:36px;border-radius:10px;background:${col}18;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="1.8"><circle cx="9" cy="7" r="4"/><path d="M2 21v-1a7 7 0 0 1 14 0v1"/><path d="M19 8v6M22 11h-6"/></svg>
-    </div>
-    <div><div style="font-size:11px;color:var(--text-3);font-weight:600;letter-spacing:.3px;margin-bottom:2px;">LICZBA GOŚCI</div><div style="font-size:16px;font-weight:700;color:var(--text);">${r.guests} osób</div></div>
-  </div>`;
-  if(isCatering) detailRows+=`<div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border-2);">
-    <div style="width:36px;height:36px;border-radius:10px;background:${col}18;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="1.8"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-    </div>
-    <div><div style="font-size:11px;color:var(--text-3);font-weight:600;letter-spacing:.3px;margin-bottom:2px;">ODBIÓR</div><div style="font-size:16px;font-weight:700;color:var(--text);">23 grudnia 2026</div></div>
-  </div>`;
+  // Buduj sekcje szczegółów — z dedykowanych pól (time, pricePerPerson, guests, date)
+  // Backward compat: wyciągnij z opisu jeśli brak dedykowanego pola
+  const timeVal = r.time || (r.description?.match(/(\d{1,2}:\d{2})/)?.[1]);
+  const priceVal = r.pricePerPerson || (r.description?.match(/(\d+)\s*zł\/os/)?.[1]);
+  const pickupDate = (() => {
+    if(!isCatering) return null;
+    const pd = new Date(r.date+'T12:00:00');
+    return `${pd.getDate()} ${mnLong[pd.getMonth()]} ${pd.getFullYear()}`;
+  })();
 
-  // Pozycje menu / opis
+  const detailRow=(icon,label,value)=>`<div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border-2);">
+    <div style="width:36px;height:36px;border-radius:10px;background:${col}18;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${icon}</div>
+    <div><div style="font-size:11px;color:var(--text-3);font-weight:600;letter-spacing:.3px;margin-bottom:2px;">${label}</div><div style="font-size:16px;font-weight:700;color:var(--text);">${value}</div></div>
+  </div>`;
+  const svgClock=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 15.5"/></svg>`;
+  const svgMoney=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="1.8"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`;
+  const svgGuests=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="1.8"><circle cx="9" cy="7" r="4"/><path d="M2 21v-1a7 7 0 0 1 14 0v1"/><path d="M19 8v6M22 11h-6"/></svg>`;
+  const svgTruck=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="1.8"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>`;
+
+  let detailRows = '';
+  if(timeVal) detailRows+=detailRow(svgClock,'GODZINA ROZPOCZĘCIA',timeVal);
+  if(priceVal) detailRows+=detailRow(svgMoney,'CENA NA OSOBĘ',priceVal+' zł / os.');
+  if(r.guests) detailRows+=detailRow(svgGuests,'LICZBA GOŚCI',r.guests+' osób');
+  if(isCatering&&pickupDate) detailRows+=detailRow(svgTruck,'ODBIÓR',pickupDate);
+
+  // Opis — preferuj HTML z edytora, fallback do plain text
   let descBlock = '';
-  if(r.description){
-    if(isCatering){
-      // Podziel po · lub \n lub , na pozycje — usuń nagłówek "Odbiór XX.XX"
-      const rawDesc = r.description.replace(/Odbiór\s+\d+\.\d+\s*[·\n,]?\s*/i,'').trim();
-      const sep = rawDesc.includes('·') ? /\s*·\s*/ : /\s*,\s*/;
-      const items = rawDesc.split(sep).map(s=>s.trim()).filter(s=>s.length>1);
-      if(items.length){
-        descBlock=`<div style="margin-top:16px;">
-          <div style="font-size:11px;color:var(--text-3);font-weight:700;letter-spacing:.5px;margin-bottom:10px;">ZAMÓWIENIE</div>
-          ${items.map(item=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg-card2);border-radius:10px;margin-bottom:6px;">
-            <div style="width:6px;height:6px;border-radius:50%;background:${col};flex-shrink:0;"></div>
-            <div style="font-size:14px;color:var(--text);font-weight:500;">${item}</div>
-          </div>`).join('')}
-        </div>`;
-      }
-    } else {
-      // Event — pokaż pełne menu jako sekcje
-      const menuMatch = r.description.match(/menu:\s*(.*)/is);
-      const menuText = menuMatch ? menuMatch[1].trim() : r.description;
-      // Podziel po przecinku lub nowej linii; usuń ogólny nagłówek z opisem lokalizacji
-      const menuItems = menuText.split(/[,\n·]/).map(s=>s.trim()).filter(s=>s.length>2 && !s.match(/Restauracja|wyłączność|zł\/os/i));
-      descBlock=`<div style="margin-top:16px;">
-        <div style="font-size:11px;color:var(--text-3);font-weight:700;letter-spacing:.5px;margin-bottom:10px;">MENU</div>
-        ${menuItems.slice(0,12).map(item=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg-card2);border-radius:10px;margin-bottom:6px;">
-          <div style="width:6px;height:6px;border-radius:50%;background:${col};flex-shrink:0;"></div>
-          <div style="font-size:14px;color:var(--text);font-weight:500;">${item}</div>
-        </div>`).join('')}
-      </div>`;
-    }
+  const hasHtml = r.descriptionHtml && r.descriptionHtml.trim() && r.descriptionHtml!=='<br>';
+  const hasPlain = r.description && r.description.trim();
+  if(hasHtml){
+    descBlock=`<div style="margin-top:${detailRows?'8px':'0'};">
+      <div style="font-size:14px;color:var(--text);line-height:1.7;padding:4px 0;" class="ev-rich-content">${r.descriptionHtml}</div>
+    </div>`;
+  } else if(hasPlain){
+    // Legacy plain text — pokaż as-is
+    descBlock=`<div style="margin-top:${detailRows?'8px':'0'};">
+      <div style="font-size:14px;color:var(--text);line-height:1.7;white-space:pre-line;">${r.description}</div>
+    </div>`;
   }
 
   overlay.innerHTML=`<div style="background:var(--bg-card);border-radius:24px 24px 0 0;width:100%;max-width:480px;max-height:88dvh;display:flex;flex-direction:column;overflow:hidden;">
@@ -5958,36 +5939,100 @@ function _openEventModal(existing){
   const isEdit=!!existing;
   const overlay=document.createElement('div');
   overlay.className='modal-overlay active'; overlay.id='event-modal';
-  overlay.innerHTML=`<div class="modal">
+  // Wyciągnij godzinę i cenę z opisu (backward compat)
+  const timeBC=(existing?.description||'').match(/(\d{1,2}:\d{2})/)?.[1]||'';
+  const priceBC=(existing?.description||'').match(/(\d+)\s*zł\/os/)?.[1]||'';
+  const initHtml = existing?.descriptionHtml || '';
+  overlay.innerHTML=`<div class="modal" style="max-height:92dvh;overflow-y:auto;padding-bottom:24px;">
     <div class="modal-pill"></div>
-    <div class="modal-title">${isEdit?'Edytuj wydarzenie':'Nowe wydarzenie'}</div>
+    <div class="modal-title" style="margin-bottom:16px;">${isEdit?'Edytuj wydarzenie':'Nowe wydarzenie'}</div>
     <div class="mfield"><label>Nazwa</label><input type="text" id="ev-title" placeholder="np. Seafood Night, Sylwester…" value="${isEdit?(existing.title||''):''}"></div>
-    <div class="mfield"><label>Data</label><input type="date" id="ev-date" value="${isEdit?(existing.date||today()):today()}"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+      <div class="mfield" style="margin:0"><label>Data</label><input type="date" id="ev-date" value="${isEdit?(existing.date||today()):today()}"></div>
+      <div class="mfield" style="margin:0"><label>Godzina</label><input type="time" id="ev-time" value="${isEdit?(existing.time||timeBC):''}"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+      <div class="mfield" style="margin:0"><label>Liczba gości</label><input type="number" id="ev-guests" placeholder="–" min="0" value="${isEdit&&existing.guests?existing.guests:''}"></div>
+      <div class="mfield" style="margin:0"><label>Cena / os. (zł)</label><input type="number" id="ev-price" placeholder="–" min="0" value="${isEdit&&existing.pricePerPerson?existing.pricePerPerson:priceBC}"></div>
+    </div>
     <div class="mfield"><label>Typ</label>
       <select id="ev-type" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:var(--font);font-size:14px;background:var(--bg-card);color:var(--text);">
         <option value="event" ${isEdit&&existing.type==='event'?'selected':''}>Wydarzenie</option>
+        <option value="catering" ${isEdit&&existing.type==='catering'?'selected':''}>Catering</option>
         <option value="menu" ${isEdit&&existing.type==='menu'?'selected':''}>Menu specjalne</option>
         <option value="note" ${isEdit&&existing.type==='note'?'selected':''}>Info dla zespołu</option>
       </select>
     </div>
-    <div class="mfield"><label>Liczba gości</label><input type="number" id="ev-guests" placeholder="0" min="0" value="${isEdit&&existing.guests?existing.guests:''}"></div>
-    <div class="mfield"><label>Opis / notatki</label><textarea id="ev-desc" rows="3" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:var(--font);font-size:14px;resize:none;background:var(--bg-card);color:var(--text);" placeholder="Szczegóły, menu, notatki…">${isEdit&&existing.description?existing.description:''}</textarea></div>
+    <div class="mfield">
+      <label style="display:flex;align-items:center;justify-content:space-between;">
+        <span>Ogłoszenie / opis</span>
+        <span style="font-size:11px;color:var(--text-3);font-weight:400;">formatowanie poniżej</span>
+      </label>
+      <!-- Toolbar -->
+      <div id="ev-rte-toolbar" style="display:flex;flex-wrap:wrap;gap:4px;padding:8px;background:var(--bg-card2);border:1px solid var(--border);border-bottom:none;border-radius:10px 10px 0 0;">
+        <button type="button" onclick="document.execCommand('bold')" title="Pogrubienie" style="width:32px;height:32px;border:none;border-radius:6px;background:transparent;color:var(--text);font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;" onmousedown="event.preventDefault()">B</button>
+        <button type="button" onclick="document.execCommand('italic')" title="Kursywa" style="width:32px;height:32px;border:none;border-radius:6px;background:transparent;color:var(--text);font-size:15px;font-style:italic;cursor:pointer;display:flex;align-items:center;justify-content:center;" onmousedown="event.preventDefault()">I</button>
+        <button type="button" onclick="document.execCommand('underline')" title="Podkreślenie" style="width:32px;height:32px;border:none;border-radius:6px;background:transparent;color:var(--text);font-size:15px;text-decoration:underline;cursor:pointer;display:flex;align-items:center;justify-content:center;" onmousedown="event.preventDefault()">U</button>
+        <div style="width:1px;background:var(--border);margin:4px 2px;"></div>
+        <button type="button" onclick="document.execCommand('insertUnorderedList')" title="Lista punktowana" style="width:32px;height:32px;border:none;border-radius:6px;background:transparent;color:var(--text);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;" onmousedown="event.preventDefault()">•</button>
+        <button type="button" onclick="document.execCommand('insertOrderedList')" title="Lista numerowana" style="width:32px;height:32px;border:none;border-radius:6px;background:transparent;color:var(--text);font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:600;" onmousedown="event.preventDefault()">1.</button>
+        <div style="width:1px;background:var(--border);margin:4px 2px;"></div>
+        <select onchange="document.execCommand('fontSize',false,this.value);this.value=''" style="height:32px;border:1px solid var(--border);border-radius:6px;padding:0 6px;font-family:var(--font);font-size:12px;background:var(--bg-card2);color:var(--text);cursor:pointer;" onmousedown="event.preventDefault()">
+          <option value="">Rozmiar</option>
+          <option value="2">Mały</option>
+          <option value="3">Normalny</option>
+          <option value="5">Duży</option>
+          <option value="6">Bardzo duży</option>
+        </select>
+        <div style="width:1px;background:var(--border);margin:4px 2px;"></div>
+        <button type="button" onclick="document.execCommand('justifyLeft')" title="Do lewej" style="width:32px;height:32px;border:none;border-radius:6px;background:transparent;color:var(--text);font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;" onmousedown="event.preventDefault()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg>
+        </button>
+        <button type="button" onclick="document.execCommand('justifyCenter')" title="Wyśrodkuj" style="width:32px;height:32px;border:none;border-radius:6px;background:transparent;color:var(--text);font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;" onmousedown="event.preventDefault()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+        </button>
+        <button type="button" onclick="document.execCommand('removeFormat')" title="Wyczyść formatowanie" style="width:32px;height:32px;border:none;border-radius:6px;background:transparent;color:var(--text-3);font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;" onmousedown="event.preventDefault()">✕</button>
+      </div>
+      <!-- Edytor -->
+      <div id="ev-desc-rte" contenteditable="true" style="min-height:140px;max-height:280px;overflow-y:auto;border:1px solid var(--border);border-radius:0 0 10px 10px;padding:12px 14px;font-family:var(--font);font-size:14px;line-height:1.65;color:var(--text);background:var(--bg-card);outline:none;" placeholder="Wpisz opis, menu, instrukcje…">${initHtml||''}</div>
+    </div>
     <div class="modal-actions">
       <button class="mbtn-cancel" onclick="document.getElementById('event-modal').remove()">Anuluj</button>
       <button class="mbtn-save" onclick="saveEvent(${isEdit?`'${existing.id}',${existing._local?'true':'false'}`:'null,false'})">${isEdit?'Zapisz':'Dodaj'}</button>
     </div>
   </div>`;
+  // Placeholder styling for contenteditable
+  const rte=overlay.querySelector('#ev-desc-rte');
+  if(!initHtml){rte.classList.add('rte-empty');}
+  rte.addEventListener('focus',()=>rte.classList.remove('rte-empty'));
+  rte.addEventListener('blur',()=>{if(!rte.textContent.trim())rte.classList.add('rte-empty');});
   overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
   document.body.appendChild(overlay);
+  // Dodaj styl placeholder jeśli nie ma
+  if(!document.getElementById('rte-style')){
+    const s=document.createElement('style');
+    s.id='rte-style';
+    s.textContent=`#ev-desc-rte[placeholder]:empty:not(:focus)::before{content:attr(placeholder);color:var(--text-3);pointer-events:none;}#ev-desc-rte ul,#ev-desc-rte ol{padding-left:1.4em;margin:4px 0;}#ev-desc-rte li{margin:2px 0;}`;
+    document.head.appendChild(s);
+  }
 }
 
 async function saveEvent(editId,isLocal){
   const title=document.getElementById('ev-title').value.trim();
   const date=document.getElementById('ev-date').value;
   if(!title||!date){showToast('Podaj nazwę i datę');return;}
-  const data={title,date,type:document.getElementById('ev-type').value,
-    description:document.getElementById('ev-desc').value.trim()||null,
-    guests:parseInt(document.getElementById('ev-guests').value)||null};
+  const rteEl=document.getElementById('ev-desc-rte');
+  const descHtml=rteEl?rteEl.innerHTML.trim():'';
+  const descPlain=rteEl?rteEl.textContent.trim():'';
+  const data={
+    title,date,
+    type:document.getElementById('ev-type').value,
+    time:document.getElementById('ev-time')?.value||null,
+    pricePerPerson:parseFloat(document.getElementById('ev-price')?.value)||null,
+    description:descPlain||null,
+    descriptionHtml:descHtml||null,
+    guests:parseInt(document.getElementById('ev-guests').value)||null
+  };
 
   if(editId&&isLocal){
     // Edycja lokalnego
@@ -8525,7 +8570,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v252';
+    const CURRENT_CACHE = 'osteria-v253';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
