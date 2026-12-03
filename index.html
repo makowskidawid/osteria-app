@@ -5833,8 +5833,9 @@ function openEventDetail(id){
   const overlay=document.createElement('div');
   overlay.id='event-detail-modal';
   overlay.className='modal-overlay active';
-  overlay.innerHTML=`<div style="position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:0 0 24px;">
-    <div style="background:var(--bg-card);border-radius:20px;padding:0;width:calc(100% - 32px);max-width:420px;box-shadow:0 8px 32px rgba(0,0,0,0.5);overflow:hidden;">
+  overlay.style.alignItems='flex-end';
+  overlay.style.paddingBottom='24px';
+  overlay.innerHTML=`<div style="background:var(--bg-card);border-radius:20px;padding:0;width:calc(100% - 32px);max-width:420px;box-shadow:0 8px 32px rgba(0,0,0,0.5);overflow:hidden;max-height:85dvh;overflow-y:auto;">
       <div style="height:4px;background:${col};"></div>
       <div style="padding:24px 20px 20px;">
         <div style="display:flex;align-items:flex-start;gap:16px;margin-bottom:16px;">
@@ -5862,8 +5863,7 @@ function openEventDetail(id){
           ${canEdit()?`<button onclick="document.getElementById('event-detail-modal').remove();openEditEvent('${r.id}')" style="flex:1;padding:14px;border:none;border-radius:12px;font-size:16px;cursor:pointer;background:var(--brand);color:#fff;font-family:var(--font);font-weight:600;">Edytuj</button>`:''}
         </div>
       </div>
-    </div>
-  </div>`;
+    </div>`;
   overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
   document.body.appendChild(overlay);
 }
@@ -8453,7 +8453,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v249';
+    const CURRENT_CACHE = 'osteria-v250';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
