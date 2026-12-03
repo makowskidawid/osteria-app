@@ -5823,47 +5823,116 @@ function openEventDetail(id){
   const r=eventsData.find(e=>e.id===id)||eventsLocal.find(e=>e.id===id);
   if(!r) return;
   const d=new Date(r.date+'T12:00:00');
-  const monthNames=['Stycznia','Lutego','Marca','Kwietnia','Maja','Czerwca','Lipca','Sierpnia','Września','Października','Listopada','Grudnia'];
+  const mnLong=['Stycznia','Lutego','Marca','Kwietnia','Maja','Czerwca','Lipca','Sierpnia','Września','Października','Listopada','Grudnia'];
+  const mnShort=['STY','LUT','MAR','KWI','MAJ','CZE','LIP','SIE','WRZ','PAŹ','LIS','GRU'];
   const dayNames=['Niedziela','Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
   const typeLabel={'event':'Wydarzenie','menu':'Menu specjalne','note':'Info','catering':'Catering'};
   const typeColors={'event':'#7C3AED','menu':'#C2410C','note':'#0369A1','catering':'#0F766E'};
+  const typeIcons={'event':'<path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7z"/><circle cx="12" cy="9" r="2.5"/>','catering':'<path d="M3 11l19-9-9 19-2-8-8-2z"/>','menu':'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>','note':'<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>'};
   const col=typeColors[r.type]||'#64748B';
   const existing=document.getElementById('event-detail-modal');
   if(existing) existing.remove();
   const overlay=document.createElement('div');
   overlay.id='event-detail-modal';
-  overlay.className='modal-overlay active';
-  overlay.style.alignItems='flex-end';
-  overlay.style.paddingBottom='24px';
-  overlay.innerHTML=`<div style="background:var(--bg-card);border-radius:20px;padding:0;width:calc(100% - 32px);max-width:420px;box-shadow:0 8px 32px rgba(0,0,0,0.5);overflow:hidden;max-height:85dvh;overflow-y:auto;">
-      <div style="height:4px;background:${col};"></div>
-      <div style="padding:24px 20px 20px;">
-        <div style="display:flex;align-items:flex-start;gap:16px;margin-bottom:16px;">
-          <div style="text-align:center;min-width:52px;">
-            <div style="font-size:11px;font-weight:800;color:${col};letter-spacing:.8px;">${['STY','LUT','MAR','KWI','MAJ','CZE','LIP','SIE','WRZ','PAŹ','LIS','GRU'][d.getMonth()]}</div>
-            <div style="font-size:36px;font-weight:900;color:var(--text);line-height:1;">${d.getDate()}</div>
-            <div style="font-size:11px;color:var(--text-3);">${dayNames[d.getDay()]}</div>
-          </div>
-          <div style="flex:1;">
-            <div style="font-size:10px;font-weight:700;color:${col};background:${col}20;display:inline-block;padding:3px 10px;border-radius:6px;margin-bottom:8px;">${typeLabel[r.type]||r.type}</div>
-            <div style="font-size:19px;font-weight:800;color:var(--text);letter-spacing:-.3px;line-height:1.3;">${r.title}</div>
-          </div>
-        </div>
-        ${r.guests?`<div style="display:flex;align-items:center;gap:8px;padding:12px;background:var(--bg-card2);border-radius:10px;margin-bottom:10px;">
-          <span style="font-size:18px;">👥</span>
-          <div><div style="font-size:11px;color:var(--text-3);margin-bottom:1px;">Liczba gości</div><div style="font-size:16px;font-weight:700;color:var(--text);">${r.guests}</div></div>
-        </div>`:''}
-        ${r.description?`<div style="padding:12px;background:var(--bg-card2);border-radius:10px;margin-bottom:10px;">
-          <div style="font-size:11px;color:var(--text-3);margin-bottom:4px;">Notatka</div>
-          <div style="font-size:14px;color:var(--text-2);line-height:1.6;">${r.description}</div>
-        </div>`:''}
-        <div style="color:var(--text-3);font-size:12px;text-align:center;margin-bottom:12px;">${d.getDate()} ${monthNames[d.getMonth()]} ${d.getFullYear()} · ${dayNames[d.getDay()]}</div>
-        <div style="display:flex;gap:10px;">
-          <button onclick="document.getElementById('event-detail-modal').remove()" style="flex:1;padding:14px;border:1px solid var(--border);border-radius:12px;font-size:16px;cursor:pointer;background:transparent;color:var(--text-2);font-family:var(--font);">Zamknij</button>
-          ${canEdit()?`<button onclick="document.getElementById('event-detail-modal').remove();openEditEvent('${r.id}')" style="flex:1;padding:14px;border:none;border-radius:12px;font-size:16px;cursor:pointer;background:var(--brand);color:#fff;font-family:var(--font);font-weight:600;">Edytuj</button>`:''}
+  overlay.style.cssText='position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;padding:0 0 env(safe-area-inset-bottom,16px);';
+
+  // Parsuj opis na sekcje jeśli catering (linie po · lub \n)
+  const isCatering = r.type==='catering';
+  const isEvent = r.type==='event';
+
+  // Buduj sekcje szczegółów
+  let detailRows = '';
+  if(isEvent){
+    // Wyodrębnij godzinę i cenę z opisu
+    const timeMatch = r.description?.match(/(\d{1,2}:\d{2})/);
+    const priceMatch = r.description?.match(/(\d+)\s*zł\/os/);
+    if(timeMatch) detailRows+=`<div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border-2);">
+      <div style="width:36px;height:36px;border-radius:10px;background:${col}18;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 15.5"/></svg>
+      </div>
+      <div><div style="font-size:11px;color:var(--text-3);font-weight:600;letter-spacing:.3px;margin-bottom:2px;">GODZINA ROZPOCZĘCIA</div><div style="font-size:16px;font-weight:700;color:var(--text);">${timeMatch[1]}</div></div>
+    </div>`;
+    if(priceMatch) detailRows+=`<div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border-2);">
+      <div style="width:36px;height:36px;border-radius:10px;background:${col}18;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="1.8"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      </div>
+      <div><div style="font-size:11px;color:var(--text-3);font-weight:600;letter-spacing:.3px;margin-bottom:2px;">CENA NA OSOBĘ</div><div style="font-size:16px;font-weight:700;color:var(--text);">${priceMatch[1]} zł / os.</div></div>
+    </div>`;
+  }
+  if(r.guests) detailRows+=`<div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border-2);">
+    <div style="width:36px;height:36px;border-radius:10px;background:${col}18;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="1.8"><circle cx="9" cy="7" r="4"/><path d="M2 21v-1a7 7 0 0 1 14 0v1"/><path d="M19 8v6M22 11h-6"/></svg>
+    </div>
+    <div><div style="font-size:11px;color:var(--text-3);font-weight:600;letter-spacing:.3px;margin-bottom:2px;">LICZBA GOŚCI</div><div style="font-size:16px;font-weight:700;color:var(--text);">${r.guests} osób</div></div>
+  </div>`;
+  if(isCatering) detailRows+=`<div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border-2);">
+    <div style="width:36px;height:36px;border-radius:10px;background:${col}18;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="1.8"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+    </div>
+    <div><div style="font-size:11px;color:var(--text-3);font-weight:600;letter-spacing:.3px;margin-bottom:2px;">ODBIÓR</div><div style="font-size:16px;font-weight:700;color:var(--text);">23 grudnia 2026</div></div>
+  </div>`;
+
+  // Pozycje menu / opis
+  let descBlock = '';
+  if(r.description){
+    if(isCatering){
+      // Podziel po · lub \n na pozycje
+      const items = r.description.replace(/Odbiór[^·\n]+[·\n]/,'').split(/[·\n]/).map(s=>s.trim()).filter(Boolean);
+      if(items.length){
+        descBlock=`<div style="margin-top:16px;">
+          <div style="font-size:11px;color:var(--text-3);font-weight:700;letter-spacing:.5px;margin-bottom:10px;">ZAMÓWIENIE</div>
+          ${items.map(item=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg-card2);border-radius:10px;margin-bottom:6px;">
+            <div style="width:6px;height:6px;border-radius:50%;background:${col};flex-shrink:0;"></div>
+            <div style="font-size:14px;color:var(--text);font-weight:500;">${item}</div>
+          </div>`).join('')}
+        </div>`;
+      }
+    } else {
+      // Event — pokaż pełne menu jako sekcje
+      const menuMatch = r.description.match(/MENU:(.*)/s);
+      const menuText = menuMatch ? menuMatch[1].trim() : r.description;
+      const menuItems = menuText.split(/[,\n]/).map(s=>s.trim()).filter(s=>s.length>3);
+      descBlock=`<div style="margin-top:16px;">
+        <div style="font-size:11px;color:var(--text-3);font-weight:700;letter-spacing:.5px;margin-bottom:10px;">MENU</div>
+        ${menuItems.slice(0,12).map(item=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg-card2);border-radius:10px;margin-bottom:6px;">
+          <div style="width:6px;height:6px;border-radius:50%;background:${col};flex-shrink:0;"></div>
+          <div style="font-size:14px;color:var(--text);font-weight:500;">${item}</div>
+        </div>`).join('')}
+      </div>`;
+    }
+  }
+
+  overlay.innerHTML=`<div style="background:var(--bg-card);border-radius:24px 24px 0 0;width:100%;max-width:480px;max-height:88dvh;display:flex;flex-direction:column;overflow:hidden;">
+    <!-- Handle -->
+    <div style="display:flex;justify-content:center;padding:12px 0 0;flex-shrink:0;">
+      <div style="width:36px;height:4px;border-radius:2px;background:var(--border);"></div>
+    </div>
+    <!-- Hero -->
+    <div style="padding:20px 20px 0;flex-shrink:0;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+        <div style="padding:4px 10px;border-radius:6px;background:${col}20;display:inline-flex;align-items:center;gap:5px;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${typeIcons[r.type]||''}</svg>
+          <span style="font-size:11px;font-weight:700;color:${col};letter-spacing:.4px;">${typeLabel[r.type]||r.type}</span>
         </div>
       </div>
-    </div>`;
+      <div style="font-size:22px;font-weight:800;color:var(--text);letter-spacing:-.4px;line-height:1.25;margin-bottom:6px;">${r.title}</div>
+      <div style="font-size:14px;color:var(--text-3);font-weight:500;">${dayNames[d.getDay()]}, ${d.getDate()} ${mnLong[d.getMonth()]} ${d.getFullYear()}</div>
+    </div>
+    <!-- Divider -->
+    <div style="height:1px;background:var(--border-2);margin:16px 20px;flex-shrink:0;"></div>
+    <!-- Scroll content -->
+    <div style="overflow-y:auto;padding:0 20px 20px;flex:1;">
+      <!-- Szczegóły w rzędach -->
+      ${detailRows}
+      <!-- Opis / menu / zamówienie -->
+      ${descBlock}
+      <!-- Akcje -->
+      <div style="display:flex;gap:10px;margin-top:20px;">
+        <button onclick="document.getElementById('event-detail-modal').remove()" style="flex:1;padding:14px;border:1px solid var(--border);border-radius:14px;font-size:15px;font-weight:600;cursor:pointer;background:transparent;color:var(--text-2);font-family:var(--font);">Zamknij</button>
+        ${canEdit()?`<button onclick="document.getElementById('event-detail-modal').remove();openEditEvent('${r.id}')" style="flex:1;padding:14px;border:none;border-radius:14px;font-size:15px;font-weight:600;cursor:pointer;background:var(--brand);color:#fff;font-family:var(--font);">Edytuj</button>`:''}
+      </div>
+    </div>
+  </div>`;
   overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
   document.body.appendChild(overlay);
 }
@@ -8453,7 +8522,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v250';
+    const CURRENT_CACHE = 'osteria-v251';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
