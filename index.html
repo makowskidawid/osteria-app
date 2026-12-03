@@ -5876,8 +5876,10 @@ function openEventDetail(id){
   let descBlock = '';
   if(r.description){
     if(isCatering){
-      // Podziel po · lub \n na pozycje
-      const items = r.description.replace(/Odbiór[^·\n]+[·\n]/,'').split(/[·\n]/).map(s=>s.trim()).filter(Boolean);
+      // Podziel po · lub \n lub , na pozycje — usuń nagłówek "Odbiór XX.XX"
+      const rawDesc = r.description.replace(/Odbiór\s+\d+\.\d+\s*[·\n,]?\s*/i,'').trim();
+      const sep = rawDesc.includes('·') ? /\s*·\s*/ : /\s*,\s*/;
+      const items = rawDesc.split(sep).map(s=>s.trim()).filter(s=>s.length>1);
       if(items.length){
         descBlock=`<div style="margin-top:16px;">
           <div style="font-size:11px;color:var(--text-3);font-weight:700;letter-spacing:.5px;margin-bottom:10px;">ZAMÓWIENIE</div>
@@ -5889,9 +5891,10 @@ function openEventDetail(id){
       }
     } else {
       // Event — pokaż pełne menu jako sekcje
-      const menuMatch = r.description.match(/MENU:(.*)/s);
+      const menuMatch = r.description.match(/menu:\s*(.*)/is);
       const menuText = menuMatch ? menuMatch[1].trim() : r.description;
-      const menuItems = menuText.split(/[,\n]/).map(s=>s.trim()).filter(s=>s.length>3);
+      // Podziel po przecinku lub nowej linii; usuń ogólny nagłówek z opisem lokalizacji
+      const menuItems = menuText.split(/[,\n·]/).map(s=>s.trim()).filter(s=>s.length>2 && !s.match(/Restauracja|wyłączność|zł\/os/i));
       descBlock=`<div style="margin-top:16px;">
         <div style="font-size:11px;color:var(--text-3);font-weight:700;letter-spacing:.5px;margin-bottom:10px;">MENU</div>
         ${menuItems.slice(0,12).map(item=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg-card2);border-radius:10px;margin-bottom:6px;">
@@ -8522,7 +8525,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v251';
+    const CURRENT_CACHE = 'osteria-v252';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
