@@ -5688,8 +5688,45 @@ const EVENTS_DEFAULT = [
     date:'2026-12-14',
     type:'event',
     title:'Wigilia Firmowa',
-    description:'Restauracja na wyłączność · 18:00 · 270 zł/os\nMenu: przystawki, żurek lub barszcz, karp, pierogi, łosoś, schab, desery',
-    guests:29,
+    time:'18:00',
+    pricePerPerson:270,
+    guests:27,
+    description:'Restauracja na wyłączność · 27 osób · 270 zł/os',
+    descriptionHtml:`<p><strong>Restauracja na wyłączność</strong></p>
+<p><strong>Na stołach</strong></p>
+<ul>
+  <li>Śledź w śmietanie z jabłkiem</li>
+  <li>Sałatka jarzynowa</li>
+  <li>Chleb z masłem</li>
+</ul>
+<p><strong>Zupy</strong> <em>(podawane w wazach)</em></p>
+<ul>
+  <li>Barszcz czerwony + uszka</li>
+  <li>Zupa grzybowa + krokiety</li>
+</ul>
+<p><strong>Dania główne</strong></p>
+<ul>
+  <li>Fish &amp; chips z dorsza, sos tatarski</li>
+  <li>Pierogi</li>
+</ul>
+<p><strong>Dodatki</strong></p>
+<ul>
+  <li>Kapusta z grzybami</li>
+  <li>Ziemniaki gotowane</li>
+  <li>Sałaty z winegretem</li>
+</ul>
+<p><strong>Desery</strong></p>
+<ul>
+  <li>Makowiec</li>
+  <li>Sernik nowojorski</li>
+</ul>
+<p><strong>Napoje</strong> <em>(bez limitu przez cały wieczór)</em></p>
+<ul>
+  <li>Wino białe i czerwone, prosecco</li>
+  <li>Soki, napoje gazowane, woda</li>
+  <li>Kompot z suszu</li>
+  <li>Kawa, herbata</li>
+</ul>`,
     _local:true,
   },
   {
@@ -8570,7 +8607,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v253';
+    const CURRENT_CACHE = 'osteria-v254';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
