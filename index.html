@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v256';
+  var V='osteria-v257';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -2572,7 +2572,10 @@ async function doLogin() {
     }
     // Załaduj chat w tle i startuj polling
     loadChatMessages().then(()=>startGlobalPolling()).catch(()=>{});
-    showView('home');
+    // Otwórz widok z hasha URL (np. #events) lub home
+    const hashView = location.hash.replace('#','').trim();
+    const validViews = ['home','sched','clock','dash','chat','recipes','kitchen','finance','emps','avail','waste','handover','manager','board','events'];
+    showView(validViews.includes(hashView) ? hashView : 'home');
   } catch(e) {
     const el=document.getElementById('auth-err');
     el.textContent=e.message; el.style.display='block';
@@ -5818,12 +5821,13 @@ async function loadEvents(){
   try{
     const fetched=await Promise.race([
       sbFetch('/rest/v1/events?select=*&order=date.asc&limit=60'),
-      new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),4000))
+      new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),10000))
     ]);
-    if(Array.isArray(fetched)&&fetched.length>0){
-      rows=fetched;
+    if(Array.isArray(fetched)){
+      rows=fetched.length>0 ? fetched : [...eventsLocal];
     } else rows=[...eventsLocal];
   }catch(e){
+    console.error('[events] loadEvents error:', e);
     rows=[...eventsLocal];
   }
   // Zawsze zapisz do eventsData — potrzebne do otwierania szczegółów po kliknięciu
@@ -7566,7 +7570,10 @@ document.getElementById('auth-pass').addEventListener('keydown',e=>{if(e.key==='
       const nd=document.getElementById('nav-dash'); if(nd) nd.style.display='flex';
       const ne=document.getElementById('nav-emps'); if(ne) ne.style.display='none';
     }
-    showView('home', false);
+    // Otwórz widok z hasha URL lub home
+    const _hashView = location.hash.replace('#','').trim();
+    const _validViews = ['home','sched','clock','dash','chat','recipes','kitchen','finance','emps','avail','waste','handover','manager','board','events'];
+    showView(_validViews.includes(_hashView) ? _hashView : 'home', false);
     // Odśwież token w tle
     saveSession();
   }
