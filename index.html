@@ -2997,7 +2997,7 @@ function renderHome(mc){
   if(isOwnerOrMgr){
     row2 = [
       { id:'kitchen',     label:'Kuchnia',      icon: qaIcon('<path d="M6 2v20M6 15H2M6 9H2"/><path d="M22 15a6 6 0 0 0-6-6V2"/><path d="M22 15H10"/>') },
-      { id:'recipes',     label:'Receptury',    icon: qaIcon('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="12" y1="7" x2="12" y2="13"/><line x1="9" y1="10" x2="15" y2="10"/>') },
+      { id:'events',      label:'Wydarzenia',   icon: qaIcon('<rect x="3" y="4" width="18" height="18" rx="2.5"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01"/>') },
       { id:'settlements', label:'Rozliczenia',  icon: qaIcon('<rect x="2" y="6" width="20" height="13" rx="2.5"/><path d="M2 11h20"/><path d="M6 15h4M15 15h3"/>') },
       { id:'panel',       label:'Panel',        icon: qaIcon('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>') },
     ];
@@ -8453,7 +8453,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v247';
+    const CURRENT_CACHE = 'osteria-v248';
     // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
     const cacheKeys = await caches.keys();
     const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
