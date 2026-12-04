@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v260';
+  var V='osteria-v261';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -8630,19 +8630,7 @@ function toggleAvatarMenu(e){
 (async () => {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const CURRENT_CACHE = 'osteria-v256';
-    // Sprawdź czy mamy stary cache — jeśli tak, wyczyść i wyrejestruj
-    const cacheKeys = await caches.keys();
-    const hasOldCache = cacheKeys.some(k => k !== CURRENT_CACHE);
-    if (hasOldCache) {
-      // Usuń stare cache
-      await Promise.all(cacheKeys.filter(k => k !== CURRENT_CACHE).map(k => caches.delete(k)));
-      // Wyrejestruj stary SW
-      const regs = await navigator.serviceWorker.getRegistrations();
-      for (const r of regs) { await r.unregister(); }
-    }
-
-    // Zarejestruj SW (lub ponownie jeśli wyrejestrowaliśmy)
+    // Zarejestruj SW
     const reg = await navigator.serviceWorker.register('/sw.js', {
       updateViaCache: 'none'  // iOS: nigdy nie cachuj sw.js w przeglądarce
     });
