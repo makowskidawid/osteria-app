@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v262';
+  var V='osteria-v263';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -2558,11 +2558,10 @@ async function doLogin() {
     }
     // Załaduj chat w tle i startuj polling
     loadChatMessages().then(()=>startGlobalPolling()).catch(()=>{});
-    // Otwórz widok z hasha URL lub domyślny (owner→home, pozostałe→events)
+    // Otwórz widok z hasha URL lub home
     const hashView = location.hash.replace('#','').trim();
     const validViews = ['home','sched','clock','dash','chat','recipes','kitchen','finance','emps','avail','waste','handover','manager','board','events'];
-    const defaultView = currentRole === 'owner' ? 'home' : 'events';
-    showView(validViews.includes(hashView) ? hashView : defaultView);
+    showView(validViews.includes(hashView) ? hashView : 'home');
   } catch(e) {
     const el=document.getElementById('auth-err');
     el.textContent=e.message; el.style.display='block';
@@ -7560,8 +7559,7 @@ document.getElementById('auth-pass').addEventListener('keydown',e=>{if(e.key==='
     // Otwórz widok z hasha URL lub home
     const _hashView = location.hash.replace('#','').trim();
     const _validViews = ['home','sched','clock','dash','chat','recipes','kitchen','finance','emps','avail','waste','handover','manager','board','events'];
-    const _defaultView = currentRole === 'owner' ? 'home' : 'events';
-    showView(_validViews.includes(_hashView) ? _hashView : _defaultView, false);
+    showView(_validViews.includes(_hashView) ? _hashView : 'home', false);
     // Odśwież token w tle
     saveSession();
   }
