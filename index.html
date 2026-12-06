@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v263';
+  var V='osteria-v264';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -7624,18 +7624,26 @@ function fmtDuration(min){
 // Aktualny pracownik (zalogowany)
 function getCurrentEmployee(){
   if(!currentUser) return null;
-  const email=currentUser.email||currentUser.user?.email||'';
-  // Dopasowanie po emailu z Supabase Auth
-  let emp=employees.find(e=>e.email&&e.email.toLowerCase()===email.toLowerCase());
+  // Zbierz email ze wszystkich możliwych miejsc w obiekcie sesji
+  const email=(
+    currentUser.email||
+    currentUser.user?.email||
+    currentUser.user_metadata?.email||
+    currentUser.identities?.[0]?.identity_data?.email||
+    ''
+  ).toLowerCase().trim();
+  if(!email) return null;
+  // 1. Dopasowanie dokładne po emailu
+  let emp=employees.find(e=>e.email&&e.email.toLowerCase().trim()===email);
   if(!emp){
-    // Fallback: dopasowanie po username (część emaila przed @)
-    const username=email.split('@')[0].toLowerCase();
-    emp=employees.find(e=>e.email&&e.email.split('@')[0].toLowerCase()===username);
+    // 2. Fallback: username przed @
+    const username=email.split('@')[0];
+    emp=employees.find(e=>e.email&&e.email.toLowerCase().split('@')[0]===username);
   }
   if(!emp){
-    // Fallback: szukaj po nazwie wyświetlanej w headerze
-    const displayName=document.getElementById('hdr-user')?.textContent?.toLowerCase()||'';
-    emp=employees.find(e=>e.name&&e.name.toLowerCase().includes(displayName));
+    // 3. Fallback: imię z headera
+    const displayName=(document.getElementById('hdr-user')?.textContent||'').toLowerCase().trim();
+    if(displayName) emp=employees.find(e=>e.name&&e.name.toLowerCase().includes(displayName));
   }
   return emp||null;
 }
@@ -7648,19 +7656,15 @@ function stopClockTimer(){
 // Render głównego widoku ewidencji
 function renderClock(mc){
   stopClockTimer();
-  const emp=getCurrentEmployee();
-  if(!emp && !canEdit()){
-    // Pracownik bez powiązanego profilu — pokaż info + debug
-    const userEmail=currentUser?.user?.email||currentUser?.email||'';
-    mc.innerHTML=`<div class="clock-wrap"><div class="clock-hero" style="gap:12px;">
-      <div style="font-size:32px">⚠️</div>
-      <div style="font-size:14px;font-weight:600;color:var(--text)">Profil nie znaleziony</div>
-      <div style="color:var(--text-3);font-size:12px;line-height:1.6;text-align:center;">
-        Zalogowano jako: <strong>${userEmail}</strong><br>
-        Upewnij się, że w tabeli pracowników<br>wpisano dokładnie ten adres email.
-      </div>
-    </div></div>`;
-    return;
+  let emp=getCurrentEmployee();
+  // Jeśli nie znaleziono profilu — stwórz wirtualny na podstawie sesji
+  if(!emp){
+    const userEmail=(currentUser?.user?.email||currentUser?.email||'').trim();
+    const userName=document.getElementById('hdr-user')?.textContent?.trim()||userEmail.split('@')[0];
+    // Spróbuj jeszcze raz po emailu z headera (może być różnica w obiekcie sesji)
+    if(userEmail) emp=employees.find(e=>e.email&&e.email.toLowerCase()===userEmail.toLowerCase())||null;
+    // Jeśli nadal brak — wirtualny obiekt (clock in/out będzie działać lokalnie lub przez fallback)
+    if(!emp) emp={id:null,name:userName,email:userEmail,department:currentRole,_virtual:true};
   }
 
   const isManager=canEdit();
@@ -8104,8 +8108,14 @@ function showConfirmModal({icon,title,subtitle,confirmText,confirmClass,onConfir
 }
 
 async function doClockin(){
-  const emp=getCurrentEmployee();
-  if(!emp){showToast('Brak profilu pracownika');return;}
+  let emp=getCurrentEmployee();
+  if(!emp){
+    // Ostatnia szansa — wirtualny profil z sesji
+    const userEmail=(currentUser?.user?.email||currentUser?.email||'').trim();
+    const userName=document.getElementById('hdr-user')?.textContent?.trim()||'?';
+    emp={id:null,name:userName,email:userEmail,department:currentRole,_virtual:true};
+  }
+  if(!emp.id && !emp._virtual){showToast('Brak profilu pracownika');return;}
 
   // Sprawdź GPS w tle (nie blokuje, tylko informuje)
   const btn=document.getElementById('btn-clock-main');
@@ -8135,11 +8145,18 @@ async function doClockin(){
       const btn2=document.getElementById('btn-clock-main');
       if(btn2){btn2.disabled=true; btn2.innerHTML=`<span style="font-size:12px">Zapisywanie…</span>`;}
       try{
+        // Jeśli wirtualny profil — znajdź ID po emailu z bazy employees
+        let empId=emp.id;
+        if(!empId && emp.email){
+          const found=employees.find(e=>e.email&&e.email.toLowerCase()===emp.email.toLowerCase());
+          empId=found?.id||null;
+        }
+        if(!empId){showToast('Nie znaleziono profilu pracownika w bazie');updateClockUI();return;}
         const sess=await sbFetch('/rest/v1/work_sessions',{
           method:'POST',
           headers:{'Prefer':'return=representation'},
           body:JSON.stringify({
-            employee_id:emp.id,
+            employee_id:empId,
             clock_in:new Date().toISOString(),
             geo_lat_in:geoResult.lat||null,
             geo_lon_in:geoResult.lon||null
