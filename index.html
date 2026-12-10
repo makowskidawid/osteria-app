@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v273';
+  var V='osteria-v274';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -2014,7 +2014,8 @@ body:not(.view-home) .chat-fab {
 .sem-input { border: 1px solid var(--border-2); border-radius: 8px; padding: 10px 12px; font-size: 14px; font-family: var(--font); color: var(--text); background: var(--bg-card); -webkit-appearance: none; }
 .sem-input:focus { outline: none; border-color: var(--brand); }
 .sem-row { display: flex; gap: 10px; }
-.sem-row .sem-field { flex: 1; }
+.sem-row .sem-field { flex: 1; min-width: 0; }
+.sem-input { width: 100%; box-sizing: border-box; min-width: 0; }
 .sem-actions { display: flex; gap: 10px; padding-top: 4px; }
 .sem-btn-save { flex: 1; background: var(--brand); color: white; border: none; border-radius: 8px; padding: 12px; font-size: 14px; font-weight: 600; font-family: var(--font); cursor: pointer; }
 .sem-btn-del { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(239,68,68,.3); border-radius: 8px; padding: 12px 16px; font-size: 14px; font-weight: 600; font-family: var(--font); cursor: pointer; }
