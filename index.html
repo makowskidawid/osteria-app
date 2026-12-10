@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v272';
+  var V='osteria-v273';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -2000,6 +2000,12 @@ body:not(.view-home) .chat-fab {
 .clr-edit-btn:active { background: var(--bg-solid); }
 
 /* Modal edycji sesji */
+.modal-sheet { background: linear-gradient(175deg,#2a0e1c 0%,#180810 50%,#0c0408 100%); width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; border: 1px solid rgba(255,255,255,.12); border-bottom: none; box-shadow: 0 -8px 40px rgba(0,0,0,.5); padding-bottom: env(safe-area-inset-bottom,0); }
+.modal-handle { width: 36px; height: 4px; background: rgba(255,255,255,.18); border-radius: 2px; margin: 10px auto 0; }
+.sem-title { color: #fff; }
+.sem-name { color: rgba(255,255,255,.7); }
+.sem-label { color: rgba(255,255,255,.65); }
+.sem-input { background: #1c1b1f; color: #fff; border-color: rgba(255,255,255,.18); min-height: 44px; }
 .sess-edit-modal { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
 .sem-title { font-size: 16px; font-weight: 700; color: var(--text); }
 .sem-name { font-size: 13px; color: var(--text-3); margin-top: -8px; }
