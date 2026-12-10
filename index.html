@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v293';
+  var V='osteria-v294';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -9773,11 +9773,11 @@ function pmCompute(role, cfg, sales, metrics, person, monthKey){
   const s=sales[dept]||{gross:0,net:0};
   const parts=[];
   let sales_part=null;
-  if(role==='manager'||role==='bar'){
+  if(role==='manager'||role==='bar'||(role==='kitchen'&&cfg.tiers)){
     const min=cfg.minima?.[monthKey]||0;
     sales_part=pmSalesBonus(s.gross, min, cfg.tiers||[0,0,0], cfg.bands||[0.1,0.2]);
     sales_part.min=min;
-    parts.push({key:'sales', label:role==='bar'?'Sprzedaż baru':'Sprzedaż restauracji', amount:sales_part.bonus, live:true,
+    parts.push({key:'sales', label:{bar:'Sprzedaż baru',kitchen:'Sprzedaż kuchni',manager:'Sprzedaż restauracji'}[role], amount:sales_part.bonus, live:true,
       actual:pmK(s.gross), target:min?'min. '+pmK(min):'—'});
   }
   // Część kosztowa: im niższy wynik od progu, tym większa premia
@@ -10035,9 +10035,10 @@ function pmOwnerSettings(d,monthKey){
   </div>
   <div class="pm-card">
     <div class="pm-card-title">Minimum na ${pmEsc(new Date(monthKey+'-01T12:00:00').toLocaleDateString('pl-PL',{month:'long',year:'numeric'}))}</div>
-    <div class="pm-fields">
+    <div class="pm-fields three">
       <label class="pm-f"><span>Restauracja (zł brutto)</span><input id="pms-min-m" inputmode="decimal" value="${cm.minima?.[monthKey]??''}"></label>
       <label class="pm-f"><span>Bar (zł brutto)</span><input id="pms-min-b" inputmode="decimal" value="${cb.minima?.[monthKey]??''}"></label>
+      <label class="pm-f"><span>Kuchnia (zł brutto)</span><input id="pms-min-k" inputmode="decimal" value="${ck.minima?.[monthKey]??''}"></label>
     </div>
     <div class="pm-card-title" style="margin-top:14px">Progi sprzedaży (%)</div>
     <div class="pm-fields three">
@@ -10047,6 +10048,9 @@ function pmOwnerSettings(d,monthKey){
       <label class="pm-f"><span>Piotr 1. próg</span><input id="pms-b0" inputmode="decimal" value="${t(cb,0)}"></label>
       <label class="pm-f"><span>2. próg</span><input id="pms-b1" inputmode="decimal" value="${t(cb,1)}"></label>
       <label class="pm-f"><span>3. próg</span><input id="pms-b2" inputmode="decimal" value="${t(cb,2)}"></label>
+      <label class="pm-f"><span>Oksana 1. próg</span><input id="pms-k0" inputmode="decimal" value="${t(ck,0)}"></label>
+      <label class="pm-f"><span>2. próg</span><input id="pms-k1" inputmode="decimal" value="${t(ck,1)}"></label>
+      <label class="pm-f"><span>3. próg</span><input id="pms-k2" inputmode="decimal" value="${t(ck,2)}"></label>
     </div>
     <div class="pm-card-title" style="margin-top:14px">Progi kosztowe (%)</div>
     <div class="pm-fields">
@@ -10096,19 +10100,21 @@ async function pmSaveSettings(monthKey){
   const cm={...(d.cfg.manager||{})}, cb={...(d.cfg.bar||{})}, ck={...(d.cfg.kitchen||{})};
   const n=id=>pmNum(document.getElementById(id)?.value);
   const pc=id=>{const x=n(id);return x==null?null:x/100;};
-  const minM=n('pms-min-m'), minB=n('pms-min-b');
-  cm.minima={...(cm.minima||{})}; cb.minima={...(cb.minima||{})};
+  const minM=n('pms-min-m'), minB=n('pms-min-b'), minK=n('pms-min-k');
+  cm.minima={...(cm.minima||{})}; cb.minima={...(cb.minima||{})}; ck.minima={...(ck.minima||{})};
   if(minM!=null) cm.minima[monthKey]=minM;
   if(minB!=null) cb.minima[monthKey]=minB;
+  if(minK!=null) ck.minima[monthKey]=minK;
   const tm=[pc('pms-m0'),pc('pms-m1'),pc('pms-m2')], tb=[pc('pms-b0'),pc('pms-b1'),pc('pms-b2')];
   if(tm.every(x=>x!=null)) cm.tiers=tm;
   if(tb.every(x=>x!=null)) cb.tiers=tb;
+  const tk=[pc('pms-k0'),pc('pms-k1'),pc('pms-k2')]; if(tk.every(x=>x!=null)) ck.tiers=tk;
   cm.prime_base=n('pms-pb'); cm.labor_base=n('pms-mlb'); cb.bev_base=n('pms-bb'); ck.fc_base=n('pms-fb'); ck.labor_base=n('pms-lb');
   const cap=n('pms-cap'); if(cap!=null){ cm.cap=cap; cb.cap=cap; ck.cap=cap; }
   const rb=n('pms-rb'); if(rb!=null) cm.rating_bonus=rb;
   const rm=n('pms-rm'); if(rm!=null) cm.reviews_min=rm;
-  const gr=pc('pms-gr'); if(gr!=null){ cm.growth=gr; cb.growth=gr; }
-  const b0=pc('pms-band0'), b1=pc('pms-band1'); if(b0!=null&&b1!=null&&b1>b0){ cm.bands=[b0,b1]; cb.bands=[b0,b1]; }
+  const gr=pc('pms-gr'); if(gr!=null){ cm.growth=gr; cb.growth=gr; ck.growth=gr; }
+  const b0=pc('pms-band0'), b1=pc('pms-band1'); if(b0!=null&&b1!=null&&b1>b0){ cm.bands=[b0,b1]; cb.bands=[b0,b1]; ck.bands=[b0,b1]; }
   const ps=pc('pms-ps'); if(ps!=null) cm.prime_share=ps;
   const mls=pc('pms-mls'); if(mls!=null) cm.labor_share=mls;
   const bs=pc('pms-bs'); if(bs!=null) cb.bev_share=bs;
