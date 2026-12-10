@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v265';
+  var V='osteria-v266';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -2574,7 +2574,7 @@ const SYNC_PROBES={
     sig:async()=>{const d=document.getElementById('handover-date')?.value;if(!d)return null;return JSON.stringify(await sbFetch(`/rest/v1/handover_items?date=eq.${d}&select=*,employees(name)&order=priority_order.asc,created_at.asc`));},
     apply:()=>loadHandover()},
   recipes:{first:true,
-    sig:async()=>JSON.stringify(await Promise.all([sbFetch('/rest/v1/recipes?select=*&order=name.asc&limit=2000'),sbFetch('/rest/v1/recipe_categories?select=*&order=sort.asc&limit=200')])),
+    sig:async()=>JSON.stringify(await Promise.all([sbFetch('/rest/v1/recipes?select=*&order=name.asc&limit=2000'),sbFetch('/rest/v1/recipe_cats?select=*&order=sort.asc&limit=200')])),
     apply:async()=>{await loadRecipesFromDb(); if(!userBusy()) renderView();}},
 };
 function userBusy(){
@@ -4213,7 +4213,7 @@ const DEFAULT_CAT_SVG='<circle cx="12" cy="12" r="8" stroke-width="1.5"/><line x
 async function loadRecipesFromDb(){
   try{
     const [cats,recs]=await Promise.all([
-      sbFetch('/rest/v1/recipe_categories?select=*&order=sort.asc,created_at.asc&limit=200'),
+      sbFetch('/rest/v1/recipe_cats?select=*&order=sort.asc,created_at.asc&limit=200'),
       sbFetch('/rest/v1/recipes?select=*&order=name.asc&limit=2000')
     ]);
     const hasData=(Array.isArray(cats)&&cats.length>0)||(Array.isArray(recs)&&recs.length>0);
@@ -4606,7 +4606,7 @@ async function saveAddCategory(){
   if(!name){showToast('Podaj nazwę kategorii');return;}
   const id='cat-'+name.toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,'')+(Date.now()%10000);
   try{
-    await sbFetch('/rest/v1/recipe_categories',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify({id,label:name,svg:DEFAULT_CAT_SVG,sort:RECIPE_CATEGORIES.length})});
+    await sbFetch('/rest/v1/recipe_cats',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify({id,label:name,svg:DEFAULT_CAT_SVG,sort:RECIPE_CATEGORIES.length})});
   }catch(e){ showToast('Nie zapisano: '+String(e.message||'').slice(0,70),4500,true); return; }
   RECIPE_CATEGORIES.push({id,label:name,svg:DEFAULT_CAT_SVG});
   document.getElementById('cat-add-modal').remove();
@@ -4636,7 +4636,7 @@ async function saveEditCategory(id){
   if(!name){showToast('Podaj nazwę');return;}
   const idx=RECIPE_CATEGORIES.findIndex(x=>x.id===id); if(idx<0) return;
   try{
-    await sbFetch(`/rest/v1/recipe_categories?id=eq.${encodeURIComponent(id)}`,{method:'PATCH',body:JSON.stringify({label:name})});
+    await sbFetch(`/rest/v1/recipe_cats?id=eq.${encodeURIComponent(id)}`,{method:'PATCH',body:JSON.stringify({label:name})});
   }catch(e){ showToast('Nie zapisano: '+String(e.message||'').slice(0,70),4500,true); return; }
   RECIPE_CATEGORIES[idx]={...RECIPE_CATEGORIES[idx],label:name};
   document.getElementById('cat-edit-modal').remove();
@@ -4651,7 +4651,7 @@ async function confirmDeleteCategory(id,name,count){
     if(!confirm(`Usunąć kategorię „${name}"?`)) return;
   }
   try{
-    await sbFetch(`/rest/v1/recipe_categories?id=eq.${encodeURIComponent(id)}`,{method:'DELETE'});
+    await sbFetch(`/rest/v1/recipe_cats?id=eq.${encodeURIComponent(id)}`,{method:'DELETE'});
   }catch(e){ showToast('Nie usunięto: '+String(e.message||'').slice(0,70),4500,true); return; }
   RECIPE_CATEGORIES=RECIPE_CATEGORIES.filter(x=>x.id!==id);
   showToast('Kategoria usunięta');
