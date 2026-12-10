@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v270';
+  var V='osteria-v271';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -7735,7 +7735,7 @@ function geoExempt(){ return currentRole==='owner'; }
 function showGeoBlock(geo,what){
   const why=geo.error
     ? 'Nie mogę sprawdzić Twojej lokalizacji ('+geo.error+'). Włącz lokalizację dla tej aplikacji w ustawieniach telefonu i spróbuj ponownie.'
-    : 'Jesteś ok. '+geo.dist+' m od restauracji. '+what+' możesz tylko na miejscu.';
+    : 'Jesteś około '+geo.dist+' m od restauracji. '+what+' możesz tylko na miejscu.';
   showConfirmModal({icon:'📍',title:'Nie jesteś w restauracji',subtitle:why+' Jeśli to błąd, zgłoś się do kierownika.',hideConfirm:true});
 }
 
