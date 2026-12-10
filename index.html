@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v276';
+  var V='osteria-v278';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -48,6 +48,7 @@
   --glass: rgba(255,255,255,.07);
   --glass-blur: blur(20px);
   --text: #ffffff;
+  --text-1: #ffffff;
   --text-2: rgba(255,255,255,.75);
   --text-3: rgba(255,255,255,.45);
   --danger: #F87171;
@@ -2315,7 +2316,7 @@ body:not(.view-home) .chat-fab {
     <span class="role-badge" id="hdr-role"></span>
     <div class="header-avatar" id="hdr-avatar" onclick="toggleAvatarMenu(event)" title="Menu"></div>
     <!-- Avatar dropdown -->
-    <div id="avatar-menu" style="display:none;position:fixed;top:56px;right:12px;background:var(--bg-card);border:1px solid var(--border-2);border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,.7);z-index:300;min-width:200px;overflow:hidden;">
+    <div id="avatar-menu" style="display:none;position:fixed;top:56px;right:12px;background:#1f1519;border:1px solid var(--border-2);border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,.7);z-index:300;min-width:200px;overflow:hidden;">
       <div id="avatar-menu-name" style="padding:14px 16px 10px;border-bottom:1px solid var(--border);font-size:12px;color:var(--text-3);font-weight:500;"></div>
       <button onclick="startChangeEmail()" style="width:100%;padding:13px 16px;text-align:left;background:none;border:none;font-family:var(--font);font-size:14px;font-weight:500;cursor:pointer;color:var(--text);border-bottom:1px solid var(--border);">✉️ Zmień e-mail</button>
       <button onclick="startChangePassword()" style="width:100%;padding:13px 16px;text-align:left;background:none;border:none;font-family:var(--font);font-size:14px;font-weight:500;cursor:pointer;color:var(--text);border-bottom:1px solid var(--border);">🔒 Zmień hasło</button>
@@ -4793,7 +4794,7 @@ function renderWaste(mc){
   <div id="waste-modal" class="modal-overlay">
     <div class="modal">
       <div class="modal-pill"></div>
-      <div class="modal-title">Nowa strata</div>
+      <div class="modal-title" id="wm-title">Nowa strata</div>
 
       <div class="mfield">
         <label>Składnik</label>
@@ -4803,7 +4804,7 @@ function renderWaste(mc){
             oninput="filterIngredients(this.value)"
             onfocus="filterIngredients(this.value)"
             style="width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:14px;font-family:var(--font);background:var(--bg-card);color:var(--text)">
-          <div id="wm-suggestions" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;max-height:200px;overflow-y:auto;z-index:200;margin-top:4px;box-shadow:0 8px 24px rgba(0,0,0,.3)"></div>
+          <div id="wm-suggestions" style="display:none;position:absolute;top:100%;left:0;right:0;background:#1f1519;border:1px solid rgba(255,255,255,.14);border-radius:8px;max-height:200px;overflow-y:auto;z-index:200;margin-top:4px;box-shadow:0 8px 24px rgba(0,0,0,.3)"></div>
         </div>
       </div>
 
@@ -4847,6 +4848,7 @@ function renderWaste(mc){
 
       <div class="modal-actions">
         <button class="mbtn-cancel" onclick="closeWasteModal()">Anuluj</button>
+        <button id="wm-del" class="mbtn-cancel" style="display:none;color:#ff6b6b;border-color:rgba(255,107,107,.5)" onclick="deleteWaste()">Usuń</button>
         <button class="mbtn-save" onclick="saveWaste()">Zapisz</button>
       </div>
     </div>
@@ -4876,6 +4878,7 @@ async function loadWaste(){
       list.innerHTML=`<div style="text-align:center;padding:40px 20px;color:var(--text-3);font-size:13px">Brak wpisów na ten dzień</div>`;
       return;
     }
+    window.__wasteRows=rows;
     const reasonLabel={
       przeterminowanie:'Przeterminowanie',zepsucie:'Zepsucie',
       uszkodzenie:'Uszkodzenie',blad_produkcji:'Błąd produkcji',
@@ -4893,7 +4896,7 @@ async function loadWaste(){
       </thead>
       <tbody>
         ${rows.map(r=>`
-        <tr style="border-bottom:1px solid rgba(139,26,46,.06)">
+        <tr onclick="openEditWaste('${r.id}')" style="border-bottom:1px solid rgba(139,26,46,.06);cursor:pointer">
           <td style="padding:10px 6px;font-weight:600;color:var(--text)">${r.ingredient||r.item_name}</td>
           <td style="padding:10px 6px;text-align:right;color:var(--text-2)">${r.qty||r.quantity} ${r.unit}</td>
           <td style="padding:10px 6px;color:var(--text-3);font-size:12px">${reasonLabel[r.reason]||r.reason}</td>
@@ -4910,9 +4913,32 @@ async function loadWaste(){
   }
 }
 
+var _editWasteId=null;
+function openEditWaste(id){
+  const r=(window.__wasteRows||[]).find(x=>x.id===id); if(!r) return;
+  openAddWaste();
+  _editWasteId=id;
+  const set=(i,v)=>{const el=document.getElementById(i); if(el) el.value=v==null?'':v;};
+  set('wm-ingredient',r.item_name); set('wm-qty',r.quantity); set('wm-unit',r.unit); set('wm-reason',r.reason); set('wm-note',r.notes);
+  const t=document.getElementById('wm-title'); if(t) t.textContent='Edytuj stratę';
+  const d=document.getElementById('wm-del'); if(d) d.style.display='';
+}
+function deleteWaste(){
+  if(!_editWasteId) return;
+  const id=_editWasteId;
+  showConfirmModal({icon:'🗑️',title:'Usunąć wpis straty?',subtitle:'Tej operacji nie można cofnąć.',confirmText:'Usuń',confirmClass:'danger',onConfirm:async()=>{
+    try{
+      await sbFetch('/rest/v1/waste_items?id=eq.'+id,{method:'DELETE',headers:{'Prefer':'return=minimal'}});
+      closeWasteModal(); showToast('✓ Wpis usunięty'); loadWaste();
+    }catch(e){ showToast('Błąd: '+e.message.slice(0,80)); }
+  }});
+}
 function openAddWaste(){
+  _editWasteId=null;
   const modal = document.getElementById('waste-modal');
   if(modal){ modal.classList.add('active'); }
+  const _t=document.getElementById('wm-title'); if(_t) _t.textContent='Nowa strata';
+  const _d=document.getElementById('wm-del'); if(_d) _d.style.display='none';
   // Reset pól
   ['wm-ingredient','wm-qty','wm-note'].forEach(id=>{
     const el=document.getElementById(id); if(el) el.value='';
@@ -4936,8 +4962,8 @@ function filterIngredients(val){
   }
   box.innerHTML = matches.map(i=>
     `<div onclick="selectIngredient('${i.replace(/'/g,"\\'")}');event.stopPropagation()"
-      style="padding:10px 14px;cursor:pointer;font-size:14px;border-bottom:1px solid var(--border)"
-      onmouseenter="this.style.background='rgba(139,26,46,.04)'"
+      style="padding:12px 14px;cursor:pointer;font-size:14px;color:#fff;border-bottom:1px solid rgba(255,255,255,.08)"
+      onmouseenter="this.style.background='rgba(255,255,255,.08)'"
       onmouseleave="this.style.background=''">${i}</div>`
   ).join('');
   if(q && !DEFAULT_INGREDIENTS.some(i=>i.toLowerCase()===q)){
@@ -4967,11 +4993,16 @@ async function saveWaste(){
   if(!qty||qty<=0){showToast('Podaj ilość');return;}
   const emp = getCurrentEmployee();
   try{
+    if(_editWasteId){
+      await sbFetch('/rest/v1/waste_items?id=eq.'+_editWasteId,{method:'PATCH',headers:{'Prefer':'return=minimal'},
+        body:JSON.stringify({item_name:ingredient,quantity:qty,unit,reason,notes:note})});
+    } else {
     await sbFetch('/rest/v1/waste_items',{
       method:'POST',
       headers:{'Prefer':'return=minimal'},
       body:JSON.stringify({item_name:ingredient,quantity:qty,unit,reason,notes:note,date,employee_id:emp?.id||null})
     });
+    }
     closeWasteModal();
     showToast('✓ Strata zapisana');
     loadWaste();
@@ -5020,7 +5051,7 @@ function renderHandover(mc){
   <div id="handover-modal" class="modal-overlay">
     <div class="modal">
       <div class="modal-pill"></div>
-      <div class="modal-title">Nowe przekazanie</div>
+      <div class="modal-title" id="hm-title">Nowe przekazanie</div>
 
       <div class="mfield">
         <label>Co do zrobienia / przekazania</label>
@@ -5057,6 +5088,7 @@ function renderHandover(mc){
 
       <div class="modal-actions">
         <button class="mbtn-cancel" onclick="closeHandoverModal()">Anuluj</button>
+        <button id="hm-del" class="mbtn-cancel" style="display:none;color:#ff6b6b;border-color:rgba(255,107,107,.5)" onclick="deleteHandover()">Usuń</button>
         <button class="mbtn-save" onclick="saveHandover()">Zapisz</button>
       </div>
     </div>
@@ -5086,12 +5118,13 @@ async function loadHandover(){
       list.innerHTML=`<div style="text-align:center;padding:40px 20px;color:var(--text-3);font-size:13px">Brak wpisów na ten dzień</div>`;
       return;
     }
+    window.__hoRows=rows;
     const pColor={high:'#DC2626',medium:'#D97706',low:'#16A34A'};
     const pLabel={high:'Wysoki',medium:'Średni',low:'Niski'};
     list.innerHTML=rows.map(r=>{
       const pKey=r.priority||(r.priority_order===1?'high':r.priority_order===3?'low':'medium');
       return `
-      <div class="info-card" style="padding:14px 16px;margin-bottom:10px;border-left:3px solid ${pColor[pKey]||'#64748B'}">
+      <div class="info-card" onclick="openEditHandover('${r.id}')" style="cursor:pointer;padding:14px 16px;margin-bottom:10px;border-left:3px solid ${pColor[pKey]||'#64748B'}">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
           <span style="font-size:10px;font-weight:700;color:${pColor[pKey]||'#64748B'};background:${pColor[pKey]||'#64748B'}18;padding:2px 7px;border-radius:4px">
             ${pLabel[pKey]||pKey}
@@ -5110,7 +5143,32 @@ async function loadHandover(){
   }
 }
 
+var _editHoId=null;
+function openEditHandover(id){
+  const r=(window.__hoRows||[]).find(x=>x.id===id); if(!r) return;
+  openAddHandover();
+  _editHoId=id;
+  const pk=r.priority||(r.priority_order===1?'high':r.priority_order===3?'low':'medium');
+  document.getElementById('hm-task').value=r.task||r.title||'';
+  document.getElementById('hm-note').value=r.note||r.description||'';
+  const btn=document.querySelector('#hm-priority-btns button[data-p="'+pk+'"]'); if(btn) setHandoverPriority(pk,btn);
+  const t=document.getElementById('hm-title'); if(t) t.textContent='Edytuj przekazanie';
+  const d=document.getElementById('hm-del'); if(d) d.style.display='';
+}
+function deleteHandover(){
+  if(!_editHoId) return;
+  const id=_editHoId;
+  showConfirmModal({icon:'🗑️',title:'Usunąć przekazanie?',subtitle:'Tej operacji nie można cofnąć.',confirmText:'Usuń',confirmClass:'danger',onConfirm:async()=>{
+    try{
+      await sbFetch('/rest/v1/handover_items?id=eq.'+id,{method:'DELETE',headers:{'Prefer':'return=minimal'}});
+      closeHandoverModal(); showToast('✓ Wpis usunięty'); loadHandover();
+    }catch(e){ showToast('Błąd: '+e.message.slice(0,80)); }
+  }});
+}
 function openAddHandover(){
+  _editHoId=null;
+  const _t=document.getElementById('hm-title'); if(_t) _t.textContent='Nowe przekazanie';
+  const _d=document.getElementById('hm-del'); if(_d) _d.style.display='none';
   const modal = document.getElementById('handover-modal');
   if(modal){ modal.classList.add('active'); }
   const t=document.getElementById('hm-task'); if(t) t.value='';
@@ -5150,11 +5208,16 @@ async function saveHandover(){
   const emp = getCurrentEmployee();
   const priorityOrder={high:1,medium:2,low:3}[priority]||2;
   try{
+    if(_editHoId){
+      await sbFetch('/rest/v1/handover_items?id=eq.'+_editHoId,{method:'PATCH',headers:{'Prefer':'return=minimal'},
+        body:JSON.stringify({title:task,description:note,priority_order:priorityOrder})});
+    } else {
     await sbFetch('/rest/v1/handover_items',{
       method:'POST',
       headers:{'Prefer':'return=minimal'},
       body:JSON.stringify({title:task,description:note,priority_order:priorityOrder,date,employee_id:emp?.id||null})
     });
+    }
     closeHandoverModal();
     showToast('✓ Przekazanie zapisane');
     loadHandover();
