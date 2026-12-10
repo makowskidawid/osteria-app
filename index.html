@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v289';
+  var V='osteria-v290';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -9843,7 +9843,7 @@ function pmCard(role, d, monthKey, opts={}){
       forecast=`<div class="pm-forecast"><span>Prognoza na koniec miesiąca</span><b>${pmK(proj)} → ${pmMoney(pb)}</b></div>`;
     }
   }
-  const approved=r?.approved;
+  const approved=!!r?.approved && monthKey<pmMonthKey(new Date()); // zatwierdzenie liczy się tylko dla zakończonych miesięcy
   const headline=approved?Number(r.approved_amount||0):c.total;
   const label=approved?'Premia zatwierdzona':(isCur?(opts.ownerActions?'Premia na dziś':'Twoja premia na dziś'):'Premia za miesiąc');
   return `
@@ -9899,7 +9899,7 @@ async function renderPremia(mc){
     const tabs=['manager','bar','kitchen','ustawienia'];
     const tabLabel={manager:'Julia',bar:'Piotr',kitchen:'Oksana',ustawienia:'Ustawienia'};
     d.people.forEach(p=>{ if(p.active&&p.name) tabLabel[p.bonus_role]=p.name.split(' ')[0]; });
-    const sum=['manager','bar','kitchen'].reduce((a,r)=>{const res=d.res[r];return a+(res?.approved?Number(res.approved_amount||0):pmCompute(r,d.cfg[r],d.sales,res?.metrics,d.people.find(p=>p.bonus_role===r&&p.active),monthKey).total);},0);
+    const sum=['manager','bar','kitchen'].reduce((a,r)=>{const res=d.res[r];return a+(res?.approved&&monthKey<pmMonthKey(new Date())?Number(res.approved_amount||0):pmCompute(r,d.cfg[r],d.sales,res?.metrics,d.people.find(p=>p.bonus_role===r&&p.active),monthKey).total);},0);
     body+=`<div class="pm-sum"><span>Premie razem w tym miesiącu</span><b>${pmMoney(sum)}</b></div>`;
     body+=`<div class="pm-tabs">${tabs.map(t=>`<button class="pm-tab ${premiaOwnerTab===t?'on':''}" onclick="premiaOwnerTab='${t}';renderPremia()">${pmEsc(tabLabel[t])}</button>`).join('')}</div>`;
     if(premiaOwnerTab==='ustawienia') body+=pmOwnerSettings(d,monthKey);
@@ -9946,7 +9946,7 @@ function pmOwnerActions(role,d,monthKey,c){
     <div class="pm-fields">${fields}</div>
     <div class="pm-btns">
       <button class="pm-btn ghost" onclick="pmSaveMetrics('${role}','${d.from}')">Zapisz wyniki</button>
-      ${r?.approved
+      ${r?.approved&&monthKey<pmMonthKey(new Date())
         ?`<button class="pm-btn ghost" onclick="pmApprove('${role}','${d.from}',null)">Cofnij akceptację</button>`
         :(monthKey<pmMonthKey(new Date())
           ?`<button class="pm-btn" onclick="pmApprove('${role}','${d.from}',${Math.round(c.total)})">Zatwierdź ${pmMoney(c.total)}</button>`
@@ -9967,6 +9967,7 @@ async function pmSaveMetrics(role,from){
 }
 
 async function pmApprove(role,from,amount){
+  if(amount!=null && from.slice(0,7)>=pmMonthKey(new Date())){ showToast('Premię zatwierdzisz po końcu miesiąca',3000,true); return; }
   try{
     const body={month:from,bonus_role:role,approved:amount!=null,approved_amount:amount,updated_at:new Date().toISOString()};
     await sbFetch('/rest/v1/bonus_month_results?on_conflict=month,bonus_role',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)});
