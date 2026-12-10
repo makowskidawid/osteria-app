@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v281';
+  var V='osteria-v282';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -1732,6 +1732,8 @@ body:not(.view-home) .chat-fab {
 .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 2px; letter-spacing: -.3px; color: #fff; }
 .modal-sub { font-size: 12px; color: rgba(255,255,255,.45); margin-bottom: 16px; }
 .mfield { margin-bottom: 12px; }
+.mfield textarea,.modal textarea{background:var(--bg-card);color:var(--text);}
+.mfield input[type=checkbox],.modal input[type=checkbox]{color-scheme:dark;}
 .mfield label { display: block; font-size: 11px; font-weight: 500; color: rgba(255,255,255,.55); margin-bottom: 4px; letter-spacing: .1px; }
 .mfield input, .mfield select {
   width: 100%; padding: 11px 14px; border: 1px solid rgba(255,255,255,.12); border-radius: var(--radius);
@@ -5874,7 +5876,7 @@ function openBoardDetail(idx){
           ${catLabel?`<span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:${accent};text-transform:uppercase;opacity:.85">${catLabel}</span>`:'<span></span>'}
           ${canEdit_?`<div style="display:flex;gap:8px">
             <button onclick="closeBoardDetail();editBoardItem(${idx})" style="background:transparent;border:none;padding:0;color:rgba(255,255,255,.4);font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent" ontouchstart="this.style.color='rgba(255,255,255,.75)'" ontouchend="this.style.color='rgba(255,255,255,.4)'">Edytuj</button>
-            <button onclick="confirmDeleteBoard(${r.id})" style="background:transparent;border:none;padding:0;color:rgba(224,53,32,.55);font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent" ontouchstart="this.style.color='rgba(224,53,32,.85)'" ontouchend="this.style.color='rgba(224,53,32,.55)'">Usuń</button>
+            <button onclick="closeBoardDetail();deleteBoardItem('${r.id}')" style="background:transparent;border:none;padding:0;color:rgba(224,53,32,.55);font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent" ontouchstart="this.style.color='rgba(224,53,32,.85)'" ontouchend="this.style.color='rgba(224,53,32,.55)'">Usuń</button>
           </div>`:''}
         </div>
 
