@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v271';
+  var V='osteria-v272';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -2481,7 +2481,7 @@ let availMonthOffset=1; // default: next month
 let workSessions=[], activeSession=null;
 let clockTimerInterval=null;
 // Geofence: Osteria Antonina, Solna 11c, Kołobrzeg
-const GEO_LAT = 54.180449, GEO_LON = 15.565203, GEO_RADIUS = 150; // metry — Osteria Antonina (punkt zmierzony telefonem w lokalu, 10.12.2026)
+const GEO_LAT = 54.180449, GEO_LON = 15.565203, GEO_RADIUS = 60; // metry — Osteria Antonina (punkt zmierzony telefonem w lokalu, 10.12.2026)
 
 /* ═══════════════════════════════════════════════
    SESJA, ODŚWIEŻANIE TOKENU I SYNCHRONIZACJA
@@ -7723,8 +7723,8 @@ async function checkGeofence(){
     const {latitude:lat,longitude:lon,accuracy}=p.coords;
     const dist=haversine(lat,lon,GEO_LAT,GEO_LON);
     const acc=Math.round(accuracy||0);
-    // tolerancja na niedokładność GPS w budynku, ale nie więcej niż 60 m
-    return{ok:dist<=GEO_RADIUS+Math.min(acc,60),lat,lon,dist:Math.round(dist),acc};
+    // tolerancja na niedokładność GPS w budynku, ale nie więcej niż 40 m (łącznie max 100 m)
+    return{ok:dist<=GEO_RADIUS+Math.min(acc,40),lat,lon,dist:Math.round(dist),acc};
   }catch(e){
     return{ok:false,lat:null,lon:null,dist:null,error:e.message||'Błąd GPS'};
   }
