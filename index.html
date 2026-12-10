@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v292';
+  var V='osteria-v293';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -2343,6 +2343,7 @@ body:not(.view-home) .chat-fab {
 .pm-how p b { color:var(--text-2); }
 details.pm-owner summary { margin-bottom:0; }
 details.pm-owner[open] summary { margin-bottom:10px; }
+.pm-row-sub { font-size:10px; font-weight:500; color:var(--text-3); margin-top:2px; }
 </style>
 </head>
 <body>
@@ -9878,12 +9879,15 @@ function pmCard(role, d, monthKey, opts={}){
         ${forecast}
       </div>`;
   }
+  // Części kosztowe rosną razem ze sprzedażą — w trakcie miesiąca pokazujemy też wartość na cały miesiąc
+  const fullMonth=p=>isCur&&!p.live&&!p.pending&&p.key!=='rating'&&d.daysWithData>0&&d.daysWithData<d.daysInMonth
+    ? `<div class="pm-row-sub">cały mies. ≈ ${pmMoney(p.amount*d.daysInMonth/d.daysWithData)}</div>`:'';
   const rows=c.parts.map(p=>`
     <div class="pm-row">
       <div class="pm-row-l">${p.label}</div>
       <div class="pm-row-c">${p.actual}</div>
       <div class="pm-row-c">${p.target}</div>
-      <div class="pm-row-r ${p.pending?'pending':''}">${p.pending?'po miesiącu':pmMoney(p.amount)}</div>
+      <div class="pm-row-r ${p.pending?'pending':''}">${p.pending?'po miesiącu':pmMoney(p.amount)}${fullMonth(p)}</div>
     </div>${p.key==='sales'?salesBox:''}`).join('');
   const bands=[0,...(cfg.bands||[0.1,0.2])];
   const how=`
