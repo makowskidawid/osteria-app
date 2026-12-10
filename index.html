@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v283';
+  var V='osteria-v284';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -5528,6 +5528,14 @@ function editSettlement(id){
   SF_FIELDS.forEach(k=>{const e=document.getElementById('sf-'+k); if(e) e.value=r['field_'+k]!=null?r['field_'+k]:'';});
   const t=document.getElementById('sf-title'); if(t) t.textContent='Edytuj rozliczenie';
 }
+async function toggleSettlementVerified(id,val){
+  try{
+    await sbFetch('/rest/v1/cash_settlements?id=eq.'+id,{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({verified:val})});
+    document.getElementById('settlement-detail-modal')?.remove();
+    showToast(val?'✓ Zatwierdzone':'Cofnięto zatwierdzenie');
+    const mc=document.getElementById('main-content'); if(mc) await renderSettlements(mc);
+  }catch(e){ showToast('Błąd: '+e.message.slice(0,80)); }
+}
 function deleteSettlement(id){
   showConfirmModal({icon:'🗑️',title:'Usunąć rozliczenie?',subtitle:'Tej operacji nie można cofnąć.',confirmText:'Usuń',confirmClass:'danger',onConfirm:async()=>{
     try{
@@ -5695,7 +5703,7 @@ function openSettlementDetail(id){
         <button onclick="this.closest('#settlement-detail-modal').remove()" style="background:var(--bg-solid);border:1px solid var(--border);border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:16px;color:var(--text-2)">×</button>
       </div>
 
-      ${r.photo_url?`<img src="${r.photo_url}" style="width:100%;max-height:220px;object-fit:contain;border-radius:10px;border:1px solid var(--border);margin-bottom:14px">`:''}
+      ${r.photo_url?`<img id="sd-photo" alt="Zdjęcie koperty" style="width:100%;max-height:260px;object-fit:contain;border-radius:10px;border:1px solid var(--border);margin-bottom:14px;background:rgba(255,255,255,.04);min-height:60px">`:''}
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
         ${fields.map(([label,val])=>`
@@ -5712,6 +5720,7 @@ function openSettlementDetail(id){
 
       ${r.comment?`<div style="background:var(--bg-solid);border:1px solid var(--border-2);border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:13px;color:var(--text-2);font-style:italic">"${r.comment}"</div>`:''}
 
+      <button onclick="toggleSettlementVerified('${r.id}',${r.verified?'false':'true'})" style="width:100%;margin-bottom:10px;padding:13px;border-radius:12px;border:none;background:${r.verified?'rgba(255,255,255,.08)':'#2F9E6B'};color:#fff;font-weight:700;font-size:15px;cursor:pointer">${r.verified?'Cofnij zatwierdzenie':'✓ Zatwierdź rozliczenie'}</button>
       <div style="display:flex;gap:10px;margin-bottom:12px">
         <button onclick="editSettlement('${r.id}')" style="flex:1;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-weight:600;font-size:14px;cursor:pointer">Edytuj</button>
         <button onclick="deleteSettlement('${r.id}')" style="flex:1;padding:12px;border-radius:12px;border:1px solid rgba(255,107,107,.5);background:transparent;color:#ff6b6b;font-weight:600;font-size:14px;cursor:pointer">Usuń</button>
@@ -5720,6 +5729,16 @@ function openSettlementDetail(id){
     </div>
   </div>`;
   document.body.insertAdjacentHTML('beforeend', html);
+  if(r.photo_url) loadSettlementPhoto(r.photo_url);
+}
+async function loadSettlementPhoto(url){
+  const img=document.getElementById('sd-photo'); if(!img) return;
+  try{
+    const path=url.split('/koperty/')[1];
+    const res=await fetch(`${SB_URL}/storage/v1/object/authenticated/koperty/${path}`,{headers:getSBHeaders()});
+    if(!res.ok) throw new Error(res.status);
+    img.src=URL.createObjectURL(await res.blob());
+  }catch(e){ img.replaceWith(Object.assign(document.createElement('div'),{textContent:'Nie udało się wczytać zdjęcia',style:'color:var(--text-3);font-size:12px;margin-bottom:14px;text-align:center'})); }
 }
 
    /* ═══════════════════════════════════════════════
