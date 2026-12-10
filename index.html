@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v266';
+  var V='osteria-v267';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -2590,22 +2590,32 @@ async function fetchCore(){
   const g=(p)=>sbFetch(p).catch(()=>null);
   const per=schedView==='week'?getWeekRange(currentWeekOffset):getMonthRange(currentMonthOffset);
   const from=new Date(); from.setDate(from.getDate()-7);
-  const [emp,sh,av,ad,bd,ws]=await Promise.all([
+  const [emp,sh,av,ad,bd,ws,rt]=await Promise.all([
     g('/rest/v1/employees?select=*&active=eq.true&order=department,name'),
     g(`/rest/v1/shifts?select=*&date=gte.${per.from}&date=lte.${per.to}&order=date&limit=500`),
     g('/rest/v1/availability?select=*'),
     g('/rest/v1/availability_dates?select=*'),
     g('/rest/v1/blocked_dates?select=*'),
     g(`/rest/v1/work_sessions?select=*,employees(name,department)&clock_in=gte.${fd(from)}T00:00:00&order=clock_in.desc`),
+    currentRole==='owner'?g('/rest/v1/employee_rates?select=*'):Promise.resolve(null),
   ]);
-  return {emp,sh,av,ad,bd,ws};
+  return {emp,sh,av,ad,bd,ws,rt};
 }
 // Podmienia dane tylko gdy pobranie się udało — błąd sieci nigdy nie czyści ekranu
 function applyCore(c){
   let changed=false;
   const set=(cur,nw)=>{ if(!Array.isArray(nw)) return cur; if(JSON.stringify(cur)!==JSON.stringify(nw)) changed=true; return nw; };
   if(Array.isArray(c.emp)){
-    employees=set(employees,c.emp.map(e=>e.email&&e.email.toLowerCase()==='oliwka.roloff@gmail.com'?{...e,department:'sala'}:e));
+    // Stawki są w osobnej tabeli widocznej tylko dla właściciela. Gdy jej pobranie się nie uda,
+    // zachowujemy stawki, które już mamy w pamięci (zamiast pokazać 0).
+    const prev=Object.fromEntries(employees.map(e=>[e.id,e]));
+    const rmap=Array.isArray(c.rt)?Object.fromEntries(c.rt.map(r=>[r.employee_id,r])):null;
+    employees=set(employees,c.emp.map(e=>{
+      let o=e.email&&e.email.toLowerCase()==='oliwka.roloff@gmail.com'?{...e,department:'sala'}:e;
+      if(rmap){ const r=rmap[e.id]; if(r) o={...o,rate_net:r.rate_net,rate_gross:r.rate_gross}; }
+      else if(currentRole==='owner'&&prev[e.id]&&(o.rate_net==null&&o.rate_gross==null)){ o={...o,rate_net:prev[e.id].rate_net,rate_gross:prev[e.id].rate_gross}; }
+      return o;
+    }));
   }
   shifts=set(shifts,c.sh);
   availability=set(availability,c.av);
@@ -6769,22 +6779,46 @@ function openAddEmpModal(){
   openModal('emp-modal');
 }
 
+async function saveEmpRate(empId,rate){
+  // true = zapisano w employee_rates; false = tabeli jeszcze nie ma (stary układ bazy)
+  try{
+    await sbFetch('/rest/v1/employee_rates?on_conflict=employee_id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({employee_id:empId,rate_net:rate,updated_at:new Date().toISOString()})});
+    return true;
+  }catch(e){
+    if(/schema cache|does not exist|PGRST205|employee_rates/i.test(String(e.message||''))) return false;
+    throw e;
+  }
+}
+
 async function saveEmp(){
   const id=document.getElementById('em-id').value;
-  const p={name:document.getElementById('em-name').value,department:document.getElementById('em-dept').value,rate_net:parseFloat(document.getElementById('em-rate').value)||0,email:document.getElementById('em-email').value};
+  const rate=parseFloat(document.getElementById('em-rate').value)||0;
+  const p={name:document.getElementById('em-name').value,department:document.getElementById('em-dept').value,email:document.getElementById('em-email').value};
   if(!p.name.trim()){showToast('Podaj imię pracownika');return;}
+  const owner=currentRole==='owner';
   try{
     if(id){
-      await sbFetch(`/rest/v1/employees?id=eq.${id}`,{method:'PATCH',headers:{'Prefer':'return=representation'},body:JSON.stringify(p)});
-      const i=employees.findIndex(e=>e.id===id); if(i>=0)employees[i]={...employees[i],...p};
+      let inTable=false;
+      if(owner) inTable=await saveEmpRate(id,rate);
+      const body=(owner&&!inTable)?{...p,rate_net:rate}:p;     // stary układ bazy: stawka nadal w employees
+      await sbFetch(`/rest/v1/employees?id=eq.${encodeURIComponent(id)}`,{method:'PATCH',body:JSON.stringify(body)});
+      const i=employees.findIndex(e=>e.id===id); if(i>=0)employees[i]={...employees[i],...p,...(owner?{rate_net:rate}:{})};
       showToast('Dane zaktualizowane');
     } else {
       const r=await sbFetch('/rest/v1/employees?select=*',{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify(p)});
-      if(Array.isArray(r)&&r.length)employees.push(r[0]);
+      if(Array.isArray(r)&&r.length){
+        let row=r[0];
+        if(owner){
+          const inTable=await saveEmpRate(row.id,rate);
+          if(!inTable) await sbFetch(`/rest/v1/employees?id=eq.${encodeURIComponent(row.id)}`,{method:'PATCH',body:JSON.stringify({rate_net:rate})});
+          row={...row,rate_net:rate};
+        }
+        employees.push(row);
+      }
       showToast('Pracownik dodany');
     }
     closeModal('emp-modal'); renderView();
-  }catch(e){showToast('Błąd: '+e.message.slice(0,60));}
+  }catch(e){showToast('Nie zapisano: '+String(e.message||'').slice(0,70),4500,true);}
 }
 
 function confirmDeleteEmp(id, name){
