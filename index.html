@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v280';
+  var V='osteria-v281';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -4619,7 +4619,11 @@ async function saveEditRecipe(id){
   renderView();
 }
 
-async function deleteRecipe(id){
+function deleteRecipe(id){
+  const r=(recipesLocal||[]).find(x=>x.id===id);
+  showConfirmModal({icon:'🗑️',title:`Usunąć recepturę${r?' „'+r.name+'"':''}?`,subtitle:'Tej operacji nie można cofnąć.',confirmText:'Usuń',confirmClass:'danger',onConfirm:()=>doDeleteRecipe(id)});
+}
+async function doDeleteRecipe(id){
   try{
     await sbFetch(`/rest/v1/recipes?id=eq.${encodeURIComponent(id)}`,{method:'DELETE'});
   }catch(e){ showToast('Nie usunięto: '+String(e.message||'').slice(0,70),4500,true); return; }
@@ -4691,12 +4695,11 @@ async function saveEditCategory(id){
   renderView();
 }
 
-async function confirmDeleteCategory(id,name,count){
-  if(count>0){
-    if(!confirm(`Kategoria „${name}" zawiera ${count} receptur${count===1?'ę':count<5?'y':''}. Usunięcie kategorii NIE usuwa receptur — zostaną bez kategorii. Kontynuować?`)) return;
-  } else {
-    if(!confirm(`Usunąć kategorię „${name}"?`)) return;
-  }
+function confirmDeleteCategory(id,name,count){
+  const sub=count>0?`Zawiera ${count} receptur. Receptury nie zostaną usunięte — zostaną bez kategorii.`:'Tej operacji nie można cofnąć.';
+  showConfirmModal({icon:'🗑️',title:`Usunąć kategorię „${name}"?`,subtitle:sub,confirmText:'Usuń',confirmClass:'danger',onConfirm:()=>doDeleteCategory(id)});
+}
+async function doDeleteCategory(id){
   try{
     await sbFetch(`/rest/v1/recipe_cats?id=eq.${encodeURIComponent(id)}`,{method:'DELETE'});
   }catch(e){ showToast('Nie usunięto: '+String(e.message||'').slice(0,70),4500,true); return; }
@@ -5990,8 +5993,10 @@ async function updateBoardItem(id){
   }catch(e){showToast('Błąd: '+e.message.slice(0,80));}
 }
 
-async function deleteBoardItem(id){
-  if(!confirm('Usunąć to ogłoszenie?')) return;
+function deleteBoardItem(id){
+  showConfirmModal({icon:'🗑️',title:'Usunąć ogłoszenie?',subtitle:'Tej operacji nie można cofnąć.',confirmText:'Usuń',confirmClass:'danger',onConfirm:()=>doDeleteBoardItem(id)});
+}
+async function doDeleteBoardItem(id){
   try{
     await sbFetch(`/rest/v1/board_items?id=eq.${id}`,{method:'DELETE',headers:{'Prefer':'return=minimal'}});
     document.getElementById('board-edit-modal')?.remove();
@@ -6372,11 +6377,13 @@ async function saveEvent(editId,isLocal){
 }
 
 async function deleteEventLocal(id){
-  if(!confirm('Usunąć wydarzenie?')) return;
-  try{
-    await sbFetch(`/rest/v1/events?id=eq.${encodeURIComponent(id)}`,{method:'DELETE'});
-    showToast('Usunięto'); renderView();
-  }catch(e){showToast('Nie usunięto: '+String(e.message||'').slice(0,70),4500,true);}
+  showConfirmModal({icon:'🗑️',title:'Usunąć wydarzenie?',subtitle:'Tej operacji nie można cofnąć.',confirmText:'Usuń',confirmClass:'danger',onConfirm:async()=>{
+    try{
+      await sbFetch(`/rest/v1/events?id=eq.${encodeURIComponent(id)}`,{method:'DELETE'});
+      document.getElementById('event-modal')?.remove();
+      showToast('Usunięto'); renderView();
+    }catch(e){showToast('Nie usunięto: '+String(e.message||'').slice(0,70),4500,true);}
+  }});
 }
 
 async function deleteEvent(id){
@@ -6960,8 +6967,7 @@ async function saveEmp(){
 }
 
 function confirmDeleteEmp(id, name){
-  if(!confirm(`Usuąć ${name} z grafiku? Wszystkie zmiany tej osoby zostaną usunięte.`))return;
-  deleteEmp(id);
+  showConfirmModal({icon:'🗑️',title:`Usunąć ${name} z grafiku?`,subtitle:'Wszystkie zmiany tej osoby zostaną usunięte.',confirmText:'Usuń',confirmClass:'danger',onConfirm:()=>deleteEmp(id)});
 }
 
 async function deleteEmp(id){
@@ -8238,8 +8244,10 @@ async function saveSessionEdit(sessId){
   }catch(e){showToast('Błąd: '+e.message.slice(0,80));}
 }
 
-async function deleteSession(sessId){
-  if(!confirm('Na pewno usunąć tę sesję?')) return;
+function deleteSession(sessId){
+  showConfirmModal({icon:'🗑️',title:'Usunąć tę sesję?',subtitle:'Tej operacji nie można cofnąć.',confirmText:'Usuń',confirmClass:'danger',onConfirm:()=>doDeleteSession(sessId)});
+}
+async function doDeleteSession(sessId){
   try{
     await sbFetch(`/rest/v1/work_sessions?id=eq.${sessId}`,{method:'DELETE'});
     workSessions=workSessions.filter(s=>s.id!==sessId);
@@ -9236,7 +9244,7 @@ async function saveRevenue(dateStr){
 
   try {
     // UPSERT przez POST z header Prefer: resolution=merge-duplicates
-    const r = await fetch(`${SB_URL}/rest/v1/daily_revenue`, {
+    const r = await fetch(`${SB_URL}/rest/v1/daily_revenue?on_conflict=date`, {
       method:'POST',
       headers:{
         ...getSBHeaders({'Prefer':'resolution=merge-duplicates,return=minimal'})
