@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v267';
+  var V='osteria-v268';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -8212,29 +8212,27 @@ function onMainClockBtn(){ doClockin(); }
 
 // CLOCK IN
 // Modal potwierdzenia z ikoną
-function showConfirmModal({icon,title,subtitle,confirmText,confirmClass,onConfirm}){
+function showConfirmModal({icon,title,subtitle,confirmText,confirmClass,onConfirm,hideConfirm}){
   const existing=document.getElementById('confirm-overlay');
   if(existing) existing.remove();
   const el=document.createElement('div');
   el.id='confirm-overlay';
   el.className='modal-overlay active';
+  const okStyle=confirmClass==='danger'?'background:#C0392B;color:#fff;':'background:var(--accent,#2F9E6B);color:#fff;';
   el.innerHTML=`<div style="position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:0 0 24px;">
     <div style="background:var(--bg-card);border-radius:20px;padding:28px 24px 20px;width:calc(100% - 32px);max-width:380px;box-shadow:0 8px 32px rgba(0,0,0,0.5);">
       <div style="font-size:48px;text-align:center;margin-bottom:12px;">${icon}</div>
       <div style="font-size:20px;font-weight:700;color:var(--text-1);text-align:center;margin-bottom:6px;">${title}</div>
       ${subtitle?`<div style="font-size:14px;color:var(--text-3);text-align:center;margin-bottom:20px;">${subtitle}</div>`:'<div style="margin-bottom:20px;"></div>'}
-      <button onclick="document.getElementById('confirm-overlay')?.remove();(${onConfirm.toString()})()"
-        style="width:100%;padding:16px;border:none;border-radius:12px;font-size:17px;font-weight:700;cursor:pointer;margin-bottom:10px;font-family:var(--font);${confirmClass==='danger'?'background:#C0392B;color:#fff;':'background:var(--brand);color:#fff;'}">
-        ${confirmText}
-      </button>
-      <button onclick="document.getElementById('confirm-overlay')?.remove()"
-        style="width:100%;padding:14px;border:1px solid var(--border);border-radius:12px;font-size:16px;cursor:pointer;background:transparent;color:var(--text-2);font-family:var(--font);">
-        Anuluj
-      </button>
+      ${hideConfirm?'':`<button data-ok style="width:100%;padding:16px;border:none;border-radius:12px;font-size:17px;font-weight:700;cursor:pointer;margin-bottom:10px;font-family:var(--font);${okStyle}">${confirmText}</button>`}
+      <button data-cancel style="width:100%;padding:14px;border:1px solid var(--border);border-radius:12px;font-size:16px;cursor:pointer;background:transparent;color:var(--text-2);font-family:var(--font);">${hideConfirm?'Zamknij':'Anuluj'}</button>
     </div>
   </div>`;
   el.addEventListener('click',e=>{if(e.target===el)el.remove();});
   document.body.appendChild(el);
+  const ok=el.querySelector('[data-ok]');
+  if(ok) ok.addEventListener('click',()=>{ el.remove(); try{ const r=onConfirm&&onConfirm(); if(r&&r.catch) r.catch(e=>showToast('Błąd: '+String(e&&e.message||e).slice(0,80),4500,true)); }catch(e){ showToast('Błąd: '+String(e&&e.message||e).slice(0,80),4500,true); } });
+  el.querySelector('[data-cancel]').addEventListener('click',()=>el.remove());
 }
 
 async function doClockin(){
