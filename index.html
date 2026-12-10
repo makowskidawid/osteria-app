@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v275';
+  var V='osteria-v276';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -2643,6 +2643,32 @@ async function probeCurrentView(){
   const prev=_viewSigs[key]; _viewSigs[key]=sig;
   return {key,changed:prev===undefined?!!p.first:prev!==sig};
 }
+// Rola z bazy: null = nie udało się sprawdzić (to NIE znaczy 'pracownik')
+async function fetchRole(email){
+  for(let i=0;i<3;i++){
+    try{
+      const rows=await sbFetch(`/rest/v1/user_roles?email=eq.${encodeURIComponent(email)}&select=role`);
+      if(Array.isArray(rows)) return rows[0]?.role||'employee';
+    }catch(_){}
+    await new Promise(r=>setTimeout(r,400*(i+1)));
+  }
+  return null;
+}
+let _lastRoleCheck=0;
+async function refreshRole(force){
+  if(!currentUser||(!force&&Date.now()-_lastRoleCheck<60000)) return;
+  _lastRoleCheck=Date.now();
+  const email=(currentUser.user?.email||currentUser.email||'').trim();
+  if(!email) return;
+  const role=await fetchRole(email);
+  if(role&&role!==currentRole){
+    currentRole=role; saveSession();
+    const hr=document.getElementById('hdr-role');
+    if(hr) hr.textContent={owner:'Właściciel',manager:'Manager',kitchen:'Szef kuchni',front:'Sala',employee:'Pracownik'}[role]||role;
+    try{ renderView(); }catch(_){}
+  }
+}
+
 async function syncNow(force){
   if(_syncBusy||!currentUser||document.hidden) return;
   const app=document.getElementById('app'); if(!app||app.style.display==='none') return;
@@ -2650,6 +2676,7 @@ async function syncNow(force){
   _syncBusy=true; _lastSync=Date.now();
   try{
     await ensureFreshToken(600);
+    refreshRole().catch(()=>{});
     const [core,pv]=await Promise.all([fetchCore(),probeCurrentView()]);
     if(Object.values(core).every(v=>v===null)){
       if(++_syncFails===3) showToast('Brak połączenia z bazą — dane mogą być nieaktualne',4000,true);
@@ -2685,8 +2712,9 @@ async function doLogin() {
     const data=await r.json();
     if(data.error||!data.access_token) throw new Error(data.error_description||'Błąd logowania');
     currentUser=data;
-    const rows=await sbFetch(`/rest/v1/user_roles?email=eq.${encodeURIComponent(email)}&select=role`).catch(()=>[]);
-    currentRole=rows?.[0]?.role||'employee';
+    const roleNow=await fetchRole(email);
+    if(!roleNow) throw new Error('Nie udało się pobrać uprawnień. Sprawdź internet i spróbuj ponownie.');
+    currentRole=roleNow;
     saveSession();
     // Załaduj employees (mały request) żeby splash miał imię, max 2s timeout
     try{
