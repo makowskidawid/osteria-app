@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v286';
+  var V='osteria-v287';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -9802,10 +9802,12 @@ async function pmLoad(monthKey){
   ]);
   const cfg={}; (settings||[]).forEach(r=>cfg[r.bonus_role]=r.config);
   const agg={total:{gross:0,net:0},bar:{gross:0,net:0},kitchen:{gross:0,net:0}};
-  let lastDate=null; const days=new Set();
-  (sales||[]).forEach(r=>{ const a=agg[r.dept]; if(!a) return; a.gross+=Number(r.gross||0); a.net+=Number(r.net||0); days.add(r.date); if(!lastDate||r.date>lastDate) lastDate=r.date; });
+  const done={total:0,bar:0,kitchen:0}; // pełne dni (bez dzisiejszego, który jeszcze trwa)
+  const tod=fd(new Date());
+  let lastDate=null; const days=new Set(), fullDays=new Set();
+  (sales||[]).forEach(r=>{ const a=agg[r.dept]; if(!a) return; a.gross+=Number(r.gross||0); a.net+=Number(r.net||0); days.add(r.date); if(r.date<tod){ done[r.dept]+=Number(r.gross||0); fullDays.add(r.date); } if(!lastDate||r.date>lastDate) lastDate=r.date; });
   const res={}; (results||[]).forEach(r=>res[r.bonus_role]=r);
-  return {cfg,sales:agg,res,people:people||[],lastDate,daysWithData:days.size,daysInMonth:new Date(y,m,0).getDate(),from,ok:Array.isArray(settings)};
+  return {cfg,sales:agg,done,fullDays:fullDays.size,res,people:people||[],lastDate,daysWithData:days.size,daysInMonth:new Date(y,m,0).getDate(),from,ok:Array.isArray(settings)};
 }
 
 function pmProgressBar(actual,min,bands){
@@ -9834,8 +9836,8 @@ function pmCard(role, d, monthKey, opts={}){
     const tiers=cfg.tiers||[0,0,0];
     if(sp.toMin>0) hint=`Do minimum brakuje <b>${pmMoney(sp.toMin)}</b>. Od minimum każde 1\u00a0000\u00a0zł to <b>+${pmMoney(tiers[0]*1000)}</b> dla Ciebie.`;
     else hint=`Każde kolejne 1\u00a0000\u00a0zł to <b>+${pmMoney(sp.rate*1000)}</b>${sp.nextAt?` · do wyższego progu brakuje <b>${pmMoney(sp.nextAt-c.sales.gross)}</b>`:''}.`;
-    if(isCur&&d.daysWithData>0&&d.daysWithData<d.daysInMonth){
-      const proj=c.sales.gross/d.daysWithData*d.daysInMonth;
+    if(isCur&&d.fullDays>0&&d.fullDays<d.daysInMonth){
+      const proj=d.done[PM_DEPT[role]]/d.fullDays*d.daysInMonth;
       const pb=pmSalesBonus(proj,sp.min,tiers,cfg.bands||[0.1,0.2]).bonus;
       forecast=`<div class="pm-forecast"><span>Prognoza na koniec miesiąca</span><b>${pmK(proj)} → ${pmMoney(pb)}</b></div>`;
     }
