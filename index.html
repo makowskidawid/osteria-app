@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v264';
+  var V='osteria-v265';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -2483,20 +2483,175 @@ let clockTimerInterval=null;
 // Geofence: Osteria Antonina, Solna 11c, Kołobrzeg
 const GEO_LAT = 54.17659, GEO_LON = 15.57361, GEO_RADIUS = 500; // metry — Solna 11c/2, Kołobrzeg
 
+/* ═══════════════════════════════════════════════
+   SESJA, ODŚWIEŻANIE TOKENU I SYNCHRONIZACJA
+═══════════════════════════════════════════════ */
+let _refreshPromise=null;
+function jwtExp(tok){
+  try{return JSON.parse(atob(tok.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp||0;}catch(_){return 0;}
+}
+// true = odświeżono, false = refresh token odrzucony (sesja martwa), null = brak sieci
+async function refreshSession(){
+  if(_refreshPromise) return _refreshPromise;
+  const rt=currentUser?.refresh_token;
+  if(!rt) return false;
+  _refreshPromise=(async()=>{
+    try{
+      const r=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{
+        method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},
+        body:JSON.stringify({refresh_token:rt})
+      });
+      const data=await r.json().catch(()=>({}));
+      if(data.access_token){ currentUser={...currentUser,...data}; saveSession(); return true; }
+      return false;
+    }catch(_){ return null; }
+  })().finally(()=>{ _refreshPromise=null; });
+  return _refreshPromise;
+}
+async function ensureFreshToken(minLeftSec=120){
+  if(!currentUser?.access_token||!currentUser?.refresh_token) return true;
+  const exp=currentUser.expires_at||jwtExp(currentUser.access_token);
+  if(exp && exp*1000-Date.now()>minLeftSec*1000) return true;
+  const ok=await refreshSession();
+  return ok!==false;
+}
+function sessionExpired(){
+  if(!currentUser) return;
+  try{showToast('Sesja wygasła — zaloguj się ponownie',5000,true);}catch(_){}
+  doLogout();
+}
+
 async function sbFetch(path, opts={}) {
-  const h={'apikey':SB_KEY,'Content-Type':'application/json'};
-  if(currentUser?.access_token) h['Authorization']='Bearer '+currentUser.access_token;
-  const {headers:extraH, ...restOpts}=opts;
-  const r=await fetch(SB_URL+path,{headers:{...h,...(extraH||{})}, ...restOpts});
+  const isAuth=path.startsWith('/auth/');
+  if(!isAuth) await ensureFreshToken();
+  const {headers:extraH, allowEmpty, ...restOpts}=opts;
+  const method=(restOpts.method||'GET').toUpperCase();
+  // PATCH/DELETE zawsze zwracają zmienione wiersze — dzięki temu wiemy, czy cokolwiek zapisano
+  const strict=(method==='PATCH'||method==='DELETE')&&!allowEmpty;
+  const doFetch=()=>{
+    const h={'apikey':SB_KEY,'Content-Type':'application/json'};
+    if(currentUser?.access_token) h['Authorization']='Bearer '+currentUser.access_token;
+    const hh={...h,...(extraH||{})};
+    if(strict) hh['Prefer']='return=representation';
+    return fetch(SB_URL+path,{cache:'no-store',headers:hh,...restOpts});
+  };
+  let r=await doFetch();
+  if(r.status===401 && !isAuth && currentUser?.refresh_token){
+    const ok=await refreshSession();
+    if(ok) r=await doFetch();
+    else if(ok===false) sessionExpired();
+  }
   if(!r.ok){
     const txt=await r.text();
     let msg=txt;
     try{const j=JSON.parse(txt);msg=j.message||j.hint||txt;}catch(_){}
     throw new Error(msg);
   }
-  if(r.status===204) return [];
+  if(r.status===204){
+    if(strict) throw new Error('Nie zapisano — brak uprawnień lub rekord już nie istnieje');
+    return [];
+  }
   const ct=r.headers.get('content-type')||'';
-  return ct.includes('json')?r.json():r.text();
+  const body=ct.includes('json')?await r.json():await r.text();
+  if(strict && Array.isArray(body) && body.length===0) throw new Error('Nie zapisano — brak uprawnień lub rekord już nie istnieje');
+  return body;
+}
+
+// ── Synchronizacja z bazą (zmiany z innych kont pojawiają się bez przeładowania) ──
+let _syncBusy=false,_syncFails=0,_lastSync=0,_syncTimer=null,_viewSigs={};
+const SYNC_CORE_VIEWS=['home','sched','clock','avail','emps'];
+const SYNC_PROBES={
+  events:{first:true,
+    sig:async()=>JSON.stringify(await sbFetch('/rest/v1/events?select=*&order=date.asc&limit=60')),
+    apply:()=>loadEvents()},
+  board:{first:true,
+    sig:async()=>JSON.stringify(await sbFetch('/rest/v1/board_items?select=*,employees(name)&order=pinned.desc,created_at.desc&limit=50')),
+    apply:()=>loadBoard()},
+  waste:{
+    sig:async()=>{const d=document.getElementById('waste-date')?.value;if(!d)return null;return JSON.stringify(await sbFetch(`/rest/v1/waste_items?date=eq.${d}&select=*,employees(name)&order=created_at.asc`));},
+    apply:()=>loadWaste()},
+  handover:{
+    sig:async()=>{const d=document.getElementById('handover-date')?.value;if(!d)return null;return JSON.stringify(await sbFetch(`/rest/v1/handover_items?date=eq.${d}&select=*,employees(name)&order=priority_order.asc,created_at.asc`));},
+    apply:()=>loadHandover()},
+  recipes:{first:true,
+    sig:async()=>JSON.stringify(await Promise.all([sbFetch('/rest/v1/recipes?select=*&order=name.asc&limit=2000'),sbFetch('/rest/v1/recipe_categories?select=*&order=sort.asc&limit=200')])),
+    apply:async()=>{await loadRecipesFromDb(); if(!userBusy()) renderView();}},
+};
+function userBusy(){
+  const ae=document.activeElement;
+  if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT'||ae.isContentEditable)) return true;
+  if(schedEditMode) return true;
+  return Array.from(document.querySelectorAll('.modal-overlay.open,.modal-overlay.active,[id$="-modal"],.profile-sheet-overlay.open')).some(el=>{
+    const cs=getComputedStyle(el);
+    return cs.display!=='none'&&cs.visibility!=='hidden'&&cs.opacity!=='0';
+  });
+}
+async function fetchCore(){
+  const g=(p)=>sbFetch(p).catch(()=>null);
+  const per=schedView==='week'?getWeekRange(currentWeekOffset):getMonthRange(currentMonthOffset);
+  const from=new Date(); from.setDate(from.getDate()-7);
+  const [emp,sh,av,ad,bd,ws]=await Promise.all([
+    g('/rest/v1/employees?select=*&active=eq.true&order=department,name'),
+    g(`/rest/v1/shifts?select=*&date=gte.${per.from}&date=lte.${per.to}&order=date&limit=500`),
+    g('/rest/v1/availability?select=*'),
+    g('/rest/v1/availability_dates?select=*'),
+    g('/rest/v1/blocked_dates?select=*'),
+    g(`/rest/v1/work_sessions?select=*,employees(name,department)&clock_in=gte.${fd(from)}T00:00:00&order=clock_in.desc`),
+  ]);
+  return {emp,sh,av,ad,bd,ws};
+}
+// Podmienia dane tylko gdy pobranie się udało — błąd sieci nigdy nie czyści ekranu
+function applyCore(c){
+  let changed=false;
+  const set=(cur,nw)=>{ if(!Array.isArray(nw)) return cur; if(JSON.stringify(cur)!==JSON.stringify(nw)) changed=true; return nw; };
+  if(Array.isArray(c.emp)){
+    employees=set(employees,c.emp.map(e=>e.email&&e.email.toLowerCase()==='oliwka.roloff@gmail.com'?{...e,department:'sala'}:e));
+  }
+  shifts=set(shifts,c.sh);
+  availability=set(availability,c.av);
+  availDates=set(availDates,c.ad);
+  blockedDates=set(blockedDates,c.bd);
+  if(Array.isArray(c.ws)){
+    workSessions=set(workSessions,c.ws);
+    const me=getCurrentEmployee();
+    activeSession=me?(workSessions.find(s=>s.employee_id===me.id&&!s.clock_out)||null):null;
+  }
+  return changed;
+}
+async function probeCurrentView(){
+  const v=currentView; const key=(v==='recipe-detail')?'recipes':v;
+  const p=SYNC_PROBES[key]; if(!p) return null;
+  let sig=null; try{ sig=await p.sig(); }catch(_){}
+  if(sig==null) return null;
+  const prev=_viewSigs[key]; _viewSigs[key]=sig;
+  return {key,changed:prev===undefined?!!p.first:prev!==sig};
+}
+async function syncNow(force){
+  if(_syncBusy||!currentUser||document.hidden) return;
+  const app=document.getElementById('app'); if(!app||app.style.display==='none') return;
+  if(!force&&Date.now()-_lastSync<3000) return;
+  _syncBusy=true; _lastSync=Date.now();
+  try{
+    await ensureFreshToken(600);
+    const [core,pv]=await Promise.all([fetchCore(),probeCurrentView()]);
+    if(Object.values(core).every(v=>v===null)){
+      if(++_syncFails===3) showToast('Brak połączenia z bazą — dane mogą być nieaktualne',4000,true);
+      return;
+    }
+    _syncFails=0;
+    const changed=applyCore(core);
+    if(changed&&SYNC_CORE_VIEWS.includes(currentView)&&!userBusy()) renderView();
+    if(pv&&pv.changed){ try{ await SYNC_PROBES[pv.key].apply(); }catch(_){} }
+  }catch(_){}
+  finally{ _syncBusy=false; }
+}
+function startSync(){
+  if(_syncTimer) return;
+  _syncTimer=setInterval(()=>syncNow(),20000);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&currentUser) ensureFreshToken(600).then(()=>syncNow(true)); });
+  window.addEventListener('focus',()=>{ if(currentUser) syncNow(); });
+  window.addEventListener('online',()=>{ if(currentUser) ensureFreshToken(600).then(()=>syncNow(true)); });
+  window.addEventListener('pageshow',e=>{ if(e.persisted&&currentUser) syncNow(true); });
 }
 
 async function doLogin() {
@@ -2703,7 +2858,7 @@ async function tryRestoreSession(){
 }
 
 function canEdit(){return['owner','manager','kitchen','front'].includes(currentRole);}
-function canEditRecipes(){return['owner','kitchen'].includes(currentRole);}
+function canEditRecipes(){return['owner','kitchen'].includes(currentRole)&&!recipesReadOnly;}
 function isKitchenRole(){return['owner','manager','kitchen'].includes(currentRole);}
 function isFrontRole(){return['owner','manager','front'].includes(currentRole);}
 // Szef kuchni: właściciel, manager lub kitchen
@@ -2716,29 +2871,15 @@ function canEditSchedule(){return['owner','manager','kitchen'].includes(currentR
 function canSeeSettlements(){return['owner','manager','kitchen'].includes(currentRole);}
 
 async function loadAllData(){
-  const empRows=await sbFetch('/rest/v1/employees?select=*&active=eq.true&order=department,name').catch(()=>[]);
-  // Oliwia Roloff jest managerem sali — upewnij się że ma department='sala'
-  employees=empRows.map(e=>e.email&&e.email.toLowerCase()==='oliwka.roloff@gmail.com'?{...e,department:'sala'}:e);
-  await loadShiftsForCurrentPeriod();
-  // Load availability — now date-based (availability_dates table) + legacy day_of_week
-  availability=await sbFetch('/rest/v1/availability?select=*').catch(()=>[]);
-  availDates=await sbFetch('/rest/v1/availability_dates?select=*').catch(()=>[]);
-  blockedDates=await sbFetch('/rest/v1/blocked_dates?select=*').catch(()=>[]);
-  // Load work sessions (today + last 7 days)
-  await loadWorkSessions();
+  applyCore(await fetchCore());
 }
 
 async function loadWorkSessions(){
   const from=new Date(); from.setDate(from.getDate()-7);
-  const fromStr=fd(from)+'T00:00:00';
-  workSessions=await sbFetch(`/rest/v1/work_sessions?select=*,employees(name,department)&clock_in=gte.${fromStr}&order=clock_in.desc`).catch(()=>[]);
-  // Find active session for current user
+  const rows=await sbFetch(`/rest/v1/work_sessions?select=*,employees(name,department)&clock_in=gte.${fd(from)}T00:00:00&order=clock_in.desc`).catch(()=>null);
+  if(Array.isArray(rows)) workSessions=rows;
   const me=getCurrentEmployee();
-  if(me){
-    activeSession=workSessions.find(s=>s.employee_id===me.id && !s.clock_out)||null;
-  } else {
-    activeSession=null;
-  }
+  activeSession=me?(workSessions.find(s=>s.employee_id===me.id && !s.clock_out)||null):null;
 }
 
 // availDates: [{id, employee_id, date, available}]
@@ -2755,8 +2896,8 @@ async function loadShiftsForCurrentPeriod(){
     const m=getMonthRange(currentMonthOffset);
     from=m.from; to=m.to;
   }
-  shifts=await sbFetch(`/rest/v1/shifts?select=*&date=gte.${from}&date=lte.${to}&order=date&limit=500`).catch(()=>[]);
-  if(!Array.isArray(shifts)) shifts=[];
+  const rows=await sbFetch(`/rest/v1/shifts?select=*&date=gte.${from}&date=lte.${to}&order=date&limit=500`).catch(()=>null);
+  if(Array.isArray(rows)) shifts=rows; else showToast('Nie udało się pobrać grafiku — spróbuj ponownie',3500,true);
 }
 
 function getWeekRange(offset){
@@ -2842,6 +2983,7 @@ function showView(v, pushHistory=true){
     mc.classList.remove('view-transition'); void mc.offsetWidth; mc.classList.add('view-transition');
   }
   renderView();
+  if(SYNC_CORE_VIEWS.includes(v)) setTimeout(()=>syncNow(),60);
 }
 
 function goHome(){showView('home');}
@@ -4064,9 +4206,56 @@ const RECIPES_DEFAULT = [
   },
 ];
 
-let recipesLocal = [...RECIPES_DEFAULT];
+let recipesLocal = [];
+let recipesReadOnly = false;      // true = receptur nie ma jeszcze w bazie (podgląd wbudowanych, bez edycji)
+const DEFAULT_CAT_SVG='<circle cx="12" cy="12" r="8" stroke-width="1.5"/><line x1="12" y1="8" x2="12" y2="16" stroke-width="1.5"/><line x1="8" y1="12" x2="16" y2="12" stroke-width="1.5"/>';
+
+async function loadRecipesFromDb(){
+  try{
+    const [cats,recs]=await Promise.all([
+      sbFetch('/rest/v1/recipe_categories?select=*&order=sort.asc,created_at.asc&limit=200'),
+      sbFetch('/rest/v1/recipes?select=*&order=name.asc&limit=2000')
+    ]);
+    const hasData=(Array.isArray(cats)&&cats.length>0)||(Array.isArray(recs)&&recs.length>0);
+    if(!hasData){
+      recipesReadOnly=true; recipesLocal=[...RECIPES_DEFAULT]; RECIPE_CATEGORIES=[...RECIPE_CATEGORIES_DEFAULT];
+    } else {
+      recipesReadOnly=false;
+      RECIPE_CATEGORIES=cats.map(c=>({id:c.id,label:c.label,svg:c.svg||DEFAULT_CAT_SVG}));
+      recipesLocal=recs.map(r=>({...(r.data||{}),id:r.id,category:r.category,name:r.name}));
+    }
+    window._recipesErr=null; window._recipesLoaded=true;
+    return true;
+  }catch(e){
+    window._recipesLoaded=true;
+    if(/schema cache|does not exist|PGRST205|recipes|recipe_categories/i.test(String(e.message||''))){
+      recipesReadOnly=true; recipesLocal=[...RECIPES_DEFAULT]; RECIPE_CATEGORIES=[...RECIPE_CATEGORIES_DEFAULT]; window._recipesErr=null;
+    } else {
+      window._recipesErr=String(e.message||'błąd');   // zostaw to, co jest już na ekranie
+    }
+    return false;
+  }
+}
+function recipeToRow(r){
+  const {id,category,name,...rest}=r;
+  return {id,category:category||null,name,data:rest,updated_at:new Date().toISOString()};
+}
+// Wspólna bramka: pierwsze wejście w receptury pobiera je z bazy
+function recipesGate(mc){
+  if(window._recipesLoaded && !(window._recipesErr && !recipesLocal.length)) return false;
+  mc.innerHTML=`<div style="min-height:60vh;display:flex;align-items:center;justify-content:center;"><div class="spinner"></div></div>`;
+  loadRecipesFromDb().then(()=>{
+    if(currentView!=='recipes'&&currentView!=='recipe-detail') return;
+    if(window._recipesErr&&!recipesLocal.length){
+      mc.innerHTML=`<div style="text-align:center;padding:80px 24px;color:var(--text-3);font-size:14px;">Nie udało się pobrać receptur<br><span style="font-size:12px;display:block;margin:8px 0 16px;">${window._recipesErr.slice(0,90)}</span><button class="btn-primary" onclick="window._recipesLoaded=false;renderView()">Spróbuj ponownie</button></div>`;
+    } else renderView();
+  });
+  return true;
+}
 
 function renderRecipes(mc){
+  if(recipesGate(mc)) return;
+  if(recipesReadOnly&&!window._roToast){window._roToast=1;showToast('Receptury są w trybie podglądu — jeszcze nie zapisują się w bazie',4500,true);}
   const cat = currentRecipeCategory;
 
   if(!cat){
@@ -4157,6 +4346,7 @@ function renderRecipes(mc){
 }
 
 function renderRecipeDetail(mc){
+  if(recipesGate(mc)) return;
   const r = recipesLocal.find(x=>x.id===currentRecipeId);
   if(!r){ currentRecipeId=null; showView('recipes'); return; }
 
@@ -4337,11 +4527,11 @@ function parseIngredients(raw){
   }).filter(x=>x.name);
 }
 
-function saveNewRecipe(){
+async function saveNewRecipe(){
   const name=document.getElementById('rc-name').value.trim();
   if(!name){showToast('Podaj nazwę dania');return;}
   const r={
-    id:'r'+(Date.now()),
+    id:'r'+(Date.now().toString(36)+Math.random().toString(36).slice(2,5)),
     category:document.getElementById('rc-cat').value,
     name,
     portions:parseInt(document.getElementById('rc-portions').value)||1,
@@ -4351,15 +4541,18 @@ function saveNewRecipe(){
     method:document.getElementById('rc-method').value.trim(),
     notes:document.getElementById('rc-notes').value.trim(),
   };
+  try{
+    await sbFetch('/rest/v1/recipes',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify(recipeToRow(r))});
+  }catch(e){ showToast('Nie zapisano: '+String(e.message||'').slice(0,70),4500,true); return; }
   recipesLocal.push(r);
   document.getElementById('recipe-modal').remove();
   showToast('Receptura dodana');
   renderView();
 }
 
-function saveEditRecipe(id){
+async function saveEditRecipe(id){
   const idx=recipesLocal.findIndex(x=>x.id===id); if(idx<0) return;
-  recipesLocal[idx]={
+  const upd={
     ...recipesLocal[idx],
     category:document.getElementById('re-cat').value,
     name:document.getElementById('re-name').value.trim(),
@@ -4370,12 +4563,19 @@ function saveEditRecipe(id){
     method:document.getElementById('re-method').value.trim(),
     notes:document.getElementById('re-notes').value.trim(),
   };
+  try{
+    await sbFetch(`/rest/v1/recipes?id=eq.${encodeURIComponent(id)}`,{method:'PATCH',body:JSON.stringify(recipeToRow(upd))});
+  }catch(e){ showToast('Nie zapisano: '+String(e.message||'').slice(0,70),4500,true); return; }
+  recipesLocal[idx]=upd;
   document.getElementById('recipe-edit-modal').remove();
   showToast('Zapisano');
   renderView();
 }
 
-function deleteRecipe(id){
+async function deleteRecipe(id){
+  try{
+    await sbFetch(`/rest/v1/recipes?id=eq.${encodeURIComponent(id)}`,{method:'DELETE'});
+  }catch(e){ showToast('Nie usunięto: '+String(e.message||'').slice(0,70),4500,true); return; }
   recipesLocal=recipesLocal.filter(x=>x.id!==id);
   document.getElementById('recipe-edit-modal')?.remove();
   currentRecipeId=null;
@@ -4401,11 +4601,14 @@ function openAddCategory(){
   setTimeout(()=>document.getElementById('cat-name-input')?.focus(),100);
 }
 
-function saveAddCategory(){
+async function saveAddCategory(){
   const name=(document.getElementById('cat-name-input')?.value||'').trim();
   if(!name){showToast('Podaj nazwę kategorii');return;}
   const id='cat-'+name.toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,'')+(Date.now()%10000);
-  RECIPE_CATEGORIES.push({id,label:name,svg:'<circle cx="12" cy="12" r="8" stroke-width="1.5"/><line x1="12" y1="8" x2="12" y2="16" stroke-width="1.5"/><line x1="8" y1="12" x2="16" y2="12" stroke-width="1.5"/>'});
+  try{
+    await sbFetch('/rest/v1/recipe_categories',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify({id,label:name,svg:DEFAULT_CAT_SVG,sort:RECIPE_CATEGORIES.length})});
+  }catch(e){ showToast('Nie zapisano: '+String(e.message||'').slice(0,70),4500,true); return; }
+  RECIPE_CATEGORIES.push({id,label:name,svg:DEFAULT_CAT_SVG});
   document.getElementById('cat-add-modal').remove();
   showToast('Kategoria dodana');
   renderView();
@@ -4428,22 +4631,28 @@ function openEditCategory(id){
   overlay.addEventListener('click',e=>{ if(e.target===overlay) overlay.remove(); });
 }
 
-function saveEditCategory(id){
+async function saveEditCategory(id){
   const name=(document.getElementById('cat-edit-name')?.value||'').trim();
   if(!name){showToast('Podaj nazwę');return;}
   const idx=RECIPE_CATEGORIES.findIndex(x=>x.id===id); if(idx<0) return;
+  try{
+    await sbFetch(`/rest/v1/recipe_categories?id=eq.${encodeURIComponent(id)}`,{method:'PATCH',body:JSON.stringify({label:name})});
+  }catch(e){ showToast('Nie zapisano: '+String(e.message||'').slice(0,70),4500,true); return; }
   RECIPE_CATEGORIES[idx]={...RECIPE_CATEGORIES[idx],label:name};
   document.getElementById('cat-edit-modal').remove();
   showToast('Nazwa zaktualizowana');
   renderView();
 }
 
-function confirmDeleteCategory(id,name,count){
+async function confirmDeleteCategory(id,name,count){
   if(count>0){
     if(!confirm(`Kategoria „${name}" zawiera ${count} receptur${count===1?'ę':count<5?'y':''}. Usunięcie kategorii NIE usuwa receptur — zostaną bez kategorii. Kontynuować?`)) return;
   } else {
     if(!confirm(`Usunąć kategorię „${name}"?`)) return;
   }
+  try{
+    await sbFetch(`/rest/v1/recipe_categories?id=eq.${encodeURIComponent(id)}`,{method:'DELETE'});
+  }catch(e){ showToast('Nie usunięto: '+String(e.message||'').slice(0,70),4500,true); return; }
   RECIPE_CATEGORIES=RECIPE_CATEGORIES.filter(x=>x.id!==id);
   showToast('Kategoria usunięta');
   renderView();
@@ -5697,92 +5906,7 @@ async function saveBoardItem(){
    WYDARZENIA
 ═══════════════════════════════════════════════ */
 // Przykładowe wydarzenia — zastępowane danymi z Supabase gdy tabela istnieje
-const EVENTS_DEFAULT = [
-  {
-    id:'ev-wigilia-firmowa-2026',
-    date:'2026-12-14',
-    type:'event',
-    title:'Wigilia Firmowa',
-    time:'18:00',
-    pricePerPerson:270,
-    guests:27,
-    description:'Restauracja na wyłączność · 27 osób · 270 zł/os',
-    descriptionHtml:`<p><strong>Restauracja na wyłączność</strong></p>
-<p><strong>Na stołach</strong></p>
-<ul>
-  <li>Śledź w śmietanie z jabłkiem</li>
-  <li>Sałatka jarzynowa</li>
-  <li>Chleb z masłem</li>
-</ul>
-<p><strong>Zupy</strong> <em>(podawane w wazach)</em></p>
-<ul>
-  <li>Barszcz czerwony + uszka</li>
-  <li>Zupa grzybowa + krokiety</li>
-</ul>
-<p><strong>Dania główne</strong></p>
-<ul>
-  <li>Fish &amp; chips z dorsza, sos tatarski</li>
-  <li>Pierogi</li>
-</ul>
-<p><strong>Dodatki</strong></p>
-<ul>
-  <li>Kapusta z grzybami</li>
-  <li>Ziemniaki gotowane</li>
-  <li>Sałaty z winegretem</li>
-</ul>
-<p><strong>Desery</strong></p>
-<ul>
-  <li>Makowiec</li>
-  <li>Sernik nowojorski</li>
-</ul>
-<p><strong>Napoje</strong> <em>(bez limitu przez cały wieczór)</em></p>
-<ul>
-  <li>Wino białe i czerwone, prosecco</li>
-  <li>Soki, napoje gazowane, woda</li>
-  <li>Kompot z suszu</li>
-  <li>Kawa, herbata</li>
-</ul>`,
-    _local:true,
-  },
-  {
-    id:'ev-catering-ewa-2312',
-    date:'2026-12-23',
-    type:'catering',
-    title:'Catering — Pani Ewa',
-    description:'Odbiór 23.12 · Barszcz 2×, karp w galarecie 4 porcje, pierogi 12 szt, ryba po grecku 4 porcje',
-    guests:null,
-    _local:true,
-  },
-  {
-    id:'ev-catering-edyta-2312',
-    date:'2026-12-23',
-    type:'catering',
-    title:'Catering — Pani Edyta Ambroziak',
-    description:'Odbiór 23.12 · Barszcz 2×, uszka ~20 szt, karp w galarecie 4 szt, pierogi 12 szt',
-    guests:null,
-    _local:true,
-  },
-  {
-    id:'ev-demo-1',
-    date:'2026-12-24',
-    type:'event',
-    title:'Kolacja Wigilijna',
-    description:'Specjalne menu degustacyjne 5 dań. Rezerwacje: 18:00 i 20:30. Dekoracje — Oliwia koordynuje od 15:00.',
-    guests:48,
-    _local:true,
-  },
-  {
-    id:'ev-demo-2',
-    date:'2026-12-31',
-    type:'event',
-    title:'Sylwester 2026/2027',
-    description:'Menu à la carte + open bar. Muzyka na żywo od 21:00. Obowiązkowe rezerwacje z przedpłatą.',
-    guests:65,
-    _local:true,
-  },
-];
-
-let eventsLocal=[...EVENTS_DEFAULT];
+// Wydarzenia pochodzą wyłącznie z bazy (usunięto lokalną kopię zapasową — to ona pokazywała skasowane wydarzenia)
 
 function renderEvents(mc){
   mc.innerHTML=`
@@ -5803,20 +5927,18 @@ function renderEvents(mc){
 async function loadEvents(){
   const list=document.getElementById('events-list');
   if(!list) return;
-  let rows=[];
+  let rows;
   try{
-    const fetched=await Promise.race([
-      sbFetch('/rest/v1/events?select=*&order=date.asc&limit=60'),
-      new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),10000))
-    ]);
-    if(Array.isArray(fetched)){
-      rows=fetched.length>0 ? fetched : [...eventsLocal];
-    } else rows=[...eventsLocal];
+    rows=await sbFetch('/rest/v1/events?select=*&order=date.asc&limit=60');
+    if(!Array.isArray(rows)) throw new Error('Nieprawidłowa odpowiedź serwera');
   }catch(e){
     console.error('[events] loadEvents error:', e);
-    rows=[...eventsLocal];
+    // Gdy lista już jest na ekranie — zostaw ją; błąd pokazuj tylko przy pustym ekranie
+    if(!eventsData.length||list.querySelector('.spinner')){
+      list.innerHTML=`<div style="text-align:center;padding:50px 20px;color:var(--text-3);font-size:13px;">Nie udało się pobrać wydarzeń<br><span style="font-size:11px;display:block;margin:6px 0 14px;">${String(e.message||'').slice(0,80)}</span><button class="btn-primary btn-sm" onclick="loadEvents()">Spróbuj ponownie</button></div>`;
+    }
+    return;
   }
-  // Zawsze zapisz do eventsData — potrzebne do otwierania szczegółów po kliknięciu
   eventsData=rows;
   if(rows.length===0){
     list.innerHTML=`<div style="text-align:center;padding:60px 20px;color:var(--text-3);font-size:13px;">Brak zaplanowanych wydarzeń<br><span style="font-size:11px;margin-top:4px;display:block;">Naciśnij + Dodaj żeby dodać pierwsze</span></div>`;
@@ -5879,7 +6001,7 @@ function eventCard(r,past){
 }
 
 function openEventDetail(id){
-  const r=eventsData.find(e=>e.id===id)||eventsLocal.find(e=>e.id===id);
+  const r=eventsData.find(e=>e.id===id);
   if(!r) return;
   const d=new Date(r.date+'T12:00:00');
   const mnLong=['Stycznia','Lutego','Marca','Kwietnia','Maja','Czerwca','Lipca','Sierpnia','Września','Października','Listopada','Grudnia'];
@@ -5979,7 +6101,7 @@ function openAddEvent(){
 }
 
 function openEditEvent(id){
-  const r=eventsData.find(e=>e.id===id)||eventsLocal.find(e=>e.id===id);
+  const r=eventsData.find(e=>e.id===id);
   if(!r){
     // eventsData może być puste — otwórz podgląd jeśli możemy znaleźć event w DOM
     openEventDetail(id);
@@ -6087,45 +6209,26 @@ async function saveEvent(editId,isLocal){
     guests:parseInt(document.getElementById('ev-guests').value)||null
   };
 
-  if(editId){
-    // Edycja — zawsze przez Supabase (UPSERT), fallback lokalny
-    try{
-      await sbFetch(`/rest/v1/events?id=eq.${editId}`,{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify(data)});
-      // Jeśli rekord był lokalny (nie istniał w Supabase), PATCH może nic nie zrobić — spróbuj INSERT
-      const check=await sbFetch(`/rest/v1/events?id=eq.${encodeURIComponent(editId)}&select=id`);
-      if(!Array.isArray(check)||check.length===0){
-        await sbFetch('/rest/v1/events',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify({...data,id:editId})});
-      }
-    }catch(e){
-      // Fallback lokalny
-      const idx=eventsLocal.findIndex(x=>x.id===editId);
-      if(idx>=0) eventsLocal[idx]={...eventsLocal[idx],...data};
-      showToast('Zapisano lokalnie');
-      document.getElementById('event-modal')?.remove();
-      renderView(); return;
+  try{
+    if(editId){
+      await sbFetch(`/rest/v1/events?id=eq.${encodeURIComponent(editId)}`,{method:'PATCH',body:JSON.stringify(data)});
+    } else {
+      await sbFetch('/rest/v1/events',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify({id:'ev-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...data})});
     }
-  } else {
-    // Nowe wydarzenie — dodaj do Supabase, fallback lokalny
-    try{
-      await sbFetch('/rest/v1/events',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify(data)});
-    }catch(e){
-      eventsLocal.push({id:'ev-'+Date.now(),...data,_local:true});
-    }
+  }catch(e){
+    showToast('Nie zapisano: '+String(e.message||'').slice(0,70),4500,true);
+    return;
   }
   document.getElementById('event-modal')?.remove();
   showToast('✓ Zapisano'); renderView();
 }
 
-async function deleteEventLocal(id,isLocal){
+async function deleteEventLocal(id){
   if(!confirm('Usunąć wydarzenie?')) return;
-  if(isLocal){
-    eventsLocal=eventsLocal.filter(x=>x.id!==id);
-    showToast('Usunięto'); renderView(); return;
-  }
   try{
-    await sbFetch(`/rest/v1/events?id=eq.${id}`,{method:'DELETE'});
+    await sbFetch(`/rest/v1/events?id=eq.${encodeURIComponent(id)}`,{method:'DELETE'});
     showToast('Usunięto'); renderView();
-  }catch(e){showToast('Błąd: '+e.message.slice(0,60));}
+  }catch(e){showToast('Nie usunięto: '+String(e.message||'').slice(0,70),4500,true);}
 }
 
 async function deleteEvent(id){
@@ -6160,16 +6263,6 @@ function setDept(d){currentDept=d;renderView();}
 
 // ── SCHEDULE ──
 function renderSched(mc){
-  // Auto-refresh co 60s gdy jesteśmy w grafiku (synchronizacja z innymi)
-  if(!window._schedRefreshInt){
-    window._schedRefreshInt=setInterval(async()=>{
-      if(currentView==='sched'&&!schedEditMode){
-        await loadShiftsForCurrentPeriod().catch(()=>{});
-        availDates=await sbFetch('/rest/v1/availability_dates?select=*').catch(()=>availDates);
-        if(currentView==='sched') renderView();
-      }
-    },60000);
-  }
   // Pracownik (nie-manager) widzi swój dashboard zamiast tabeli
   if(!canEditSchedule()){
     renderEmployeeDashboard(mc);
@@ -6701,7 +6794,7 @@ function confirmDeleteEmp(id, name){
 
 async function deleteEmp(id){
   try{
-    await sbFetch(`/rest/v1/shifts?employee_id=eq.${id}`,{method:'DELETE'});
+    await sbFetch(`/rest/v1/shifts?employee_id=eq.${id}`,{method:'DELETE',allowEmpty:true});
     await sbFetch(`/rest/v1/employees?id=eq.${id}`,{method:'DELETE'});
     employees=employees.filter(e=>e.id!==id);
     shifts=shifts.filter(s=>s.employee_id!==id);
@@ -6972,7 +7065,7 @@ async function saveAvailability(empId,prefix){
   if(btn){btn.disabled=true;btn.textContent='⏳ Zapisywanie...';}
   try{
     // 1. Delete all existing availability_dates for this employee & month
-    await sbFetch(`/rest/v1/availability_dates?employee_id=eq.${empId}&date=gte.${prefix}-01&date=lte.${prefix}-31`,{method:'DELETE'});
+    await sbFetch(`/rest/v1/availability_dates?employee_id=eq.${empId}&date=gte.${prefix}-01&date=lte.${prefix}-31`,{method:'DELETE',allowEmpty:true});
     // 2. Insert unavail records for each pending date
     if(pendingUnavail.size>0){
       const rows=[...pendingUnavail].map(date=>({employee_id:empId,date,available:false,note:(pendingNotes[date]||null)}));
@@ -7562,6 +7655,9 @@ document.getElementById('auth-pass').addEventListener('keydown',e=>{if(e.key==='
     showView(_validViews.includes(_hashView) ? _hashView : 'home', false);
     // Odśwież token w tle
     saveSession();
+    loadChatMessages().then(()=>startGlobalPolling()).catch(()=>startGlobalPolling());
+    startSync();
+    setTimeout(()=>syncNow(true),1500);
   }
 })();
 
@@ -8510,20 +8606,8 @@ function startGlobalPolling(){
   chatPollTimer=setInterval(()=>{
     if(currentView!=='chat') pollChat();
   },10000);
-  // Odświeżaj token co 50 minut (token żyje 1h)
-  if(window._tokenRefreshInt) clearInterval(window._tokenRefreshInt);
-  window._tokenRefreshInt=setInterval(async()=>{
-    if(!currentUser?.refresh_token) return;
-    try{
-      const r=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{
-        method:'POST',
-        headers:{'apikey':SB_KEY,'Content-Type':'application/json'},
-        body:JSON.stringify({refresh_token:currentUser.refresh_token})
-      });
-      const data=await r.json();
-      if(data.access_token){currentUser=data;saveSession();}
-    }catch(_){}
-  },50*60*1000);
+  // Token odświeża sbFetch (przed wygaśnięciem i po 401); tu startujemy synchronizację danych
+  startSync();
 }
 
 /* ═══════════════════════════════════════════════
