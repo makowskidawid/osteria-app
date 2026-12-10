@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v291';
+  var V='osteria-v292';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -9790,12 +9790,12 @@ function pmCompute(role, cfg, sales, metrics, person, monthKey){
   if(role==='manager'){
     costPart('Koszt wynagrodzeń', cfg.labor_share, cfg.labor_base, metrics.labor_pct, s.net);
     costPart('Prime cost', cfg.prime_share, cfg.prime_base, metrics.prime_pct, s.net, true);
-    const rmin=String(cfg.rating_min||4.7).replace('.',',');
-    if(metrics.rating_avg==null||metrics.rating_avg===''){
-      parts.push({key:'rating',label:'Opinie Google',amount:0,pending:true,actual:'—',target:'min. '+rmin});
+    const rmin=Number(cfg.reviews_min||50);
+    if(metrics.reviews5==null||metrics.reviews5===''){
+      parts.push({key:'rating',label:'Opinie 5★ w Google',amount:0,pending:true,actual:'—',target:'min. '+rmin});
     } else {
-      const ok=Number(metrics.rating_avg)>=Number(cfg.rating_min||4.7);
-      parts.push({key:'rating',label:'Opinie Google',amount:ok?Number(cfg.rating_bonus||0):0,actual:String(metrics.rating_avg).replace('.',','),target:'min. '+rmin});
+      const ok=Number(metrics.reviews5)>=rmin;
+      parts.push({key:'rating',label:'Opinie 5★ w Google',amount:ok?Number(cfg.rating_bonus||0):0,actual:String(metrics.reviews5),target:'min. '+rmin});
     }
   }
   if(role==='bar') costPart('Koszt napojów', cfg.bev_share, cfg.bev_base, metrics.bev_pct, s.net);
@@ -9966,7 +9966,7 @@ function pmOwnerActions(role,d,monthKey,c){
   const r=d.res[role]; const m=r?.metrics||{};
   const f=(k,l,ph)=>`<label class="pm-f"><span>${l}</span><input inputmode="decimal" id="pmm-${k}" value="${m[k]??''}" placeholder="${ph}"></label>`;
   let fields='';
-  if(role==='manager') fields=f('labor_pct','Koszt wynagrodzeń %','np. 29,0')+f('rating_avg','Średnia nowych opinii','np. 4,8');
+  if(role==='manager') fields=f('labor_pct','Koszt wynagrodzeń %','np. 29,0')+f('reviews5','Nowe opinie 5★ w miesiącu','np. 52');
   if(role==='bar') fields=f('bev_pct','Koszt napojów %','np. 23,4');
   if(role==='kitchen') fields=f('fc_pct','Food cost %','np. 29,1')+f('labor_pct','Koszt wynagrodzeń kuchni %','np. 21,0');
   return `
@@ -9987,7 +9987,7 @@ function pmOwnerActions(role,d,monthKey,c){
 function pmNum(v){ if(v==null) return null; const s=String(v).trim().replace(',','.'); if(s==='') return null; const n=Number(s); return isNaN(n)?null:n; }
 
 async function pmSaveMetrics(role,from){
-  const keys={manager:['labor_pct','prime_pct','rating_avg'],bar:['bev_pct'],kitchen:['fc_pct','labor_pct']}[role];
+  const keys={manager:['labor_pct','reviews5'],bar:['bev_pct'],kitchen:['fc_pct','labor_pct']}[role];
   const metrics={}; keys.forEach(k=>{ const v=pmNum(document.getElementById('pmm-'+k)?.value); if(v!=null) metrics[k]=v; });
   try{
     await sbFetch('/rest/v1/bonus_month_results?on_conflict=month,bonus_role',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({month:from,bonus_role:role,metrics,approved:false,approved_amount:null,updated_at:new Date().toISOString()})});
@@ -10052,8 +10052,8 @@ function pmOwnerSettings(d,monthKey){
       <label class="pm-f"><span>Food cost — baza</span><input id="pms-fb" inputmode="decimal" value="${v(ck.fc_base)}"></label>
       <label class="pm-f"><span>Koszt pracy kuchni — baza</span><input id="pms-lb" inputmode="decimal" value="${v(ck.labor_base)}" placeholder="do ustalenia"></label>
       <label class="pm-f"><span>Limit na osobę (zł)</span><input id="pms-cap" inputmode="decimal" value="${v(cm.cap)}"></label>
-      <label class="pm-f"><span>Bonus za opinie (zł)</span><input id="pms-rb" inputmode="decimal" value="${v(cm.rating_bonus)}"></label>
-      <label class="pm-f"><span>Opinie — min. średnia</span><input id="pms-rm" inputmode="decimal" value="${v(cm.rating_min)}"></label>
+      <label class="pm-f"><span>Premia za opinie (zł)</span><input id="pms-rb" inputmode="decimal" value="${v(cm.rating_bonus)}"></label>
+      <label class="pm-f"><span>Opinie 5★ — minimum</span><input id="pms-rm" inputmode="decimal" value="${v(cm.reviews_min??50)}"></label>
       <label class="pm-f"><span>Wzrost minimum r/r (%)</span><input id="pms-gr" inputmode="decimal" value="${p(cm.growth)}"></label>
     </div>
     <div class="pm-card-title" style="margin-top:14px">Granice progów sprzedaży (% ponad minimum)</div>
@@ -10102,7 +10102,7 @@ async function pmSaveSettings(monthKey){
   cm.prime_base=n('pms-pb'); cm.labor_base=n('pms-mlb'); cb.bev_base=n('pms-bb'); ck.fc_base=n('pms-fb'); ck.labor_base=n('pms-lb');
   const cap=n('pms-cap'); if(cap!=null){ cm.cap=cap; cb.cap=cap; ck.cap=cap; }
   const rb=n('pms-rb'); if(rb!=null) cm.rating_bonus=rb;
-  const rm=n('pms-rm'); if(rm!=null) cm.rating_min=rm;
+  const rm=n('pms-rm'); if(rm!=null) cm.reviews_min=rm;
   const gr=pc('pms-gr'); if(gr!=null){ cm.growth=gr; cb.growth=gr; }
   const b0=pc('pms-band0'), b1=pc('pms-band1'); if(b0!=null&&b1!=null&&b1>b0){ cm.bands=[b0,b1]; cb.bands=[b0,b1]; }
   const ps=pc('pms-ps'); if(ps!=null) cm.prime_share=ps;
