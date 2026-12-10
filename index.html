@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v285';
+  var V='osteria-v286';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -2264,6 +2264,65 @@ body:not(.view-home) .chat-fab {
   animation: spin .7s cubic-bezier(.5,0,.5,1) infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ═══ PREMIE ═══ */
+.pm-wrap { min-height:100dvh; padding-bottom:110px; }
+.pm-nav { background:none; border:none; color:var(--text-2); font-size:20px; padding:4px 8px; cursor:pointer; font-family:var(--font); }
+.pm-title { font-size:28px; font-weight:800; letter-spacing:-.8px; margin-top:6px; }
+.pm-sub { font-size:12px; color:var(--text-3); margin-bottom:14px; }
+.pm-card { background:var(--bg-card); border-radius:20px; padding:18px 18px 16px; margin-bottom:12px; }
+.pm-card-title { font-size:11px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:var(--text-3); margin-bottom:10px; }
+.pm-eyebrow { font-size:12px; color:var(--text-2); font-weight:500; }
+.pm-big { font-size:44px; font-weight:800; letter-spacing:-2px; line-height:1.1; margin:2px 0 6px; font-variant-numeric:tabular-nums; }
+.pm-note { font-size:12px; color:var(--warn); margin-bottom:6px; }
+.pm-sales-row { display:flex; justify-content:space-between; margin-top:12px; }
+.pm-k { font-size:11px; color:var(--text-3); }
+.pm-v { font-size:17px; font-weight:700; font-variant-numeric:tabular-nums; }
+.pm-bar { position:relative; height:8px; border-radius:4px; background:rgba(255,255,255,.08); margin:10px 0 26px; }
+.pm-bar-fill { position:absolute; left:0; top:0; bottom:0; border-radius:4px; background:rgba(255,255,255,.35); transition:width .6s cubic-bezier(.2,.8,.2,1); }
+.pm-bar-fill.ok { background:var(--green); }
+.pm-bar-mark { position:absolute; top:-3px; width:2px; height:14px; background:rgba(255,255,255,.55); border-radius:1px; transform:translateX(-1px); }
+.pm-bar-mark span { position:absolute; top:17px; left:50%; transform:translateX(-50%); font-size:10px; color:var(--text-3); white-space:nowrap; }
+.pm-hint { font-size:13px; color:var(--text-2); line-height:1.45; }
+.pm-hint b { color:#fff; }
+.pm-forecast { display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding:10px 12px; border-radius:12px; background:rgba(255,255,255,.05); font-size:12px; color:var(--text-2); }
+.pm-forecast b { color:#fff; font-size:13px; }
+.pm-parts { margin-top:14px; border-top:1px solid var(--border-2); }
+.pm-part { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border-2); }
+.pm-part-l { font-size:14px; font-weight:600; }
+.pm-part-n { font-size:11px; color:var(--text-3); }
+.pm-part-v { font-size:15px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.pm-part-v.pending { font-size:12px; font-weight:600; color:var(--text-3); }
+.pm-tiers { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:14px; }
+.pm-tier { border-radius:10px; padding:8px 10px; background:rgba(255,255,255,.04); display:flex; flex-direction:column; }
+.pm-tier span { font-size:10px; color:var(--text-3); }
+.pm-tier b { font-size:15px; }
+.pm-tier.on { background:rgba(52,211,153,.14); }
+.pm-tier.on b { color:var(--green); }
+.pm-foot { font-size:11px; color:var(--text-3); margin-top:10px; line-height:1.45; }
+.pm-info { font-size:12px; color:var(--text-3); line-height:1.5; padding:0 4px 12px; }
+.pm-sum { display:flex; justify-content:space-between; align-items:baseline; padding:2px 2px 12px; font-size:13px; color:var(--text-2); }
+.pm-sum b { font-size:18px; color:#fff; }
+.pm-tabs { display:flex; gap:6px; margin-bottom:12px; overflow-x:auto; }
+.pm-tab { flex:1; padding:8px 10px; border-radius:10px; border:none; background:rgba(255,255,255,.06); color:var(--text-2); font-family:var(--font); font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
+.pm-tab.on { background:#fff; color:#200810; }
+.pm-owner { margin-top:14px; padding-top:12px; border-top:1px solid var(--border-2); }
+.pm-owner-h { font-size:11px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:var(--text-3); margin-bottom:8px; }
+.pm-fields { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.pm-fields.three { grid-template-columns:1fr 1fr 1fr; }
+.pm-f { display:flex; flex-direction:column; gap:4px; }
+.pm-f span { font-size:11px; color:var(--text-3); }
+.pm-f input, .pm-in { width:100%; background:rgba(0,0,0,.25); border:1px solid var(--border); border-radius:10px; padding:10px 12px; color:#fff; font-size:15px; font-family:var(--font); outline:none; }
+.pm-in { margin-bottom:8px; -webkit-appearance:none; appearance:none; }
+.pm-in option { color:#000; }
+.pm-btns { display:flex; gap:8px; margin-top:10px; }
+.pm-btn { flex:1; padding:11px 12px; border-radius:10px; border:none; background:var(--brand); color:#fff; font-family:var(--font); font-size:14px; font-weight:700; cursor:pointer; width:100%; }
+.pm-btn.ghost { background:rgba(255,255,255,.08); color:var(--text); }
+.pm-person { padding:10px 0 12px; border-bottom:1px solid var(--border-2); }
+.pm-person:last-child { border-bottom:none; }
+.pm-person-h { font-size:14px; font-weight:700; margin-bottom:8px; }
+.pm-person .pm-btn { margin-top:8px; }
+.hw-admin-row.pm-home-row { grid-template-columns:1fr; }
 </style>
 </head>
 <body>
@@ -2866,7 +2925,7 @@ function showWelcomeSplash(email, overrideName=null){
 }
 
 function doLogout(){
-  currentUser=null; currentRole=null;
+  currentUser=null; currentRole=null; window._bonusMe=undefined;
   try{localStorage.removeItem('oa_session');}catch(_){}
   document.getElementById('app').style.display='none';
   document.getElementById('auth-screen').style.display='flex';
@@ -3003,7 +3062,7 @@ function showView(v, pushHistory=true){
   currentView=v;
   if(pushHistory && prev!==v) history.pushState({view:v},'',`#${v}`);
   // Ustaw klasę widoku na body (jak Revolut — każdy widok = własny gradient)
-  const viewClasses = ['view-home','view-sched','view-clock','view-dash','view-chat','view-recipes','view-recipe-detail','view-kitchen','view-finance','view-emps','view-avail','view-waste','view-handover','view-manager','view-board'];
+  const viewClasses = ['view-home','view-sched','view-clock','view-dash','view-chat','view-recipes','view-recipe-detail','view-kitchen','view-finance','view-emps','view-avail','view-waste','view-handover','view-manager','view-board','view-premia'];
   document.body.classList.remove(...viewClasses);
   document.body.classList.add('view-'+v);
   updateSubTopbar();
@@ -3064,6 +3123,7 @@ function renderView(){
   else if(currentView==='recipe-detail') renderRecipeDetail(mc);
   else if(currentView==='waste') renderWaste(mc);
   else if(currentView==='handover') renderHandover(mc);
+  else if(currentView==='premia') renderPremia(mc);
   else if(currentView==='settlements'){
     mc.innerHTML=`<div style="min-height:calc(100dvh - 56px);display:flex;align-items:center;justify-content:center;"><div style="width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:spin .7s linear infinite;"></div></div>`;
     renderSettlements(mc).catch(e=>console.error(e));
@@ -3395,6 +3455,7 @@ function renderHome(mc){
             <div class="hw-admin-mini-sub" id="hw-rev-avg-sub">7 dni</div>
           </div>
         </div>
+        <div class="hw-admin-row pm-home-row" id="hw-premia-slot"></div>
       </div>`;
   } else {
     /* Pracownik: jego zmiana dziś */
@@ -3458,12 +3519,14 @@ function renderHome(mc){
 
       <!-- Panel admina / info pracownika — na dole -->
       ${centerBlock}
+      ${isOwnerOrMgr?'':'<div id="hw-premia-slot" style="width:100%;position:relative;z-index:1;padding:0 0 14px"></div>'}
 
     </div>
 
   </div>`;
 
   updateFabBadge();
+  pmHomeCard().catch(()=>{});
 
   /* Kafelki finansowe — asynchronicznie */
   if(isOwnerOrMgr){
@@ -9629,6 +9692,398 @@ async function renderTardiness(mc){
       ${eventsHTML}
     </div>
   </div>`;
+}
+
+
+/* ═══════════════════════════════════════════════
+   PREMIE — Julia (manager), Piotr (bar), Oksana (kuchnia)
+   Dane: bonus_people, bonus_settings, bonus_sales_daily, bonus_month_results
+═══════════════════════════════════════════════ */
+let premiaMonthOffset=0, premiaOwnerTab='manager';
+window._bonusMe=undefined; // undefined = nie sprawdzono, null = brak premii
+
+const PM_ROLES={manager:'Managerka',bar:'Szef baru',kitchen:'Szefowa kuchni'};
+const PM_DEPT={manager:'total',bar:'bar',kitchen:'kitchen'};
+
+function pmMoney(n){ return Math.round(n||0).toLocaleString('pl-PL').replace(/\s|,/g,'\u00a0')+'\u00a0zł'; }
+function pmK(n){ return (Math.round((n||0)/100)/10).toLocaleString('pl-PL',{minimumFractionDigits:1,maximumFractionDigits:1}).replace(/\s/g,'\u00a0')+'\u00a0tys.'; }
+function pmPct(n,d=1){ return (n==null||isNaN(n))?'—':Number(n).toLocaleString('pl-PL',{minimumFractionDigits:d,maximumFractionDigits:d})+'%'; }
+function pmEsc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function pmMonthKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+function pmMyEmail(){ return (currentUser?.user?.email||currentUser?.email||'').trim().toLowerCase(); }
+
+async function loadBonusMe(force){
+  if(!currentUser) return null;
+  if(!force && window._bonusMe!==undefined) return window._bonusMe;
+  try{
+    const rows=await sbFetch(`/rest/v1/bonus_people?select=*&email=eq.${encodeURIComponent(pmMyEmail())}&active=eq.true`);
+    window._bonusMe=Array.isArray(rows)&&rows[0]?rows[0]:null;
+  }catch(_){ window._bonusMe=null; }
+  return window._bonusMe;
+}
+function canSeePremia(){ return currentRole==='owner' || !!window._bonusMe; }
+
+/* Premia od sprzedaży: schodkowo od nadwyżki ponad minimum (jak progi podatkowe) */
+function pmSalesBonus(actual, min, tiers, bands){
+  if(!min||min<=0) return {bonus:0, rate:0, nextAt:null, toMin:0, over:0};
+  const edges=[0,...bands,Infinity];
+  let bonus=0;
+  for(let i=0;i<tiers.length;i++){
+    const lo=min*(1+edges[i]), hi=min*(1+edges[i+1]);
+    const part=Math.max(0, Math.min(actual,hi)-lo);
+    bonus+=part*tiers[i];
+  }
+  const over=actual-min;
+  let rate=0, nextAt=null;
+  if(actual<min){ nextAt=min; }
+  else{
+    for(let i=0;i<tiers.length;i++){
+      const hi=min*(1+edges[i+1]);
+      if(actual<hi){ rate=tiers[i]; nextAt=isFinite(hi)?hi:null; break; }
+    }
+  }
+  return {bonus, rate, nextAt, toMin:Math.max(0,min-actual), over};
+}
+
+/* Pełne wyliczenie premii jednej roli w danym miesiącu */
+function pmCompute(role, cfg, sales, metrics, person, monthKey){
+  cfg=cfg||{}; metrics=metrics||{};
+  const dept=PM_DEPT[role];
+  const s=sales[dept]||{gross:0,net:0};
+  const parts=[];
+  let sales_part=null;
+  if(role==='manager'||role==='bar'){
+    const min=cfg.minima?.[monthKey]||0;
+    sales_part=pmSalesBonus(s.gross, min, cfg.tiers||[0,0,0], cfg.bands||[0.1,0.2]);
+    sales_part.min=min;
+    parts.push({key:'sales', label:role==='bar'?'Sprzedaż baru':'Sprzedaż restauracji', amount:sales_part.bonus, live:true});
+  }
+  const costPart=(label,share,base,val,net)=>{
+    if(base==null||base===''){ parts.push({key:label,label,amount:0,pending:true,note:'próg do ustalenia'}); return; }
+    if(val==null||val===''){ parts.push({key:label,label,amount:0,pending:true,note:`cel poniżej ${pmPct(base)} · po inwentaryzacji`}); return; }
+    const amt=Math.max(0,(Number(base)-Number(val))/100*(net||0)*Number(share||0));
+    parts.push({key:label,label,amount:amt,note:`${pmPct(val)} (próg ${pmPct(base)})`});
+  };
+  if(role==='manager'){
+    costPart('Prime cost', cfg.prime_share, cfg.prime_base, metrics.prime_pct, s.net);
+    if(metrics.rating_avg==null||metrics.rating_avg===''){
+      parts.push({key:'rating',label:'Opinie Google',amount:0,pending:true,note:`średnia ≥ ${String(cfg.rating_min||4.7).replace('.',',')} = +${pmMoney(cfg.rating_bonus||0)}`});
+    } else {
+      const ok=Number(metrics.rating_avg)>=Number(cfg.rating_min||4.7);
+      parts.push({key:'rating',label:'Opinie Google',amount:ok?Number(cfg.rating_bonus||0):0,note:`średnia ${String(metrics.rating_avg).replace('.',',')}`});
+    }
+  }
+  if(role==='bar') costPart('Koszt napojów', cfg.bev_share, cfg.bev_base, metrics.bev_pct, s.net);
+  if(role==='kitchen'){
+    costPart('Food cost', cfg.fc_share, cfg.fc_base, metrics.fc_pct, s.net);
+    costPart('Koszt pracy kuchni', cfg.labor_share, cfg.labor_base, metrics.labor_pct, s.net);
+  }
+  let total=parts.reduce((a,p)=>a+p.amount,0);
+  const cap=Number(cfg.cap||0);
+  const capped=cap>0&&total>cap;
+  if(capped) total=cap;
+  let guaranteed=false;
+  if(person?.guarantee_net>0 && person?.guarantee_until && monthKey+'-01'<=person.guarantee_until && total<person.guarantee_net){
+    total=Number(person.guarantee_net); guaranteed=true;
+  }
+  return {parts,total,capped,guaranteed,sales_part,sales:s};
+}
+
+async function pmLoad(monthKey){
+  const [y,m]=monthKey.split('-').map(Number);
+  const from=`${monthKey}-01`, to=`${monthKey}-${String(new Date(y,m,0).getDate()).padStart(2,'0')}`;
+  const g=p=>sbFetch(p).catch(()=>null);
+  const owner=currentRole==='owner';
+  const [settings,sales,results,people]=await Promise.all([
+    g('/rest/v1/bonus_settings?select=*'),
+    g(`/rest/v1/bonus_sales_daily?select=*&date=gte.${from}&date=lte.${to}&order=date.asc`),
+    g(`/rest/v1/bonus_month_results?select=*&month=eq.${from}`),
+    owner?g('/rest/v1/bonus_people?select=*&order=bonus_role'):Promise.resolve(null),
+  ]);
+  const cfg={}; (settings||[]).forEach(r=>cfg[r.bonus_role]=r.config);
+  const agg={total:{gross:0,net:0},bar:{gross:0,net:0},kitchen:{gross:0,net:0}};
+  let lastDate=null; const days=new Set();
+  (sales||[]).forEach(r=>{ const a=agg[r.dept]; if(!a) return; a.gross+=Number(r.gross||0); a.net+=Number(r.net||0); days.add(r.date); if(!lastDate||r.date>lastDate) lastDate=r.date; });
+  const res={}; (results||[]).forEach(r=>res[r.bonus_role]=r);
+  return {cfg,sales:agg,res,people:people||[],lastDate,daysWithData:days.size,daysInMonth:new Date(y,m,0).getDate(),from,ok:Array.isArray(settings)};
+}
+
+function pmProgressBar(actual,min,bands){
+  if(!min) return '';
+  // Skala odcinkowa: do minimum 55% szerokości, potem po 15% na każdy próg
+  const pts=[[0,0],[min,55],[min*(1+bands[0]),70],[min*(1+bands[1]),85],[min*(1+bands[1]+(bands[1]-bands[0])),100]];
+  const pos=v=>{ for(let i=1;i<pts.length;i++){ const [a,pa]=pts[i-1],[b,pb]=pts[i]; if(v<=b) return pa+(v-a)/(b-a)*(pb-pa); } return 100; };
+  const fill=Math.max(0,Math.min(100,pos(actual)));
+  const marks=[{v:min,l:'minimum'},{v:min*(1+bands[0]),l:'+'+Math.round(bands[0]*100)+'%'},{v:min*(1+bands[1]),l:'+'+Math.round(bands[1]*100)+'%'}];
+  return `
+  <div class="pm-bar">
+    <div class="pm-bar-fill ${actual>=min?'ok':''}" style="width:${fill}%"></div>
+    ${marks.map(k=>`<div class="pm-bar-mark" style="left:${pos(k.v)}%"><span>${k.l}</span></div>`).join('')}
+  </div>`;
+}
+
+function pmCard(role, d, monthKey, opts={}){
+  const cfg=d.cfg[role]||{};
+  const r=d.res[role];
+  const person=opts.person||(d.people||[]).find(p=>p.bonus_role===role&&p.active);
+  const c=pmCompute(role,cfg,d.sales,r?.metrics,person,monthKey);
+  const isCur=monthKey===pmMonthKey(new Date());
+  const sp=c.sales_part;
+  let hint='', forecast='';
+  if(sp&&sp.min){
+    const tiers=cfg.tiers||[0,0,0];
+    if(sp.toMin>0) hint=`Do minimum brakuje <b>${pmMoney(sp.toMin)}</b>. Od minimum każde 1\u00a0000\u00a0zł to <b>+${pmMoney(tiers[0]*1000)}</b> dla Ciebie.`;
+    else hint=`Każde kolejne 1\u00a0000\u00a0zł to <b>+${pmMoney(sp.rate*1000)}</b>${sp.nextAt?` · do wyższego progu brakuje <b>${pmMoney(sp.nextAt-c.sales.gross)}</b>`:''}.`;
+    if(isCur&&d.daysWithData>0&&d.daysWithData<d.daysInMonth){
+      const proj=c.sales.gross/d.daysWithData*d.daysInMonth;
+      const pb=pmSalesBonus(proj,sp.min,tiers,cfg.bands||[0.1,0.2]).bonus;
+      forecast=`<div class="pm-forecast"><span>Prognoza na koniec miesiąca</span><b>${pmK(proj)} → ${pmMoney(pb)}</b></div>`;
+    }
+  }
+  const approved=r?.approved;
+  const headline=approved?Number(r.approved_amount||0):c.total;
+  const label=approved?'Premia zatwierdzona':(isCur?(opts.ownerActions?'Premia na dziś':'Twoja premia na dziś'):'Premia za miesiąc');
+  return `
+  <div class="pm-card">
+    ${opts.title?`<div class="pm-card-title">${opts.title}</div>`:''}
+    <div class="pm-eyebrow">${label}</div>
+    <div class="pm-big">${pmMoney(headline)}</div>
+    ${c.capped?`<div class="pm-note">Osiągnięty limit ${pmMoney(cfg.cap)} miesięcznie</div>`:''}
+    ${c.guaranteed?`<div class="pm-note">Gwarantowane minimum ${pmMoney(person.guarantee_net)} do ${new Date(person.guarantee_until+'T12:00:00').toLocaleDateString('pl-PL',{day:'numeric',month:'long',year:'numeric'})}</div>`:''}
+    ${sp&&sp.min?`
+      <div class="pm-sales-row">
+        <div><div class="pm-k">${role==='bar'?'Sprzedaż baru':'Sprzedaż'}</div><div class="pm-v">${pmK(c.sales.gross)}</div></div>
+        <div style="text-align:right"><div class="pm-k">Minimum</div><div class="pm-v">${pmK(sp.min)}</div></div>
+      </div>
+      ${pmProgressBar(c.sales.gross,sp.min,cfg.bands||[0.1,0.2])}
+      <div class="pm-hint">${hint}</div>
+      ${forecast}`:''}
+    ${sp&&!sp.min?`<div class="pm-hint">Brak ustawionego minimum na ten miesiąc.</div>`:''}
+    <div class="pm-parts">
+      ${c.parts.map(p=>`
+        <div class="pm-part">
+          <div><div class="pm-part-l">${p.label}</div>${p.note?`<div class="pm-part-n">${p.note}</div>`:''}</div>
+          <div class="pm-part-v ${p.pending?'pending':''}">${p.pending?'czeka':pmMoney(p.amount)}</div>
+        </div>`).join('')}
+    </div>
+    ${role!=='kitchen'&&sp&&sp.min?`
+    <div class="pm-tiers">
+      ${(cfg.tiers||[]).map((t,i)=>{const b=[0,...(cfg.bands||[0.1,0.2])];const lab=i<2?`${Math.round(b[i]*100)}–${Math.round(b[i+1]*100)}%`:`>${Math.round(b[2]*100)}%`;return `<div class="pm-tier ${sp.over>=0&&sp.rate===t?'on':''}"><span>${lab}</span><b>${Math.round(t*100)}%</b></div>`;}).join('')}
+    </div>
+    <div class="pm-foot">Procent od nadwyżki ponad minimum, liczony schodkowo. Minimum = ten sam miesiąc rok wcześniej + ${Math.round((cfg.growth||0.15)*100)}%.</div>`:''}
+    ${opts.ownerActions?opts.ownerActions(c):''}
+  </div>`;
+}
+
+async function renderPremia(mc){
+  if(!mc) mc=document.getElementById('main-content');
+  if(!mc) return;
+  await loadBonusMe();
+  const owner=currentRole==='owner';
+  if(!owner&&!window._bonusMe){ renderStub(mc,'Premia','home','Ta sekcja jest dostępna dla osób objętych systemem premiowym.'); return; }
+  const now=new Date();
+  const mo=new Date(now.getFullYear(), now.getMonth()+premiaMonthOffset, 1);
+  const monthKey=pmMonthKey(mo);
+  const monthLabel=mo.toLocaleDateString('pl-PL',{month:'long',year:'numeric'});
+  mc.innerHTML=`<div style="min-height:calc(100dvh - 56px);display:flex;align-items:center;justify-content:center;"><div style="width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:spin .8s linear infinite"></div></div>`;
+  const d=await pmLoad(monthKey);
+  if(!d.ok){ renderStub(mc,'Premia','home','Nie udało się wczytać danych premii. Spróbuj ponownie za chwilę.'); return; }
+  const dataNote=d.lastDate?`Sprzedaż z POS do ${new Date(d.lastDate+'T12:00:00').toLocaleDateString('pl-PL',{day:'numeric',month:'long'})}`:'Brak danych sprzedaży z POS w tym miesiącu';
+
+  let body='';
+  if(owner){
+    const tabs=['manager','bar','kitchen','ustawienia'];
+    const tabLabel={manager:'Julia',bar:'Piotr',kitchen:'Oksana',ustawienia:'Ustawienia'};
+    d.people.forEach(p=>{ if(p.active&&p.name) tabLabel[p.bonus_role]=p.name.split(' ')[0]; });
+    const sum=['manager','bar','kitchen'].reduce((a,r)=>{const res=d.res[r];return a+(res?.approved?Number(res.approved_amount||0):pmCompute(r,d.cfg[r],d.sales,res?.metrics,d.people.find(p=>p.bonus_role===r&&p.active),monthKey).total);},0);
+    body+=`<div class="pm-sum"><span>Premie razem w tym miesiącu</span><b>${pmMoney(sum)}</b></div>`;
+    body+=`<div class="pm-tabs">${tabs.map(t=>`<button class="pm-tab ${premiaOwnerTab===t?'on':''}" onclick="premiaOwnerTab='${t}';renderPremia()">${pmEsc(tabLabel[t])}</button>`).join('')}</div>`;
+    if(premiaOwnerTab==='ustawienia') body+=pmOwnerSettings(d,monthKey);
+    else {
+      const role=premiaOwnerTab;
+      body+=pmCard(role,d,monthKey,{title:PM_ROLES[role],ownerActions:(c)=>pmOwnerActions(role,d,monthKey,c)});
+    }
+  } else {
+    const role=window._bonusMe.bonus_role;
+    body+=pmCard(role,d,monthKey,{person:window._bonusMe});
+    if(role==='kitchen') body+=`<div class="pm-info">Food cost i koszt pracy kuchni liczymy po miesięcznej inwentaryzacji. Straty wpisane w zeszycie strat są już w food coście.</div>`;
+  }
+
+  mc.innerHTML=`
+  <div class="pm-wrap">
+    <div class="page-bar" style="display:flex;align-items:center;justify-content:space-between;padding:0 16px">
+      <button class="section-back-btn" onclick="showView('home')" style="margin:0">‹</button>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="pm-nav" onclick="premiaMonthOffset--;renderPremia()">‹</button>
+        <div style="font-size:14px;font-weight:700;min-width:130px;text-align:center;text-transform:capitalize">${monthLabel}</div>
+        <button class="pm-nav" style="opacity:${premiaMonthOffset<0?1:.3}" onclick="if(premiaMonthOffset<0){premiaMonthOffset++;renderPremia()}">›</button>
+      </div>
+      <button class="pm-nav" onclick="renderPremia()" title="Odśwież">↻</button>
+    </div>
+    <div style="padding:4px 16px 0">
+      <div class="pm-title">Premia</div>
+      <div class="pm-sub">${dataNote}</div>
+      ${body}
+    </div>
+  </div>`;
+}
+
+/* ── Panel właściciela ── */
+function pmOwnerActions(role,d,monthKey,c){
+  const r=d.res[role]; const m=r?.metrics||{};
+  const f=(k,l,ph)=>`<label class="pm-f"><span>${l}</span><input inputmode="decimal" id="pmm-${k}" value="${m[k]??''}" placeholder="${ph}"></label>`;
+  let fields='';
+  if(role==='manager') fields=f('prime_pct','Prime cost %','np. 61,5')+f('rating_avg','Średnia nowych opinii','np. 4,8');
+  if(role==='bar') fields=f('bev_pct','Koszt napojów %','np. 23,4');
+  if(role==='kitchen') fields=f('fc_pct','Food cost %','np. 29,1')+f('labor_pct','Koszt pracy kuchni %','np. 21,0');
+  return `
+  <div class="pm-owner">
+    <div class="pm-owner-h">Wyniki po inwentaryzacji</div>
+    <div class="pm-fields">${fields}</div>
+    <div class="pm-btns">
+      <button class="pm-btn ghost" onclick="pmSaveMetrics('${role}','${d.from}')">Zapisz wyniki</button>
+      ${r?.approved
+        ?`<button class="pm-btn ghost" onclick="pmApprove('${role}','${d.from}',null)">Cofnij akceptację</button>`
+        :`<button class="pm-btn" onclick="pmApprove('${role}','${d.from}',${Math.round(c.total)})">Zatwierdź ${pmMoney(c.total)}</button>`}
+    </div>
+  </div>`;
+}
+
+function pmNum(v){ if(v==null) return null; const s=String(v).trim().replace(',','.'); if(s==='') return null; const n=Number(s); return isNaN(n)?null:n; }
+
+async function pmSaveMetrics(role,from){
+  const keys={manager:['prime_pct','rating_avg'],bar:['bev_pct'],kitchen:['fc_pct','labor_pct']}[role];
+  const metrics={}; keys.forEach(k=>{ const v=pmNum(document.getElementById('pmm-'+k)?.value); if(v!=null) metrics[k]=v; });
+  try{
+    await sbFetch('/rest/v1/bonus_month_results?on_conflict=month,bonus_role',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({month:from,bonus_role:role,metrics,updated_at:new Date().toISOString()})});
+    showToast('Zapisano wyniki ✓'); renderPremia();
+  }catch(e){ showToast('Błąd zapisu: '+String(e.message).slice(0,60),3500,true); }
+}
+
+async function pmApprove(role,from,amount){
+  try{
+    const body={month:from,bonus_role:role,approved:amount!=null,approved_amount:amount,updated_at:new Date().toISOString()};
+    await sbFetch('/rest/v1/bonus_month_results?on_conflict=month,bonus_role',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)});
+    showToast(amount!=null?'Premia zatwierdzona ✓':'Akceptacja cofnięta'); renderPremia();
+  }catch(e){ showToast('Błąd: '+String(e.message).slice(0,60),3500,true); }
+}
+
+function pmOwnerSettings(d,monthKey){
+  const P=d.people;
+  const empOpts=sel=>employees.filter(e=>e.email).map(e=>`<option value="${pmEsc(e.email)}" data-name="${pmEsc(e.name)}" ${sel&&e.email.toLowerCase()===sel.toLowerCase()?'selected':''}>${pmEsc(e.name)}</option>`).join('');
+  const peopleHTML=['manager','bar','kitchen'].map(role=>{
+    const p=P.find(x=>x.bonus_role===role&&x.active);
+    return `
+    <div class="pm-person">
+      <div class="pm-person-h">${PM_ROLES[role]}</div>
+      <select id="pmp-${role}" class="pm-in"><option value="">— wybierz osobę —</option>${empOpts(p?.email)}</select>
+      <div class="pm-fields">
+        <label class="pm-f"><span>Gwarancja netto (zł)</span><input id="pmg-${role}" inputmode="decimal" value="${p?.guarantee_net||''}" placeholder="0"></label>
+        <label class="pm-f"><span>Gwarancja do</span><input id="pmgu-${role}" type="date" value="${p?.guarantee_until||''}"></label>
+      </div>
+      <button class="pm-btn ghost" onclick="pmSavePerson('${role}')">Zapisz</button>
+    </div>`;
+  }).join('');
+  const cm=d.cfg.manager||{}, cb=d.cfg.bar||{}, ck=d.cfg.kitchen||{};
+  const t=(a,i)=>a?.tiers?String(Math.round(a.tiers[i]*1000)/10).replace('.',','):'';
+  const v=x=>x==null?'':String(x).replace('.',',');
+  return `
+  <div class="pm-card">
+    <div class="pm-card-title">Osoby</div>
+    ${peopleHTML}
+  </div>
+  <div class="pm-card">
+    <div class="pm-card-title">Minimum na ${pmEsc(new Date(monthKey+'-01T12:00:00').toLocaleDateString('pl-PL',{month:'long',year:'numeric'}))}</div>
+    <div class="pm-fields">
+      <label class="pm-f"><span>Restauracja (zł brutto)</span><input id="pms-min-m" inputmode="decimal" value="${cm.minima?.[monthKey]??''}"></label>
+      <label class="pm-f"><span>Bar (zł brutto)</span><input id="pms-min-b" inputmode="decimal" value="${cb.minima?.[monthKey]??''}"></label>
+    </div>
+    <div class="pm-card-title" style="margin-top:14px">Progi sprzedaży (%)</div>
+    <div class="pm-fields three">
+      <label class="pm-f"><span>Julia 0–10%</span><input id="pms-m0" inputmode="decimal" value="${t(cm,0)}"></label>
+      <label class="pm-f"><span>10–20%</span><input id="pms-m1" inputmode="decimal" value="${t(cm,1)}"></label>
+      <label class="pm-f"><span>&gt;20%</span><input id="pms-m2" inputmode="decimal" value="${t(cm,2)}"></label>
+      <label class="pm-f"><span>Piotr 0–10%</span><input id="pms-b0" inputmode="decimal" value="${t(cb,0)}"></label>
+      <label class="pm-f"><span>10–20%</span><input id="pms-b1" inputmode="decimal" value="${t(cb,1)}"></label>
+      <label class="pm-f"><span>&gt;20%</span><input id="pms-b2" inputmode="decimal" value="${t(cb,2)}"></label>
+    </div>
+    <div class="pm-card-title" style="margin-top:14px">Progi kosztowe (%)</div>
+    <div class="pm-fields">
+      <label class="pm-f"><span>Prime cost — baza</span><input id="pms-pb" inputmode="decimal" value="${v(cm.prime_base)}" placeholder="do ustalenia"></label>
+      <label class="pm-f"><span>Koszt napojów — baza</span><input id="pms-bb" inputmode="decimal" value="${v(cb.bev_base)}"></label>
+      <label class="pm-f"><span>Food cost — baza</span><input id="pms-fb" inputmode="decimal" value="${v(ck.fc_base)}"></label>
+      <label class="pm-f"><span>Koszt pracy kuchni — baza</span><input id="pms-lb" inputmode="decimal" value="${v(ck.labor_base)}" placeholder="do ustalenia"></label>
+      <label class="pm-f"><span>Limit na osobę (zł)</span><input id="pms-cap" inputmode="decimal" value="${v(cm.cap)}"></label>
+      <label class="pm-f"><span>Bonus za opinie (zł)</span><input id="pms-rb" inputmode="decimal" value="${v(cm.rating_bonus)}"></label>
+    </div>
+    <button class="pm-btn" style="margin-top:12px" onclick="pmSaveSettings('${monthKey}')">Zapisz ustawienia</button>
+  </div>`;
+}
+
+async function pmSavePerson(role){
+  const sel=document.getElementById('pmp-'+role);
+  const email=(sel?.value||'').trim().toLowerCase();
+  if(!email){ showToast('Wybierz osobę',2500,true); return; }
+  const name=sel.options[sel.selectedIndex]?.dataset?.name||'';
+  const g=pmNum(document.getElementById('pmg-'+role)?.value)||0;
+  const gu=document.getElementById('pmgu-'+role)?.value||null;
+  try{
+    await sbFetch(`/rest/v1/bonus_people?bonus_role=eq.${role}&email=neq.${encodeURIComponent(email)}`,{method:'PATCH',allowEmpty:true,body:JSON.stringify({active:false,updated_at:new Date().toISOString()})});
+    await sbFetch('/rest/v1/bonus_people?on_conflict=email',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({email,name,bonus_role:role,guarantee_net:g,guarantee_until:gu||null,active:true,updated_at:new Date().toISOString()})});
+    showToast('Zapisano ✓'); renderPremia();
+  }catch(e){ showToast('Błąd: '+String(e.message).slice(0,60),3500,true); }
+}
+
+async function pmSaveSettings(monthKey){
+  const d=await pmLoad(monthKey);
+  const cm={...(d.cfg.manager||{})}, cb={...(d.cfg.bar||{})}, ck={...(d.cfg.kitchen||{})};
+  const n=id=>pmNum(document.getElementById(id)?.value);
+  const pc=id=>{const x=n(id);return x==null?null:x/100;};
+  const minM=n('pms-min-m'), minB=n('pms-min-b');
+  cm.minima={...(cm.minima||{})}; cb.minima={...(cb.minima||{})};
+  if(minM!=null) cm.minima[monthKey]=minM;
+  if(minB!=null) cb.minima[monthKey]=minB;
+  const tm=[pc('pms-m0'),pc('pms-m1'),pc('pms-m2')], tb=[pc('pms-b0'),pc('pms-b1'),pc('pms-b2')];
+  if(tm.every(x=>x!=null)) cm.tiers=tm;
+  if(tb.every(x=>x!=null)) cb.tiers=tb;
+  cm.prime_base=n('pms-pb'); cb.bev_base=n('pms-bb'); ck.fc_base=n('pms-fb'); ck.labor_base=n('pms-lb');
+  const cap=n('pms-cap'); if(cap!=null){ cm.cap=cap; cb.cap=cap; ck.cap=cap; }
+  const rb=n('pms-rb'); if(rb!=null) cm.rating_bonus=rb;
+  try{
+    const now=new Date().toISOString();
+    await sbFetch('/rest/v1/bonus_settings?on_conflict=bonus_role',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([
+      {bonus_role:'manager',config:cm,updated_at:now},{bonus_role:'bar',config:cb,updated_at:now},{bonus_role:'kitchen',config:ck,updated_at:now}])});
+    showToast('Ustawienia zapisane ✓'); renderPremia();
+  }catch(e){ showToast('Błąd: '+String(e.message).slice(0,60),3500,true); }
+}
+
+/* Karta premii na ekranie głównym */
+async function pmHomeCard(){
+  const host=document.getElementById('hw-premia-slot');
+  if(!host) return;
+  await loadBonusMe();
+  const owner=currentRole==='owner';
+  if(!owner&&!window._bonusMe){ host.remove(); return; }
+  const monthKey=pmMonthKey(new Date());
+  const d=await pmLoad(monthKey).catch(()=>null);
+  if(!d||!d.ok||!document.getElementById('hw-premia-slot')) return;
+  let val, sub;
+  if(owner){
+    const sum=['manager','bar','kitchen'].reduce((a,r)=>a+pmCompute(r,d.cfg[r],d.sales,d.res[r]?.metrics,d.people.find(p=>p.bonus_role===r&&p.active),monthKey).total,0);
+    val=pmMoney(sum); sub='premie zespołu w tym miesiącu';
+  } else {
+    const role=window._bonusMe.bonus_role;
+    const c=pmCompute(role,d.cfg[role],d.sales,d.res[role]?.metrics,window._bonusMe,monthKey);
+    val=pmMoney(c.total);
+    const sp=c.sales_part;
+    sub=sp&&sp.min?(sp.toMin>0?`do minimum brakuje ${pmK(sp.toMin)}`:`+${pmMoney(sp.rate*1000)} za każde 1\u00a0000\u00a0zł`):'część kosztowa po inwentaryzacji';
+  }
+  host.innerHTML=`
+    <div class="hw-admin-mini pm-home" onclick="hbTap(this,'premia')">
+      <div class="hw-admin-mini-label">Premia · ${new Date().toLocaleDateString('pl-PL',{month:'long'})}</div>
+      <div class="hw-admin-mini-val">${val}</div>
+      <div class="hw-admin-mini-sub">${sub}</div>
+    </div>`;
 }
 
 </script>
