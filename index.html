@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v268';
+  var V='osteria-v269';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -2928,6 +2928,7 @@ function getMonthRange(offset){
 
 function fd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
 function pad(n){return String(n).padStart(2,'0');}
+function pad2(n){return String(n).padStart(2,'0');}
 function today(){return fd(new Date());}
 function calcH(s,e){
   const[sh,sm]=s.split(':').map(Number),[eh,em]=e.split(':').map(Number);
