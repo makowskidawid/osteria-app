@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v269';
+  var V='osteria-v270';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -1837,7 +1837,7 @@ body:not(.view-home) .chat-fab {
   animation: countUp .5s cubic-bezier(.2,.8,.2,1) both;
 }
 .clock-date {
-  font-size: 13px; color: rgba(255,255,255,.4); margin-bottom: 32px; letter-spacing: .2px;
+  font-size: 14px; color: rgba(255,255,255,.7); margin-bottom: 32px; letter-spacing: .2px;
   font-family: 'Inter',sans-serif;
   position: relative; z-index: 1;
   animation: fadeInUp .4s cubic-bezier(.2,.8,.2,1) .1s both;
@@ -1901,7 +1901,7 @@ body:not(.view-home) .chat-fab {
   position: relative; z-index: 1;
 }
 .clock-status-label {
-  font-size: 12px; color: rgba(255,255,255,.35); letter-spacing: .2px; margin-bottom: 20px;
+  font-size: 13px; color: rgba(255,255,255,.7); letter-spacing: .2px; margin-bottom: 20px;
   font-family: 'Inter',sans-serif;
   position: relative; z-index: 1;
 }
@@ -2481,7 +2481,7 @@ let availMonthOffset=1; // default: next month
 let workSessions=[], activeSession=null;
 let clockTimerInterval=null;
 // Geofence: Osteria Antonina, Solna 11c, Kołobrzeg
-const GEO_LAT = 54.17659, GEO_LON = 15.57361, GEO_RADIUS = 500; // metry — Solna 11c/2, Kołobrzeg
+const GEO_LAT = 54.180449, GEO_LON = 15.565203, GEO_RADIUS = 150; // metry — Osteria Antonina (punkt zmierzony telefonem w lokalu, 10.12.2026)
 
 /* ═══════════════════════════════════════════════
    SESJA, ODŚWIEŻANIE TOKENU I SYNCHRONIZACJA
@@ -7720,12 +7720,23 @@ function getPosition(){
 async function checkGeofence(){
   try{
     const p=await getPosition();
-    const {latitude:lat,longitude:lon}=p.coords;
+    const {latitude:lat,longitude:lon,accuracy}=p.coords;
     const dist=haversine(lat,lon,GEO_LAT,GEO_LON);
-    return{ok:dist<=GEO_RADIUS,lat,lon,dist:Math.round(dist)};
+    const acc=Math.round(accuracy||0);
+    // tolerancja na niedokładność GPS w budynku, ale nie więcej niż 60 m
+    return{ok:dist<=GEO_RADIUS+Math.min(acc,60),lat,lon,dist:Math.round(dist),acc};
   }catch(e){
     return{ok:false,lat:null,lon:null,dist:null,error:e.message||'Błąd GPS'};
   }
+}
+
+// Właściciel może zegarować z dowolnego miejsca (np. poprawki); reszta tylko w lokalu
+function geoExempt(){ return currentRole==='owner'; }
+function showGeoBlock(geo,what){
+  const why=geo.error
+    ? 'Nie mogę sprawdzić Twojej lokalizacji ('+geo.error+'). Włącz lokalizację dla tej aplikacji w ustawieniach telefonu i spróbuj ponownie.'
+    : 'Jesteś ok. '+geo.dist+' m od restauracji. '+what+' możesz tylko na miejscu.';
+  showConfirmModal({icon:'📍',title:'Nie jesteś w restauracji',subtitle:why+' Jeśli to błąd, zgłoś się do kierownika.',hideConfirm:true});
 }
 
 // Formatowanie czasu elapsed
@@ -8219,9 +8230,10 @@ function showConfirmModal({icon,title,subtitle,confirmText,confirmClass,onConfir
   const el=document.createElement('div');
   el.id='confirm-overlay';
   el.className='modal-overlay active';
-  const okStyle=confirmClass==='danger'?'background:#C0392B;color:#fff;':'background:var(--accent,#2F9E6B);color:#fff;';
+  el.style.cssText='background:rgba(0,0,0,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:10000;';
+  const okStyle=confirmClass==='danger'?'background:#C0392B;color:#fff;':'background:#2F9E6B;color:#fff;';
   el.innerHTML=`<div style="position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:0 0 24px;">
-    <div style="background:var(--bg-card);border-radius:20px;padding:28px 24px 20px;width:calc(100% - 32px);max-width:380px;box-shadow:0 8px 32px rgba(0,0,0,0.5);">
+    <div style="background:#1c1b1f;border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:28px 24px 20px;width:calc(100% - 32px);max-width:380px;box-shadow:0 12px 40px rgba(0,0,0,0.6);">
       <div style="font-size:48px;text-align:center;margin-bottom:12px;">${icon}</div>
       <div style="font-size:20px;font-weight:700;color:var(--text-1);text-align:center;margin-bottom:6px;">${title}</div>
       ${subtitle?`<div style="font-size:14px;color:var(--text-3);text-align:center;margin-bottom:20px;">${subtitle}</div>`:'<div style="margin-bottom:20px;"></div>'}
@@ -8236,7 +8248,14 @@ function showConfirmModal({icon,title,subtitle,confirmText,confirmClass,onConfir
   el.querySelector('[data-cancel]').addEventListener('click',()=>el.remove());
 }
 
+let _clockBusy=false;
 async function doClockin(){
+  if(_clockBusy) return;
+  if(activeSession){showToast('Zmiana już trwa');updateClockUI();return;}
+  _clockBusy=true;
+  try{ await _doClockin(); } finally { _clockBusy=false; }
+}
+async function _doClockin(){
   let emp=getCurrentEmployee();
   if(!emp){
     // Ostatnia szansa — wirtualny profil z sesji
@@ -8255,7 +8274,10 @@ async function doClockin(){
 
   if(btn){btn.disabled=false; updateClockUI();}
 
-  // Pracownik poza restauracją — OSTRZEŻENIE ale pozwalamy zegarować
+  // Poza restauracją (lub brak GPS) — zablokowane, poza właścicielem
+  if(!geoExempt() && geoResult.ok!==true){ showGeoBlock(geoResult,'Zacząć pracę'); return; }
+
+  // Właściciel poza restauracją — tylko ostrzeżenie
   const now=new Date();
   const timeStr=`${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
 
@@ -8271,6 +8293,7 @@ async function doClockin(){
     confirmText:'Tak, zaczynam pracę',
     confirmClass:'',
     onConfirm: async function(){
+      if(activeSession){showToast('Zmiana już trwa');return;}
       const btn2=document.getElementById('btn-clock-main');
       if(btn2){btn2.disabled=true; btn2.innerHTML=`<span style="font-size:12px">Zapisywanie…</span>`;}
       try{
@@ -8312,6 +8335,11 @@ async function doClockout(){
   const mins=Math.round((now-startTime)/60000);
   const h=Math.floor(mins/60), m=mins%60;
   const durStr=h>0?`${h}h ${m}min`:`${m} min`;
+
+  if(!geoExempt()){
+    const g=await checkGeofence();
+    if(g.ok!==true){ showGeoBlock(g,'Zakończyć pracę'); return; }
+  }
 
   showConfirmModal({
     icon:'🔴',
