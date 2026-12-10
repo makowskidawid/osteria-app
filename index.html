@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v288';
+  var V='osteria-v289';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -9765,6 +9765,7 @@ function pmCompute(role, cfg, sales, metrics, person, monthKey){
     parts.push({key:label,label,amount:amt,note:`${pmPct(val)} (próg ${pmPct(base)})`});
   };
   if(role==='manager'){
+    costPart('Koszt pracy (cała restauracja)', cfg.labor_share, cfg.labor_base, metrics.labor_pct, s.net);
     costPart('Prime cost', cfg.prime_share, cfg.prime_base, metrics.prime_pct, s.net);
     if(metrics.rating_avg==null||metrics.rating_avg===''){
       parts.push({key:'rating',label:'Opinie Google',amount:0,pending:true,note:`średnia ≥ ${String(cfg.rating_min||4.7).replace('.',',')} = +${pmMoney(cfg.rating_bonus||0)}`});
@@ -9873,6 +9874,7 @@ function pmCard(role, d, monthKey, opts={}){
       ${(cfg.tiers||[]).map((t,i)=>{const b=[0,...(cfg.bands||[0.1,0.2])];const lab=i<2?`${Math.round(b[i]*100)}–${Math.round(b[i+1]*100)}%`:`>${Math.round(b[2]*100)}%`;return `<div class="pm-tier ${sp.over>=0&&sp.rate===t?'on':''}"><span>${lab}</span><b>${Math.round(t*100)}%</b></div>`;}).join('')}
     </div>
     <div class="pm-foot">Procent od nadwyżki ponad minimum, liczony schodkowo. Minimum = ten sam miesiąc rok wcześniej + ${Math.round((cfg.growth||0.15)*100)}%.</div>`:''}
+    ${c.parts.some(p=>!p.live)?`<div class="pm-foot">Część kosztowa: ${'udział'} × (próg − wynik) × sprzedaż netto działu. Liczy się, gdy wpisany jest próg i wynik miesiąca.</div>`:''}
     ${opts.ownerActions?opts.ownerActions(c):''}
   </div>`;
 }
@@ -9935,7 +9937,7 @@ function pmOwnerActions(role,d,monthKey,c){
   const r=d.res[role]; const m=r?.metrics||{};
   const f=(k,l,ph)=>`<label class="pm-f"><span>${l}</span><input inputmode="decimal" id="pmm-${k}" value="${m[k]??''}" placeholder="${ph}"></label>`;
   let fields='';
-  if(role==='manager') fields=f('prime_pct','Prime cost %','np. 61,5')+f('rating_avg','Średnia nowych opinii','np. 4,8');
+  if(role==='manager') fields=f('labor_pct','Koszt pracy %','np. 31,0')+f('prime_pct','Prime cost %','np. 61,5')+f('rating_avg','Średnia nowych opinii','np. 4,8');
   if(role==='bar') fields=f('bev_pct','Koszt napojów %','np. 23,4');
   if(role==='kitchen') fields=f('fc_pct','Food cost %','np. 29,1')+f('labor_pct','Koszt pracy kuchni %','np. 21,0');
   return `
@@ -9946,7 +9948,9 @@ function pmOwnerActions(role,d,monthKey,c){
       <button class="pm-btn ghost" onclick="pmSaveMetrics('${role}','${d.from}')">Zapisz wyniki</button>
       ${r?.approved
         ?`<button class="pm-btn ghost" onclick="pmApprove('${role}','${d.from}',null)">Cofnij akceptację</button>`
-        :`<button class="pm-btn" onclick="pmApprove('${role}','${d.from}',${Math.round(c.total)})">Zatwierdź ${pmMoney(c.total)}</button>`}
+        :(monthKey<pmMonthKey(new Date())
+          ?`<button class="pm-btn" onclick="pmApprove('${role}','${d.from}',${Math.round(c.total)})">Zatwierdź ${pmMoney(c.total)}</button>`
+          :`<button class="pm-btn ghost" disabled style="opacity:.5">Zatwierdzisz po końcu miesiąca</button>`)}
     </div>
   </div>`;
 }
@@ -9954,10 +9958,10 @@ function pmOwnerActions(role,d,monthKey,c){
 function pmNum(v){ if(v==null) return null; const s=String(v).trim().replace(',','.'); if(s==='') return null; const n=Number(s); return isNaN(n)?null:n; }
 
 async function pmSaveMetrics(role,from){
-  const keys={manager:['prime_pct','rating_avg'],bar:['bev_pct'],kitchen:['fc_pct','labor_pct']}[role];
+  const keys={manager:['labor_pct','prime_pct','rating_avg'],bar:['bev_pct'],kitchen:['fc_pct','labor_pct']}[role];
   const metrics={}; keys.forEach(k=>{ const v=pmNum(document.getElementById('pmm-'+k)?.value); if(v!=null) metrics[k]=v; });
   try{
-    await sbFetch('/rest/v1/bonus_month_results?on_conflict=month,bonus_role',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({month:from,bonus_role:role,metrics,updated_at:new Date().toISOString()})});
+    await sbFetch('/rest/v1/bonus_month_results?on_conflict=month,bonus_role',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({month:from,bonus_role:role,metrics,approved:false,approved_amount:null,updated_at:new Date().toISOString()})});
     showToast('Zapisano wyniki ✓'); renderPremia();
   }catch(e){ showToast('Błąd zapisu: '+String(e.message).slice(0,60),3500,true); }
 }
@@ -10012,6 +10016,7 @@ function pmOwnerSettings(d,monthKey){
     </div>
     <div class="pm-card-title" style="margin-top:14px">Progi kosztowe (%)</div>
     <div class="pm-fields">
+      <label class="pm-f"><span>Koszt pracy (Julia) — max</span><input id="pms-mlb" inputmode="decimal" value="${v(cm.labor_base)}" placeholder="do ustalenia"></label>
       <label class="pm-f"><span>Prime cost — baza</span><input id="pms-pb" inputmode="decimal" value="${v(cm.prime_base)}" placeholder="do ustalenia"></label>
       <label class="pm-f"><span>Koszt napojów — baza</span><input id="pms-bb" inputmode="decimal" value="${v(cb.bev_base)}"></label>
       <label class="pm-f"><span>Food cost — baza</span><input id="pms-fb" inputmode="decimal" value="${v(ck.fc_base)}"></label>
@@ -10028,6 +10033,7 @@ function pmOwnerSettings(d,monthKey){
     </div>
     <div class="pm-card-title" style="margin-top:14px">Udział w oszczędnościach (%)</div>
     <div class="pm-fields">
+      <label class="pm-f"><span>Julia — koszt pracy</span><input id="pms-mls" inputmode="decimal" value="${p(cm.labor_share)}"></label>
       <label class="pm-f"><span>Julia — prime cost</span><input id="pms-ps" inputmode="decimal" value="${p(cm.prime_share)}"></label>
       <label class="pm-f"><span>Piotr — koszt napojów</span><input id="pms-bs" inputmode="decimal" value="${p(cb.bev_share)}"></label>
       <label class="pm-f"><span>Oksana — food cost</span><input id="pms-fs" inputmode="decimal" value="${p(ck.fc_share)}"></label>
@@ -10063,13 +10069,14 @@ async function pmSaveSettings(monthKey){
   const tm=[pc('pms-m0'),pc('pms-m1'),pc('pms-m2')], tb=[pc('pms-b0'),pc('pms-b1'),pc('pms-b2')];
   if(tm.every(x=>x!=null)) cm.tiers=tm;
   if(tb.every(x=>x!=null)) cb.tiers=tb;
-  cm.prime_base=n('pms-pb'); cb.bev_base=n('pms-bb'); ck.fc_base=n('pms-fb'); ck.labor_base=n('pms-lb');
+  cm.prime_base=n('pms-pb'); cm.labor_base=n('pms-mlb'); cb.bev_base=n('pms-bb'); ck.fc_base=n('pms-fb'); ck.labor_base=n('pms-lb');
   const cap=n('pms-cap'); if(cap!=null){ cm.cap=cap; cb.cap=cap; ck.cap=cap; }
   const rb=n('pms-rb'); if(rb!=null) cm.rating_bonus=rb;
   const rm=n('pms-rm'); if(rm!=null) cm.rating_min=rm;
   const gr=pc('pms-gr'); if(gr!=null){ cm.growth=gr; cb.growth=gr; }
   const b0=pc('pms-band0'), b1=pc('pms-band1'); if(b0!=null&&b1!=null&&b1>b0){ cm.bands=[b0,b1]; cb.bands=[b0,b1]; }
   const ps=pc('pms-ps'); if(ps!=null) cm.prime_share=ps;
+  const mls=pc('pms-mls'); if(mls!=null) cm.labor_share=mls;
   const bs=pc('pms-bs'); if(bs!=null) cb.bev_share=bs;
   const fs=pc('pms-fs'); if(fs!=null) ck.fc_share=fs;
   const ls=pc('pms-ls'); if(ls!=null) ck.labor_share=ls;
