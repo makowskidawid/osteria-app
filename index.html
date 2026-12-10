@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v287';
+  var V='osteria-v288';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -9989,6 +9989,7 @@ function pmOwnerSettings(d,monthKey){
   const cm=d.cfg.manager||{}, cb=d.cfg.bar||{}, ck=d.cfg.kitchen||{};
   const t=(a,i)=>a?.tiers?String(Math.round(a.tiers[i]*1000)/10).replace('.',','):'';
   const v=x=>x==null?'':String(x).replace('.',',');
+  const p=x=>x==null?'':String(Math.round(x*1000)/10).replace('.',',');
   return `
   <div class="pm-card">
     <div class="pm-card-title">Osoby</div>
@@ -10002,12 +10003,12 @@ function pmOwnerSettings(d,monthKey){
     </div>
     <div class="pm-card-title" style="margin-top:14px">Progi sprzedaży (%)</div>
     <div class="pm-fields three">
-      <label class="pm-f"><span>Julia 0–10%</span><input id="pms-m0" inputmode="decimal" value="${t(cm,0)}"></label>
-      <label class="pm-f"><span>10–20%</span><input id="pms-m1" inputmode="decimal" value="${t(cm,1)}"></label>
-      <label class="pm-f"><span>&gt;20%</span><input id="pms-m2" inputmode="decimal" value="${t(cm,2)}"></label>
-      <label class="pm-f"><span>Piotr 0–10%</span><input id="pms-b0" inputmode="decimal" value="${t(cb,0)}"></label>
-      <label class="pm-f"><span>10–20%</span><input id="pms-b1" inputmode="decimal" value="${t(cb,1)}"></label>
-      <label class="pm-f"><span>&gt;20%</span><input id="pms-b2" inputmode="decimal" value="${t(cb,2)}"></label>
+      <label class="pm-f"><span>Julia 1. próg</span><input id="pms-m0" inputmode="decimal" value="${t(cm,0)}"></label>
+      <label class="pm-f"><span>2. próg</span><input id="pms-m1" inputmode="decimal" value="${t(cm,1)}"></label>
+      <label class="pm-f"><span>3. próg</span><input id="pms-m2" inputmode="decimal" value="${t(cm,2)}"></label>
+      <label class="pm-f"><span>Piotr 1. próg</span><input id="pms-b0" inputmode="decimal" value="${t(cb,0)}"></label>
+      <label class="pm-f"><span>2. próg</span><input id="pms-b1" inputmode="decimal" value="${t(cb,1)}"></label>
+      <label class="pm-f"><span>3. próg</span><input id="pms-b2" inputmode="decimal" value="${t(cb,2)}"></label>
     </div>
     <div class="pm-card-title" style="margin-top:14px">Progi kosztowe (%)</div>
     <div class="pm-fields">
@@ -10017,6 +10018,20 @@ function pmOwnerSettings(d,monthKey){
       <label class="pm-f"><span>Koszt pracy kuchni — baza</span><input id="pms-lb" inputmode="decimal" value="${v(ck.labor_base)}" placeholder="do ustalenia"></label>
       <label class="pm-f"><span>Limit na osobę (zł)</span><input id="pms-cap" inputmode="decimal" value="${v(cm.cap)}"></label>
       <label class="pm-f"><span>Bonus za opinie (zł)</span><input id="pms-rb" inputmode="decimal" value="${v(cm.rating_bonus)}"></label>
+      <label class="pm-f"><span>Opinie — min. średnia</span><input id="pms-rm" inputmode="decimal" value="${v(cm.rating_min)}"></label>
+      <label class="pm-f"><span>Wzrost minimum r/r (%)</span><input id="pms-gr" inputmode="decimal" value="${p(cm.growth)}"></label>
+    </div>
+    <div class="pm-card-title" style="margin-top:14px">Granice progów sprzedaży (% ponad minimum)</div>
+    <div class="pm-fields">
+      <label class="pm-f"><span>Koniec 1. progu</span><input id="pms-band0" inputmode="decimal" value="${p(cm.bands?.[0])}"></label>
+      <label class="pm-f"><span>Koniec 2. progu</span><input id="pms-band1" inputmode="decimal" value="${p(cm.bands?.[1])}"></label>
+    </div>
+    <div class="pm-card-title" style="margin-top:14px">Udział w oszczędnościach (%)</div>
+    <div class="pm-fields">
+      <label class="pm-f"><span>Julia — prime cost</span><input id="pms-ps" inputmode="decimal" value="${p(cm.prime_share)}"></label>
+      <label class="pm-f"><span>Piotr — koszt napojów</span><input id="pms-bs" inputmode="decimal" value="${p(cb.bev_share)}"></label>
+      <label class="pm-f"><span>Oksana — food cost</span><input id="pms-fs" inputmode="decimal" value="${p(ck.fc_share)}"></label>
+      <label class="pm-f"><span>Oksana — koszt pracy</span><input id="pms-ls" inputmode="decimal" value="${p(ck.labor_share)}"></label>
     </div>
     <button class="pm-btn" style="margin-top:12px" onclick="pmSaveSettings('${monthKey}')">Zapisz ustawienia</button>
   </div>`;
@@ -10051,6 +10066,13 @@ async function pmSaveSettings(monthKey){
   cm.prime_base=n('pms-pb'); cb.bev_base=n('pms-bb'); ck.fc_base=n('pms-fb'); ck.labor_base=n('pms-lb');
   const cap=n('pms-cap'); if(cap!=null){ cm.cap=cap; cb.cap=cap; ck.cap=cap; }
   const rb=n('pms-rb'); if(rb!=null) cm.rating_bonus=rb;
+  const rm=n('pms-rm'); if(rm!=null) cm.rating_min=rm;
+  const gr=pc('pms-gr'); if(gr!=null){ cm.growth=gr; cb.growth=gr; }
+  const b0=pc('pms-band0'), b1=pc('pms-band1'); if(b0!=null&&b1!=null&&b1>b0){ cm.bands=[b0,b1]; cb.bands=[b0,b1]; }
+  const ps=pc('pms-ps'); if(ps!=null) cm.prime_share=ps;
+  const bs=pc('pms-bs'); if(bs!=null) cb.bev_share=bs;
+  const fs=pc('pms-fs'); if(fs!=null) ck.fc_share=fs;
+  const ls=pc('pms-ls'); if(ls!=null) ck.labor_share=ls;
   try{
     const now=new Date().toISOString();
     await sbFetch('/rest/v1/bonus_settings?on_conflict=bonus_role',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([
