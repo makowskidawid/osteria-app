@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v284';
+  var V='osteria-v285';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -7897,9 +7897,13 @@ async function checkGeofence(){
 // Właściciel może zegarować z dowolnego miejsca (np. poprawki); reszta tylko w lokalu
 function geoExempt(){ return currentRole==='owner'; }
 function showGeoBlock(geo,what){
-  const why=geo.error
-    ? 'Nie mogę sprawdzić Twojej lokalizacji ('+geo.error+'). Włącz lokalizację dla tej aplikacji w ustawieniach telefonu i spróbuj ponownie.'
-    : 'Jesteś około '+geo.dist+' m od restauracji. '+what+' możesz tylko na miejscu.';
+  if(geo.error){
+    showConfirmModal({icon:'📍',title:'Brak dostępu do lokalizacji',
+      subtitle:'Telefon nie pozwala aplikacji sprawdzić, gdzie jesteś ('+geo.error+'). iPhone: Ustawienia → Prywatność i ochrona → Usługi lokalizacji → Safari (strony internetowe) → „Podczas używania". Jeśli to nie pomoże: usuń ikonę aplikacji, otwórz stronę w Safari, dodaj ją do ekranu początkowego i wybierz „Zezwól" przy pytaniu o lokalizację. Potem zgłoś się do kierownika.',
+      hideConfirm:true});
+    return;
+  }
+  const why='Jesteś około '+geo.dist+' m od restauracji. '+what+' możesz tylko na miejscu.';
   showConfirmModal({icon:'📍',title:'Nie jesteś w restauracji',subtitle:why+' Jeśli to błąd, zgłoś się do kierownika.',hideConfirm:true});
 }
 
