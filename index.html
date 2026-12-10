@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v282';
+  var V='osteria-v283';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -9497,6 +9497,9 @@ async function renderTardiness(mc){
   const todayStr = today();
   for(const sh of monthShifts){
     if(sh.date > todayStr) continue; // przyszłość pomiń
+    if(sh.shift_type && sh.shift_type!=='work') continue; // OFF / wolne to nie nieobecność
+    if(!sh.start_time) continue;
+    if(sh.date===todayStr && new Date(`${sh.date}T${sh.start_time}`).getTime()+60*60000 > Date.now()) continue; // dzisiejsza zmiana jeszcze trwa lub dopiero się zaczęła
     const hasSession = wSessions.some(s=>s.employee_id===sh.employee_id && s.clock_in?.startsWith(sh.date));
     if(!hasSession){
       const emp = employees.find(e=>e.id===sh.employee_id);
