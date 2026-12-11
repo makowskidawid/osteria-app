@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v296';
+  var V='osteria-v297';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -17,7 +17,7 @@
 })();
 </script>
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#404751">
+<meta name="theme-color" content="#7A1E17">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -29,16 +29,16 @@
 <style>
 :root {
   /* ═══ OSTERIA — bordeaux czerwień z pomarańczowym akcentem ═══ */
-  --brand: #0B70F5;
-  --brand-dark: #464F5A;
-  --brand-light: #2A82F6;
-  --brand-soft: rgba(45,136,255,.18);
-  --brand-mid: rgba(45,136,255,.28);
-  --accent: #2A82F6;
-  --accent-hover: #085BC8;
-  --accent-soft: rgba(45,136,255,.15);
+  --brand: #E03520;
+  --brand-dark: #A01800;
+  --brand-light: #F05030;
+  --brand-soft: rgba(220,50,20,.18);
+  --brand-mid: rgba(220,50,20,.28);
+  --accent: #F05030;
+  --accent-hover: #C03010;
+  --accent-soft: rgba(220,50,20,.15);
   --bg: transparent;
-  --bg-solid: #212325;
+  --bg-solid: #3D0E0C;
   --bg-card: rgba(255,255,255,.07);
   --bg-card2: rgba(255,255,255,.04);
   --surface: rgba(255,255,255,.05);
@@ -52,11 +52,11 @@
   --text-2: rgba(255,255,255,.75);
   --text-3: rgba(255,255,255,.45);
   --danger: #F87171;
-  --danger-bg: rgba(45,136,255,.2);
+  --danger-bg: rgba(220,38,38,.2);
   --warn: #FBBF24;
   --green: #34D399;
   --green-bg: rgba(52,211,153,.15);
-  --red-soft: rgba(45,136,255,.15);
+  --red-soft: rgba(220,38,38,.15);
   --radius: 12px;
   --radius-lg: 16px;
   --font: 'DM Sans', -apple-system, 'Segoe UI', sans-serif;
@@ -71,15 +71,15 @@ body {
 }
 /* ═══ TŁO — bordeaux gradient na wszystkich widokach ═══ */
 body {
-  background: #121314 fixed;
+  background: #200810 fixed;
 }
 body::before {
   content: '';
   position: fixed; inset: 0; pointer-events: none; z-index: 0;
   background:
-    linear-gradient(160deg, #222527 0%, #121314 50%, #0A0A0B 100%),
-    radial-gradient(ellipse 90% 60% at 20% 15%, rgba(0,0,0,0) 0%, transparent 55%),
-    radial-gradient(ellipse 70% 50% at 80% 5%, rgba(0,0,0,0) 0%, transparent 50%);
+    linear-gradient(160deg, #3D1020 0%, #200810 50%, #120408 100%),
+    radial-gradient(ellipse 90% 60% at 20% 15%, rgba(200,60,30,.22) 0%, transparent 55%),
+    radial-gradient(ellipse 70% 50% at 80% 5%, rgba(150,30,50,.3) 0%, transparent 50%);
 }
 
 /* Wrappery widoków — zawsze transparent */
@@ -91,21 +91,21 @@ body::before {
   min-height: 100dvh; height: 100dvh;
   display: flex; flex-direction: column; align-items: stretch; justify-content: space-between;
   padding: 0; position: relative; overflow: hidden;
-  background: #121314;
+  background: #200810;
 }
 
 /* Gradient logowania — ciepłe bordo */
 .auth-bg-gradient {
   position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(160deg, #222527 0%, #121314 50%, #0A0A0B 100%);
+  background: linear-gradient(160deg, #3D1020 0%, #200810 50%, #120408 100%);
 }
 .auth-bg-gradient::before {
   content: '';
   position: absolute; inset: 0;
   background:
-    radial-gradient(ellipse 90% 60% at 20% 15%, rgba(0,0,0,0) 0%, transparent 55%),
-    radial-gradient(ellipse 70% 50% at 80% 5%, rgba(0,0,0,0) 0%, transparent 50%),
-    radial-gradient(ellipse 60% 40% at 50% 95%, rgba(0,0,0,0) 0%, transparent 50%);
+    radial-gradient(ellipse 90% 60% at 20% 15%, rgba(200,60,30,.22) 0%, transparent 55%),
+    radial-gradient(ellipse 70% 50% at 80% 5%, rgba(150,30,50,.3) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 40% at 50% 95%, rgba(240,180,100,.06) 0%, transparent 50%);
 }
 .auth-bg-pattern { display: none; }
 
@@ -126,17 +126,17 @@ body::before {
   display: flex; align-items: center; justify-content: center;
   margin: 0 auto 20px;
   position: relative;
-  background: rgba(45,136,255,.15);
-  border: 2px solid rgba(45,136,255,.35);
+  background: rgba(240,90,40,.15);
+  border: 2px solid rgba(240,90,40,.35);
 }
 .auth-logo-wrap::before {
   content: '';
   position: absolute; inset: -8px; border-radius: 50%;
-  border: 1px solid rgba(45,136,255,.12);
+  border: 1px solid rgba(240,90,40,.12);
 }
 .auth-logo-wrap::after { display: none; }
 .auth-logo-monogram {
-  font-size: 32px; font-weight: 800; color: #227EF6;
+  font-size: 32px; font-weight: 800; color: #F05A28;
   letter-spacing: -1.5px; line-height: 1;
 }
 .auth-logo-wrap img {
@@ -145,7 +145,7 @@ body::before {
 .auth-avatar-icon {
   display: block;
   width: 44px; height: 44px; opacity: .9;
-  stroke: #227EF6;
+  stroke: #F05A28;
 }
 
 /* Nazwa restauracji — duży, biały */
@@ -193,13 +193,13 @@ body::before {
   border-bottom: 1.5px solid rgba(255,255,255,.10);
   border-radius: 0;
   font-size: 17px; font-weight: 600; font-family: var(--font); outline: none;
-  color: #fff; caret-color: #0A69E6;
+  color: #fff; caret-color: #C85A28;
   background: transparent;
   transition: border-color .2s;
 }
 .field input::placeholder { color: rgba(255,255,255,.12); }
 .field input:focus {
-  border-bottom-color: #227EF6;
+  border-bottom-color: #F05A28;
   background: transparent;
   box-shadow: none;
 }
@@ -213,20 +213,20 @@ body::before {
 /* Przycisk — gradient Osterii, pełna szerokość */
 .btn-login {
   width: 100%; padding: 16px;
-  background: linear-gradient(135deg, #227EF6 0%, #0960D1 100%);
+  background: linear-gradient(135deg, #F05A28 0%, #C0391A 100%);
   color: white; border: none; border-radius: 50px;
   font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 24px;
   font-family: var(--font); letter-spacing: .3px; transition: all .18s;
-  box-shadow: 0 8px 28px rgba(45,136,255,.4);
+  box-shadow: 0 8px 28px rgba(240,90,40,.4);
   text-transform: uppercase;
 }
-.btn-login:active { transform: scale(.97); box-shadow: 0 4px 14px rgba(45,136,255,.3); }
+.btn-login:active { transform: scale(.97); box-shadow: 0 4px 14px rgba(240,90,40,.3); }
 
 .auth-err {
   color: #FCA5A5; font-size: 12px; margin-top: 12px; text-align: center;
   display: none; padding: 10px;
-  background: rgba(45,136,255,.12); border-radius: 10px;
-  border: 1px solid rgba(45,136,255,.2);
+  background: rgba(239,68,68,.12); border-radius: 10px;
+  border: 1px solid rgba(239,68,68,.2);
 }
 
 /* ─── App shell ─── */
@@ -299,8 +299,8 @@ body.view-home .bnav {
 body.view-home .bnav-item { color: rgba(255,255,255,.4); }
 body.view-home .bnav-item svg { stroke: rgba(255,255,255,.4); }
 body.view-home .bnav-item.active { color: #fff; font-weight: 600; }
-body.view-home .bnav-item.active svg { stroke: #1B79F5; }
-body.view-home .bnav-item.active .bnav-icon-wrap { background: rgba(45,136,255,.2); border-radius: 14px; }
+body.view-home .bnav-item.active svg { stroke: #E05030; }
+body.view-home .bnav-item.active .bnav-icon-wrap { background: rgba(200,50,35,.2); border-radius: 14px; }
 
 .header-brand { font-size: 15px; font-weight: 800; flex: 1; letter-spacing: -.5px; color: var(--text); display: flex; align-items: center; gap: 6px; transition: color .2s; }
 .header-brand em { color: var(--text-3); font-style: normal; font-weight: 400; transition: color .2s; }
@@ -398,8 +398,8 @@ body.view-home .bnav-item.active .bnav-icon-wrap { background: rgba(45,136,255,.
   transform: translate(-50%, -50%);
   width: 100vw; height: 80vw;
   background:
-    radial-gradient(ellipse 80% 60% at 50% 50%, rgba(0,0,0,0) 0%, transparent 65%),
-    radial-gradient(ellipse 50% 40% at 50% 50%, rgba(0,0,0,0) 0%, transparent 50%);
+    radial-gradient(ellipse 80% 60% at 50% 50%, rgba(220,90,30,.28) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 40% at 50% 50%, rgba(240,120,40,.12) 0%, transparent 50%);
   pointer-events: none; z-index: 0;
 }
 
@@ -422,7 +422,7 @@ body.view-home .bnav-item.active .bnav-icon-wrap { background: rgba(45,136,255,.
 }
 .hw-hero-avatar {
   width: 42px; height: 42px; border-radius: 50%;
-  background: linear-gradient(145deg, #0962D7, #444C57);
+  background: linear-gradient(145deg, #C03020, #8B1A10);
   display: flex; align-items: center; justify-content: center;
   font-size: 15px; font-weight: 700; color: #fff;
   flex-shrink: 0; cursor: pointer;
@@ -932,7 +932,7 @@ body.view-home .bnav-item.active .bnav-icon-wrap { background: rgba(45,136,255,.
 }
 .hw-banner:active { transform: scale(.96); }
 .hw-banner-clock {
-  background: linear-gradient(145deg, rgba(255,160,30,.22) 0%, rgba(45,136,255,.14) 60%, rgba(45,136,255,.10) 100%);
+  background: linear-gradient(145deg, rgba(255,160,30,.22) 0%, rgba(220,70,10,.14) 60%, rgba(160,30,5,.10) 100%);
   border: 1px solid rgba(255,170,60,.30);
   box-shadow: 0 8px 32px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.08) inset;
 }
@@ -1029,7 +1029,7 @@ body.view-home .bnav-item.active .bnav-icon-wrap { background: rgba(45,136,255,.
   position: fixed; right: 18px; z-index: 200;
   bottom: calc(max(env(safe-area-inset-bottom), 12px) + 70px);
   width: 54px; height: 54px; border-radius: 50%;
-  background: #434B55;
+  background: #7B1D2E;
   box-shadow: 0 4px 20px rgba(0,0,0,.4), 0 1px 4px rgba(0,0,0,.3);
   display: flex; align-items: center; justify-content: center;
   cursor: pointer; border: none; outline: none;
@@ -1176,7 +1176,7 @@ body:not(.view-home) .chat-fab {
   color: #fff; background: var(--danger); border-radius: 8px;
   width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; font-size: 13px;
 }
-.sw-dh-day.sw-wknd .sw-dh-num { color: rgba(45,136,255,.45); }
+.sw-dh-day.sw-wknd .sw-dh-num { color: rgba(252,165,165,.45); }
 
 /* Lista pracowników */
 .sw-list { display: flex; flex-direction: column; gap: 2px; }
@@ -1213,7 +1213,7 @@ body:not(.view-home) .chat-fab {
 
 .sw-tile.sw-empty { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.07); }
 .sw-tile.sw-empty.sw-wknd { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.05); }
-.sw-tile.sw-empty.sw-tod  { background: rgba(45,136,255,.1); border: 1px solid rgba(45,136,255,.25); }
+.sw-tile.sw-empty.sw-tod  { background: rgba(200,50,30,.1); border: 1px solid rgba(200,50,30,.25); }
 .sw-plus { font-size: 16px; color: rgba(255,255,255,.5); line-height: 1; font-weight: 300; }
 
 .sw-tile.sw-has {
@@ -1223,13 +1223,13 @@ body:not(.view-home) .chat-fab {
   content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
   background: rgba(255,255,255,.35);
 }
-.sw-tile.sw-has.sw-wknd { background: rgba(45,136,255,.35); border-color: rgba(45,136,255,.5); }
-.sw-tile.sw-has.sw-tod  { background: rgba(45,136,255,.5); border-color: rgba(45,136,255,.7); box-shadow: 0 2px 12px rgba(45,136,255,.3); }
+.sw-tile.sw-has.sw-wknd { background: rgba(200,50,30,.35); border-color: rgba(200,50,30,.5); }
+.sw-tile.sw-has.sw-tod  { background: rgba(200,50,30,.5); border-color: rgba(200,50,30,.7); box-shadow: 0 2px 12px rgba(200,50,30,.3); }
 .sw-time { font-size: 8px; font-weight: 700; color: #fff; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; max-width: 54px; text-align: center; }
 .sw-hrs  { font-size: 7px; color: rgba(255,255,255,.5); margin-top: 1px; }
 
 .sw-tile.sw-off { background: rgba(255,255,255,.03); border: 1px dashed rgba(255,255,255,.12); }
-.sw-off-x { font-size: 10px; color: rgba(45,136,255,.5); font-weight: 700; }
+.sw-off-x { font-size: 10px; color: rgba(252,165,165,.5); font-weight: 700; }
 .sw-tile.sw-off-soft { background: rgba(255,255,255,.03); border: 1px dashed rgba(255,255,255,.1); cursor: pointer; }
 .sw-off-label { font-size: 8px; color: rgba(255,255,255,.3); font-weight: 600; letter-spacing: .3px; text-transform: lowercase; }
 .sw-tile.sw-type-off { background: rgba(80,80,80,.18); }
@@ -1261,12 +1261,12 @@ body:not(.view-home) .chat-fab {
 }
 .sm-dot:active { transform: scaleY(1.4); opacity: .8; }
 .sm-dot-empty { background: rgba(255,255,255,.07); }
-.sm-dot-we-empty { background: rgba(45,136,255,.07); }
-.sm-dot-tod-empty { background: rgba(45,136,255,.15); outline: 1px solid rgba(45,136,255,.3); }
+.sm-dot-we-empty { background: rgba(200,50,30,.07); }
+.sm-dot-tod-empty { background: rgba(200,50,30,.15); outline: 1px solid rgba(200,50,30,.3); }
 .sm-dot-on { background: rgba(255,255,255,.7); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
 .sm-dot-we.sm-dot-on { background: #FCA5A5; }
-.sm-dot-tod.sm-dot-on { background: #fff; box-shadow: 0 1px 8px rgba(45,136,255,.5); outline: 1px solid var(--danger); }
-.sm-dot-off { background: rgba(45,136,255,.25); }
+.sm-dot-tod.sm-dot-on { background: #fff; box-shadow: 0 1px 8px rgba(200,50,30,.5); outline: 1px solid var(--danger); }
+.sm-dot-off { background: rgba(220,38,38,.25); }
 
 /* ── stare klasy (nieużywane, zostają) ── */
 .emp-cards-list { display: flex; flex-direction: column; gap: 8px; padding: 0 16px 16px; }
@@ -1305,12 +1305,12 @@ body:not(.view-home) .chat-fab {
 .esc-day.has-shift::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:rgba(255,255,255,.2); }
 .esc-day-time { font-size:9px; font-weight:700; color:#fff; letter-spacing:-.1px; white-space:nowrap; }
 .esc-day-hrs { font-size:8px; color:rgba(255,255,255,.5); font-weight:500; margin-top:1px; }
-.esc-day.weekend.empty { background:rgba(45,136,255,.04); border-color:rgba(45,136,255,.1); }
-.esc-day.weekend.has-shift { background:rgba(45,136,255,.16); border-color:rgba(45,136,255,.28); }
+.esc-day.weekend.empty { background:rgba(200,50,30,.04); border-color:rgba(200,50,30,.1); }
+.esc-day.weekend.has-shift { background:rgba(200,50,30,.16); border-color:rgba(200,50,30,.28); }
 .esc-day.weekend.has-shift .esc-day-time { color:#FCA5A5; }
-.esc-day.today-col.has-shift { background:rgba(45,136,255,.22); border-color:rgba(45,136,255,.45); box-shadow:0 2px 10px rgba(45,136,255,.2); }
-.esc-day.today-col.empty { border-color:rgba(45,136,255,.22); }
-.esc-day.unavail-day { background:rgba(45,136,255,.06); border:1px dashed rgba(45,136,255,.2); }
+.esc-day.today-col.has-shift { background:rgba(200,50,30,.22); border-color:rgba(200,50,30,.45); box-shadow:0 2px 10px rgba(200,50,30,.2); }
+.esc-day.today-col.empty { border-color:rgba(200,50,30,.22); }
+.esc-day.unavail-day { background:rgba(220,38,38,.06); border:1px dashed rgba(220,38,38,.2); }
 .esc-day-unavail-x { font-size:11px; color:#FCA5A5; font-weight:600; }
 .sched-tbl {
   width: 100%; border-collapse: collapse; min-width: 480px;
@@ -1329,10 +1329,10 @@ body:not(.view-home) .chat-fab {
 .sched-tbl thead th.th-day .dn { font-size: 16px; font-weight: 700; color: #fff; display: block; margin-top: 1px; letter-spacing: -.3px; text-transform: none; }
 .sched-tbl thead th.th-day.today { background: rgba(255,255,255,.10); color: white; }
 .sched-tbl thead th.th-day.today .dn { color: white; }
-.sched-tbl thead th.th-day.weekend { background: rgba(45,136,255,.15); color: var(--danger); }
+.sched-tbl thead th.th-day.weekend { background: rgba(220,38,38,.15); color: var(--danger); }
 .sched-tbl thead th.th-day.weekend .dn { color: var(--danger); }
-.td-day-cell.weekend { background: rgba(45,136,255,.06); }
-.td-day-cell.weekend:hover { background: rgba(45,136,255,.15); }
+.td-day-cell.weekend { background: rgba(220,38,38,.06); }
+.td-day-cell.weekend:hover { background: rgba(220,38,38,.15); }
 .td-day-cell.weekend .shift-chip { background: var(--danger); box-shadow: none; }
 .td-day-cell.weekend .shift-cost-lbl { color: var(--danger); }
 .sched-tbl thead th.th-sum { min-width: 70px; text-align: right; padding-right: 14px; }
@@ -1423,7 +1423,7 @@ body:not(.view-home) .chat-fab {
   justify-content: center; font-size: 15px; font-weight: 600; flex-shrink: 0;
   background: rgba(255,255,255,.07); color: #fff;
 }
-.avail-day-row.unavail .avail-day-num { background: rgba(45,136,255,.3); color: #FCA5A5; }
+.avail-day-row.unavail .avail-day-num { background: rgba(220,38,38,.3); color: #FCA5A5; }
 .avail-day-row.blocked .avail-day-num { background: rgba(255,255,255,.06); color: rgba(255,255,255,.3); }
 .avail-day-info { flex: 1; }
 .avail-day-name { font-size: 13px; font-weight: 600; color: #fff; }
@@ -1486,7 +1486,7 @@ body:not(.view-home) .chat-fab {
   white-space: nowrap;
 }
 .abadge-yes { background: rgba(52,211,153,.18); color: var(--green); }
-.abadge-no { background: rgba(45,136,255,.18); color: var(--danger); }
+.abadge-no { background: rgba(220,38,38,.18); color: var(--danger); }
 .abadge-none { background: rgba(255,255,255,.07); color: rgba(255,255,255,.4); border: 1px solid rgba(255,255,255,.1); }
 
 /* ─── Blocked panel manager ─── */
@@ -1514,7 +1514,7 @@ body:not(.view-home) .chat-fab {
   display: flex; align-items: center; justify-content: center;
 }
 .adc.avail-yes { background: rgba(52,211,153,.18); color: #34D399; font-weight: 700; }
-.adc.avail-no { background: rgba(45,136,255,.2); color: #FCA5A5; font-weight: 700; }
+.adc.avail-no { background: rgba(220,38,38,.2); color: #FCA5A5; font-weight: 700; }
 .adc.adc-empty { cursor: default; }
 .adc.adc-past { color: rgba(255,255,255,.10); cursor: default; }
 .adc.adc-blocked { background: rgba(255,255,255,.05); color: rgba(255,255,255,.2); cursor: not-allowed; }
@@ -1567,8 +1567,8 @@ body:not(.view-home) .chat-fab {
 }
 .mtd-day:hover { background: rgba(255,255,255,.04); }
 .mtd-day.mtoday-cell { background: rgba(255,255,255,.06); }
-.mtd-day.mweekend { background: rgba(45,136,255,.06); }
-.month-tbl thead th.mth-day.mweekend-h { background: rgba(45,136,255,.15); color: var(--danger); }
+.mtd-day.mweekend { background: rgba(220,38,38,.06); }
+.month-tbl thead th.mth-day.mweekend-h { background: rgba(220,38,38,.15); color: var(--danger); }
 .month-tbl thead th.mth-day.mweekend-h .mdn { color: var(--danger); }
 .mtd-day.mweekend .mchip { background: var(--danger); }
 .mchip { display: inline-block; background: rgba(255,255,255,.2); color: white; font-size: 8px; font-weight: 600; padding: 2px 4px; border-radius: 3px; white-space: nowrap; }
@@ -1614,7 +1614,7 @@ body:not(.view-home) .chat-fab {
 .aday.yes .aday-circle { border-color: var(--green); background: var(--green); color: white; }
 .aday.no .aday-circle { border-color: var(--danger); background: var(--danger); color: white; }
 .aday.yes { background: rgba(52,211,153,.15); }
-.aday.no { background: rgba(45,136,255,.15); }
+.aday.no { background: rgba(220,38,38,.15); }
 
 /* ─── Dashboard ─── */
 .dash-wrap { padding: 12px 16px; }
@@ -1744,7 +1744,7 @@ body:not(.view-home) .chat-fab {
 .mrow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .modal-actions { display: flex; gap: 6px; margin-top: 18px; }
 .mbtn-cancel { padding: 11px 14px; background: rgba(255,255,255,.08); color: rgba(255,255,255,.65); border: 1px solid rgba(255,255,255,.1); border-radius: var(--radius); font-size: 13px; font-weight: 500; cursor: pointer; font-family: var(--font); }
-.mbtn-delete { flex: 1; padding: 11px; background: rgba(45,136,255,.2); color: var(--danger); border: 1px solid rgba(45,136,255,.3); border-radius: var(--radius); font-size: 13px; font-weight: 600; cursor: pointer; font-family: var(--font); }
+.mbtn-delete { flex: 1; padding: 11px; background: rgba(220,38,38,.2); color: var(--danger); border: 1px solid rgba(220,38,38,.3); border-radius: var(--radius); font-size: 13px; font-weight: 600; cursor: pointer; font-family: var(--font); }
 .mbtn-save { flex: 2; padding: 11px; background: var(--accent); color: white; border: none; border-radius: var(--radius); font-size: 13px; font-weight: 600; cursor: pointer; font-family: var(--font); transition: background .12s; }
 .mbtn-save:hover { background: var(--accent-hover); }
 .cost-preview { background: rgba(255,255,255,.07); border-radius: var(--radius); padding: 10px 12px; font-size: 12px; color: rgba(255,255,255,.55); margin-top: 4px; display: none; border: 1px solid rgba(255,255,255,.1); }
@@ -1760,7 +1760,7 @@ body:not(.view-home) .chat-fab {
   max-width: 90vw; white-space: normal; text-align: center; line-height: 1.4;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-.toast.toast-err { background: rgba(45,136,255,.92); border-color: rgba(45,136,255,.3); }
+.toast.toast-err { background: rgba(180,20,30,.92); border-color: rgba(255,100,100,.3); }
 
 /* ─── Geo Error Overlay — środek ekranu ─── */
 .geo-error-overlay {
@@ -1775,8 +1775,8 @@ body:not(.view-home) .chat-fab {
 }
 .geo-error-overlay.show { opacity: 1; pointer-events: auto; }
 .geo-error-card {
-  background: #191B1C;
-  border: 1px solid rgba(45,136,255,.3);
+  background: #2A0E18;
+  border: 1px solid rgba(248,113,113,.3);
   border-radius: 24px;
   padding: 32px 28px 24px;
   text-align: center;
@@ -1788,8 +1788,8 @@ body:not(.view-home) .chat-fab {
 .geo-error-overlay.show .geo-error-card { transform: scale(1) translateY(0); }
 .geo-error-icon {
   width: 64px; height: 64px; border-radius: 50%;
-  background: rgba(45,136,255,.2);
-  border: 2px solid rgba(45,136,255,.4);
+  background: rgba(220,38,38,.2);
+  border: 2px solid rgba(248,113,113,.4);
   display: flex; align-items: center; justify-content: center;
   margin: 0 auto 20px;
   font-size: 28px;
@@ -1799,7 +1799,7 @@ body:not(.view-home) .chat-fab {
   font-family: 'Inter',sans-serif;
 }
 .geo-error-msg {
-  font-size: 14px; color: rgba(45,136,255,.6); line-height: 1.55; margin-bottom: 24px;
+  font-size: 14px; color: rgba(245,232,236,.6); line-height: 1.55; margin-bottom: 24px;
   font-family: 'Inter',sans-serif;
 }
 .geo-error-btn {
@@ -1869,13 +1869,13 @@ body:not(.view-home) .chat-fab {
 .clock-btn-round svg { width: 30px; height: 30px; }
 
 .clock-btn-round.state-idle {
-  background: linear-gradient(145deg, #207DF6, #095ECD); color: white;
-  box-shadow: 0 8px 36px rgba(45,136,255,.55), 0 2px 8px rgba(0,0,0,.3);
+  background: linear-gradient(145deg, #E8402E, #B82E1E); color: white;
+  box-shadow: 0 8px 36px rgba(200,50,30,.55), 0 2px 8px rgba(0,0,0,.3);
   animation: idle-pulse 3s ease-in-out infinite;
 }
 @keyframes idle-pulse {
-  0%,100% { box-shadow: 0 8px 36px rgba(45,136,255,.55), 0 2px 8px rgba(0,0,0,.3); }
-  50% { box-shadow: 0 8px 48px rgba(45,136,255,.8), 0 2px 12px rgba(0,0,0,.35); }
+  0%,100% { box-shadow: 0 8px 36px rgba(200,50,30,.55), 0 2px 8px rgba(0,0,0,.3); }
+  50% { box-shadow: 0 8px 48px rgba(200,50,30,.8), 0 2px 12px rgba(0,0,0,.35); }
 }
 .clock-btn-round.state-idle svg { stroke: none; fill: white; }
 
@@ -1891,8 +1891,8 @@ body:not(.view-home) .chat-fab {
 }
 
 .clock-btn-round.state-break {
-  background: linear-gradient(145deg, #207DF6, #095ECD); color: white;
-  box-shadow: 0 8px 36px rgba(45,136,255,.5), 0 2px 8px rgba(0,0,0,.3);
+  background: linear-gradient(145deg, #E8402E, #B82E1E); color: white;
+  box-shadow: 0 8px 36px rgba(200,50,30,.5), 0 2px 8px rgba(0,0,0,.3);
 }
 .clock-btn-round.state-break svg { stroke: white; fill: none; stroke-width: 2; }
 .clock-btn-round:disabled { opacity: .45; cursor: not-allowed; }
@@ -1918,8 +1918,8 @@ body:not(.view-home) .chat-fab {
   transition: background .18s, transform .12s; letter-spacing: -.1px;
 }
 .clock-sec-btn:active { transform: scale(.96); background: rgba(255,255,255,.14); }
-.clock-sec-btn.danger { border-color: rgba(45,136,255,.35); color: rgba(45,136,255,.9); background: rgba(45,136,255,.1); }
-.clock-sec-btn.danger:active { background: rgba(45,136,255,.2); }
+.clock-sec-btn.danger { border-color: rgba(220,38,38,.35); color: rgba(252,165,165,.9); background: rgba(220,38,38,.1); }
+.clock-sec-btn.danger:active { background: rgba(220,38,38,.2); }
 
 .clock-geo-status {
   font-size: 13px; font-weight: 600; margin-top: 16px;
@@ -1942,7 +1942,7 @@ body:not(.view-home) .chat-fab {
   to   { opacity: 1; transform: translateY(0); }
 }
 .clock-geo-ok { color: #4ADE80; }
-.clock-geo-err { color: rgba(45,136,255,.95); }
+.clock-geo-err { color: rgba(252,165,165,.95); }
 .clock-geo-loading { color: rgba(255,255,255,.4); }
 
 /* Reszta widoku — przezroczysta sekcja */
@@ -2021,7 +2021,7 @@ body:not(.view-home) .chat-fab {
 .sem-input { width: 100%; box-sizing: border-box; min-width: 0; }
 .sem-actions { display: flex; gap: 10px; padding-top: 4px; }
 .sem-btn-save { flex: 1; background: var(--brand); color: white; border: none; border-radius: 8px; padding: 12px; font-size: 14px; font-weight: 600; font-family: var(--font); cursor: pointer; }
-.sem-btn-del { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(45,136,255,.3); border-radius: 8px; padding: 12px 16px; font-size: 14px; font-weight: 600; font-family: var(--font); cursor: pointer; }
+.sem-btn-del { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(239,68,68,.3); border-radius: 8px; padding: 12px 16px; font-size: 14px; font-weight: 600; font-family: var(--font); cursor: pointer; }
 
 /* ─── Chat zespołowy ─── */
 .chat-screen { display: flex; flex-direction: column; height: 100%; }
@@ -2085,7 +2085,7 @@ body:not(.view-home) .chat-fab {
   width: 42px; height: 42px; border-radius: 50%; background: var(--brand);
   border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
   flex-shrink: 0; transition: all .15s; color: white;
-  box-shadow: 0 2px 10px rgba(45,136,255,.35);
+  box-shadow: 0 2px 10px rgba(123,29,46,.35);
 }
 .chat-send-btn:active { transform: scale(.93); }
 .chat-send-btn svg { width: 17px; height: 17px; stroke: white; fill: none; stroke-width: 2; }
@@ -2305,7 +2305,7 @@ body:not(.view-home) .chat-fab {
 .pm-sum b { font-size:18px; color:#fff; }
 .pm-tabs { display:flex; gap:6px; margin-bottom:12px; overflow-x:auto; }
 .pm-tab { flex:1; padding:8px 10px; border-radius:10px; border:none; background:rgba(255,255,255,.06); color:var(--text-2); font-family:var(--font); font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
-.pm-tab.on { background:#fff; color:#121314; }
+.pm-tab.on { background:#fff; color:#200810; }
 .pm-owner { margin-top:14px; padding-top:12px; border-top:1px solid var(--border-2); }
 .pm-owner-h { font-size:11px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:var(--text-3); margin-bottom:8px; }
 .pm-fields { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
@@ -2344,149 +2344,6 @@ body:not(.view-home) .chat-fab {
 details.pm-owner summary { margin-bottom:0; }
 details.pm-owner[open] summary { margin-bottom:10px; }
 .pm-row-sub { font-size:10px; font-weight:500; color:var(--text-3); margin-top:2px; }
-
-/* ═══════════════════════════════════════════════════════════
-   MOTYW "FB" — ciemny, w stylu Facebooka (niebieski akcent, karty, płaski pasek)
-   Wyłączenie awaryjne: localStorage.osteria_theme='old' (stary wygląd bordo nie jest już dostępny — patrz v295)
-═══════════════════════════════════════════════════════════ */
-:root {
-  --brand:#2D88FF; --brand-dark:#1B74E4; --brand-light:#4599FF;
-  --brand-soft:rgba(45,136,255,.18); --brand-mid:rgba(45,136,255,.30);
-  --accent:#2D88FF; --accent-hover:#1B74E4; --accent-soft:rgba(45,136,255,.16);
-  --bg-solid:#18191A; --bg-card:#242526; --bg-card2:#2C2D2E; --surface:#242526;
-  --border:#3E4042; --border-2:#313233;
-  --card-shadow:0 1px 2px rgba(0,0,0,.35);
-  --glass:#242526; --glass-blur:none;
-  --text:#E4E6EB; --text-1:#E4E6EB; --text-2:#B0B3B8; --text-3:#8A8D91;
-  --danger:#F3425F; --danger-bg:rgba(243,66,95,.16);
-  --warn:#F7B928; --green:#45BD62; --green-bg:rgba(69,189,98,.16);
-  --radius:8px; --radius-lg:12px;
-  --font:'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
-  --shadow-sm:0 1px 2px rgba(0,0,0,.35); --shadow:0 2px 8px rgba(0,0,0,.4);
-}
-body { background:#18191A !important; font-family:var(--font); }
-body::before { display:none !important; }
-#auth-screen, .auth-bg-gradient { background:#18191A !important; }
-.auth-bg-gradient::before { display:none !important; }
-.auth-logo-wrap { background:rgba(45,136,255,.14) !important; border-color:rgba(45,136,255,.45) !important; }
-.auth-logo-monogram { color:#2D88FF !important; }
-.btn-login { background:#2D88FF !important; border-radius:8px !important; box-shadow:none !important; font-weight:700; }
-
-/* Górny pasek — płaski, jak w FB */
-#sub-topbar {
-  background:#242526 !important; border-bottom:1px solid #3E4042;
-  padding:calc(env(safe-area-inset-top) + 8px) 14px 8px !important; box-shadow:0 1px 2px rgba(0,0,0,.3);
-}
-.sub-topbar-brand { color:#2D88FF !important; font-size:22px !important; font-weight:800 !important; letter-spacing:-.6px !important; }
-.sub-topbar-brand em { color:#2D88FF !important; font-weight:800 !important; font-size:22px !important; }
-.sub-topbar-dot { display:none !important; }
-.sub-topbar-role { display:none !important; }
-.sub-topbar-avatar { width:38px; height:38px; background:#3A3B3C !important; border:none !important; color:#E4E6EB !important; }
-.main { padding-top:calc(env(safe-area-inset-top) + 58px); }
-
-/* Okrągłe przyciski akcji w pasku (dzwonek, czat) */
-.fb-iconbtn { position:relative; width:38px; height:38px; border-radius:50%; background:#3A3B3C; border:none; display:flex; align-items:center; justify-content:center; cursor:pointer; color:#E4E6EB; padding:0; }
-.fb-iconbtn svg { width:20px; height:20px; stroke:#E4E6EB; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-.fb-iconbtn:active { background:#4E4F50; }
-.fb-badge { position:absolute; top:-3px; right:-3px; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#F3425F; color:#fff; font-size:11px; font-weight:700; display:none; align-items:center; justify-content:center; border:2px solid #242526; box-sizing:content-box; line-height:1; }
-.fb-badge.on { display:flex; }
-
-/* Dolny pasek — płaski, pełna szerokość, aktywna zakładka z niebieską kreską */
-.bnav, body.view-home .bnav {
-  left:0 !important; right:0 !important; bottom:0 !important; border-radius:0 !important;
-  height:calc(56px + env(safe-area-inset-bottom)) !important; padding:0 0 env(safe-area-inset-bottom) !important;
-  background:#242526 !important; border:none !important; border-top:1px solid #3E4042 !important;
-  box-shadow:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
-}
-.bnav-item, body.view-home .bnav-item { color:#B0B3B8 !important; font-size:10px; }
-.bnav-item svg, body.view-home .bnav-item svg { stroke:#B0B3B8 !important; }
-.bnav-item.active, body.view-home .bnav-item.active { color:#2D88FF !important; }
-.bnav-item.active svg, body.view-home .bnav-item.active svg { stroke:#2D88FF !important; }
-.bnav-item.active::after { content:''; position:absolute; top:0; left:18%; right:18%; height:3px; border-radius:0 0 3px 3px; background:#2D88FF; }
-.bnav-item.active .bnav-icon-wrap { background:transparent !important; }
-.bnav-icon-wrap { width:44px; height:30px; }
-.main { padding-bottom:calc(56px + env(safe-area-inset-bottom) + 16px); }
-.bnav-badge, .chat-fab-badge { background:#F3425F !important; border-color:#242526 !important; }
-
-/* FAB czatu — niebieski jak Messenger */
-.chat-fab { background:#2D88FF !important; box-shadow:0 2px 10px rgba(0,0,0,.45) !important; bottom:calc(70px + env(safe-area-inset-bottom)) !important; }
-
-/* Karty i listy — białe/ciemne karty z delikatnym obrysem */
-.card, [class$="-card"], .stat-card { border-radius:8px; }
-
-/* ═══ TABLICA + POWIADOMIENIA ═══ */
-.fb-card { background:#242526; border-radius:10px; box-shadow:0 1px 2px rgba(0,0,0,.35); margin:0 8px; }
-.feed-wrap { padding:8px 0 24px; display:flex; flex-direction:column; gap:8px; }
-#feed-list { display:flex; flex-direction:column; gap:8px; }
-.fb-av { border-radius:50%; color:#E4E6EB; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
-.feed-composer { display:flex; align-items:center; gap:10px; padding:12px; }
-.feed-composer-btn { flex:1; text-align:left; background:#3A3B3C; border:none; border-radius:20px; color:#B0B3B8; font-family:var(--font); font-size:15px; padding:10px 14px; cursor:pointer; }
-.feed-composer-btn:active { background:#4E4F50; }
-.feed-head { display:flex; align-items:center; gap:10px; padding:12px 12px 8px; }
-.feed-who { flex:1; min-width:0; }
-.feed-name { font-weight:700; font-size:15px; color:#E4E6EB; }
-.feed-meta { font-size:13px; color:#B0B3B8; }
-.feed-more { background:none; border:none; color:#B0B3B8; font-size:22px; line-height:1; padding:4px 8px; cursor:pointer; border-radius:50%; }
-.feed-more:active { background:#3A3B3C; }
-.feed-body { padding:2px 12px 12px; font-size:15px; line-height:1.4; color:#E4E6EB; white-space:pre-wrap; word-break:break-word; }
-.feed-counts { display:flex; justify-content:space-between; padding:0 12px 8px; font-size:13px; color:#B0B3B8; }
-.feed-emojis { font-size:14px; letter-spacing:-2px; margin-right:4px; }
-.feed-actions { display:flex; border-top:1px solid #3E4042; margin:0 12px; padding:2px 0; }
-.feed-act { flex:1; background:none; border:none; color:#B0B3B8; font-family:var(--font); font-size:14px; font-weight:600; padding:9px 4px; border-radius:6px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; -webkit-user-select:none; user-select:none; }
-.feed-act:active { background:#3A3B3C; }
-.feed-act.on { color:#2D88FF; }
-.feed-picker { position:fixed; z-index:400; background:#242526; border:1px solid #3E4042; border-radius:30px; padding:6px 8px; display:flex; gap:2px; box-shadow:0 4px 16px rgba(0,0,0,.55); }
-.feed-picker button { background:none; border:none; font-size:26px; padding:4px 6px; cursor:pointer; border-radius:50%; transition:transform .12s; }
-.feed-picker button:active { transform:scale(1.35); }
-.feed-comments { padding:4px 12px 12px; display:flex; flex-direction:column; gap:8px; border-top:1px solid #3E4042; margin-top:2px; }
-.feed-c { display:flex; gap:8px; align-items:flex-start; }
-.feed-cb { background:#3A3B3C; border-radius:16px; padding:8px 12px; max-width:calc(100% - 40px); }
-.feed-cname { font-weight:700; font-size:13px; color:#E4E6EB; }
-.feed-ctext { font-size:15px; line-height:1.35; color:#E4E6EB; white-space:pre-wrap; word-break:break-word; }
-.feed-cmeta { font-size:12px; color:#B0B3B8; margin-top:2px; }
-.feed-cmeta a { color:#B0B3B8; text-decoration:underline; cursor:pointer; }
-.feed-cin { display:flex; gap:8px; align-items:center; margin-top:2px; }
-.feed-cinput { flex:1; background:#3A3B3C; border:none; border-radius:20px; color:#E4E6EB; font-family:var(--font); font-size:15px; padding:9px 14px; outline:none; min-width:0; }
-.feed-cinput::placeholder { color:#8A8D91; }
-.feed-csend { background:none; border:none; padding:6px; cursor:pointer; }
-.feed-csend svg { width:22px; height:22px; stroke:#2D88FF; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-.fb-empty { text-align:center; padding:36px 20px; color:#B0B3B8; font-size:14px; line-height:1.5; }
-.fb-empty b { color:#E4E6EB; font-size:16px; }
-.feed-sheet { position:fixed; inset:0; z-index:500; background:#18191A; display:flex; flex-direction:column; }
-.feed-sheet.menu { background:rgba(0,0,0,.6); justify-content:flex-end; }
-.feed-sheet-box { display:flex; flex-direction:column; height:100%; padding-top:env(safe-area-inset-top); }
-.feed-sheet-top { display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-bottom:1px solid #3E4042; color:#E4E6EB; font-size:17px; }
-.feed-x { background:#3A3B3C; border:none; color:#E4E6EB; width:34px; height:34px; border-radius:50%; font-size:15px; cursor:pointer; }
-.feed-pub { background:#2D88FF; color:#fff; border:none; border-radius:8px; font-family:var(--font); font-size:14px; font-weight:700; padding:8px 16px; cursor:pointer; }
-.feed-pub:disabled { background:#3A3B3C; color:#8A8D91; }
-.feed-sheet-who { display:flex; align-items:center; gap:10px; padding:14px; }
-#feed-text { flex:1; background:transparent; border:none; outline:none; color:#E4E6EB; font-family:var(--font); font-size:20px; padding:0 14px; resize:none; }
-#feed-text::placeholder { color:#8A8D91; }
-.feed-menu { background:#242526; border-radius:14px 14px 0 0; padding:10px 10px calc(10px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:6px; }
-.feed-menu button { background:#3A3B3C; border:none; border-radius:10px; color:#E4E6EB; font-family:var(--font); font-size:16px; font-weight:600; padding:14px; cursor:pointer; }
-.feed-menu button.danger { color:#F3425F; }
-.notif-head { display:flex; align-items:center; justify-content:space-between; padding:6px 16px 2px; color:#E4E6EB; font-size:22px; }
-.notif-all { background:none; border:none; color:#2D88FF; font-family:var(--font); font-size:13px; font-weight:600; cursor:pointer; }
-.notif-card { overflow:hidden; }
-.notif-row { display:flex; gap:12px; align-items:flex-start; padding:12px; cursor:pointer; border-bottom:1px solid #313233; }
-.notif-row:last-child { border-bottom:none; }
-.notif-row.unread { background:rgba(45,136,255,.10); }
-.notif-ico { width:40px; height:40px; border-radius:50%; background:#3A3B3C; display:flex; align-items:center; justify-content:center; font-size:19px; flex-shrink:0; }
-.notif-txt { flex:1; min-width:0; }
-.notif-title { font-size:15px; color:#E4E6EB; line-height:1.3; font-weight:600; }
-.notif-body { font-size:14px; color:#B0B3B8; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.notif-time { font-size:12px; color:#2D88FF; margin-top:3px; font-weight:600; }
-.notif-row:not(.unread) .notif-time { color:#8A8D91; }
-.notif-dot { width:10px; height:10px; border-radius:50%; background:#2D88FF; margin-top:6px; flex-shrink:0; }
-.chat-fab { display:none !important; }
-body.view-home #sub-topbar { display:flex; }
-.fb-badge.fb-chat-badge, .fb-badge.fb-bell-badge { top:-4px; right:-4px; }
-
-/* Ekran główny: pasek FB jest już na górze, więc chowamy zdublowany awatar i dajemy odstęp */
-.hw-wrap { padding-top:calc(env(safe-area-inset-top) + 62px) !important; }
-.hw-wrap::after { display:none !important; }
-.hw-topbar .hw-avatar, .hw-topbar [onclick*="toggleAvatarMenu"], .hw-topbar [onclick*="openProfile"] { display:none !important; }
-.hw-hero-avatar{display:none !important}
 </style>
 </head>
 <body>
@@ -2533,8 +2390,6 @@ body.view-home #sub-topbar { display:flex; }
     <div class="sub-topbar-brand"><span class="sub-topbar-dot"></span>Osteria <em>Antonina</em></div>
     <div class="sub-topbar-right">
       <span class="sub-topbar-role" id="sub-role"></span>
-      <button class="fb-iconbtn" onclick="showView('chat')" aria-label="Czat"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="fb-badge" id="chat-badge" style="display:none">0</span></button>
-      <button class="fb-iconbtn" onclick="showView('notif')" aria-label="Powiadomienia"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="fb-badge fb-bell-badge">0</span></button>
       <div class="sub-topbar-avatar" id="sub-avatar" onclick="toggleAvatarMenu(event)"></div>
     </div>
   </div>
@@ -2576,13 +2431,16 @@ body.view-home #sub-topbar { display:flex; }
       <div class="bnav-icon-wrap"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
       Grafik
     </button>
-    <button class="bnav-item" id="nav-feed" onclick="showView('feed')">
-      <div class="bnav-icon-wrap"><svg viewBox="0 0 24 24"><path d="M4 4h16v13H8l-4 4z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/></svg></div>
-      Tablica
-    </button>
     <button class="bnav-item" id="nav-clock" onclick="showView('clock')">
       <div class="bnav-icon-wrap"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
       Ewidencja
+    </button>
+    <button class="bnav-item" id="nav-chat" onclick="showView('chat')">
+      <div class="bnav-icon-wrap" style="position:relative">
+        <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span class="bnav-badge" id="chat-badge" style="display:none">0</span>
+      </div>
+      Chat
     </button>
     <button class="bnav-item" id="nav-dash" onclick="showView('dash')">
       <div class="bnav-icon-wrap"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg></div>
@@ -2621,12 +2479,12 @@ body.view-home #sub-topbar { display:flex; }
     <!-- Hero banner -->
     <div id="sm-hero" style="padding:18px 24px 22px">
       <div style="display:flex;align-items:center;gap:14px">
-        <div id="sm-avatar" style="width:48px;height:48px;border-radius:50%;background:rgba(45,136,255,.18);border:1.5px solid rgba(45,136,255,.35);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#0B70F5;flex-shrink:0">?</div>
+        <div id="sm-avatar" style="width:48px;height:48px;border-radius:50%;background:rgba(224,53,32,.18);border:1.5px solid rgba(224,53,32,.35);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#E03520;flex-shrink:0">?</div>
         <div>
           <div id="sm-title" style="font-size:20px;font-weight:800;color:#fff;letter-spacing:-.5px;line-height:1.1">Nowa zmiana</div>
           <div id="sm-sub" style="font-size:13px;color:rgba(255,255,255,.45);margin-top:3px"></div>
         </div>
-        <div id="sm-badge" style="margin-left:auto;font-size:11px;font-weight:700;color:rgba(45,136,255,.9);background:rgba(45,136,255,.12);border:1px solid rgba(45,136,255,.2);border-radius:20px;padding:4px 10px;white-space:nowrap">Nowa</div>
+        <div id="sm-badge" style="margin-left:auto;font-size:11px;font-weight:700;color:rgba(224,53,32,.9);background:rgba(224,53,32,.12);border:1px solid rgba(224,53,32,.2);border-radius:20px;padding:4px 10px;white-space:nowrap">Nowa</div>
       </div>
       <!-- Date pill -->
       <div id="sm-date-pill" style="margin-top:16px;display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px 14px">
@@ -3039,7 +2897,7 @@ function showWelcomeSplash(email, overrideName=null){
     splash.id='welcome-splash';
     splash.style.cssText=`
       position:fixed;inset:0;z-index:9999;
-      background:#101112;
+      background:#1C0810;
       display:flex;flex-direction:column;align-items:center;justify-content:center;
       gap:8px;
       pointer-events:none;
@@ -3195,7 +3053,7 @@ function calcH(s,e){
   let m=(eh*60+em)-(sh*60+sm); if(m<0)m+=1440; return m/60;
 }
 function avatarColor(n){
-  const c=['#434B55','#383F48','#4D5763','#2F343B','#0858C0','#27292C','#464E58','#323840'];
+  const c=['#7B1D2E','#6B1520','#8B2535','#5A1018','#9B2D40','#4A0D14','#7F1F30','#601228'];
   let h=0; for(let ch of n)h=ch.charCodeAt(0)+((h<<5)-h); return c[Math.abs(h)%c.length];
 }
 function initials(n){return n.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);}
@@ -3203,7 +3061,7 @@ function wNum(d){const j4=new Date(d.getFullYear(),0,4);return Math.ceil((((d-j4
 function monthName(m){return['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'][m];}
 
 // Widoki które mają dolny nav
-const VIEWS_WITH_BNAV = new Set(['home','sched','emps','avail','dash','clock','chat','feed','notif']);
+const VIEWS_WITH_BNAV = new Set(['home','sched','emps','avail','dash','clock','chat']);
 
 
 function updateSubTopbar(){
@@ -3225,7 +3083,7 @@ function showView(v, pushHistory=true){
   currentView=v;
   if(pushHistory && prev!==v) history.pushState({view:v},'',`#${v}`);
   // Ustaw klasę widoku na body (jak Revolut — każdy widok = własny gradient)
-  const viewClasses = ['view-home','view-sched','view-clock','view-dash','view-chat','view-recipes','view-recipe-detail','view-kitchen','view-finance','view-emps','view-avail','view-waste','view-handover','view-manager','view-board','view-premia','view-feed','view-notif'];
+  const viewClasses = ['view-home','view-sched','view-clock','view-dash','view-chat','view-recipes','view-recipe-detail','view-kitchen','view-finance','view-emps','view-avail','view-waste','view-handover','view-manager','view-board','view-premia'];
   document.body.classList.remove(...viewClasses);
   document.body.classList.add('view-'+v);
   updateSubTopbar();
@@ -3282,8 +3140,6 @@ function renderView(){
   else if(currentView==='kitchen') renderKitchen(mc);
   else if(currentView==='events') renderEvents(mc);
   else if(currentView==='board') renderBoard(mc);
-  else if(currentView==='feed') renderFeed(mc);
-  else if(currentView==='notif') renderNotifs(mc);
   else if(currentView==='recipes') renderRecipes(mc);
   else if(currentView==='recipe-detail') renderRecipeDetail(mc);
   else if(currentView==='waste') renderWaste(mc);
@@ -4579,7 +4435,7 @@ function renderRecipes(mc){
             <button onclick="openEditCategory('${c.id}')" title="Edytuj" style="width:44px;height:72px;background:none;border:none;cursor:pointer;color:var(--text-3);display:flex;align-items:center;justify-content:center;border-right:1px solid var(--border-2);">
               <svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
             </button>
-            <button onclick="confirmDeleteCategory('${c.id}','${c.label.replace(/'/g,"\\'")}',${count})" title="Usuń" style="width:44px;height:72px;background:none;border:none;cursor:pointer;color:rgba(45,136,255,.7);display:flex;align-items:center;justify-content:center;">
+            <button onclick="confirmDeleteCategory('${c.id}','${c.label.replace(/'/g,"\\'")}',${count})" title="Usuń" style="width:44px;height:72px;background:none;border:none;cursor:pointer;color:rgba(248,113,113,.7);display:flex;align-items:center;justify-content:center;">
               <svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
             </button>
           </div>`:''}
@@ -4612,7 +4468,7 @@ function renderRecipes(mc){
             <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:3px;">${r.name}</div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
               <span style="font-size:11px;color:var(--text-3);">${r.ingredients.length} skł.</span>
-              ${r.allergens&&r.allergens.length>0?r.allergens.map(a=>`<span style="font-size:10px;padding:1px 6px;border-radius:4px;background:rgba(45,136,255,.12);color:#F87171;">${a}</span>`).join(''):''}
+              ${r.allergens&&r.allergens.length>0?r.allergens.map(a=>`<span style="font-size:10px;padding:1px 6px;border-radius:4px;background:rgba(248,113,113,.12);color:#F87171;">${a}</span>`).join(''):''}
               ${r.notes?`<span style="font-size:10px;padding:1px 6px;border-radius:4px;background:rgba(99,102,241,.12);color:#818CF8;">uwagi</span>`:''}
             </div>
           </div>
@@ -4655,7 +4511,7 @@ function renderRecipeDetail(mc){
     <!-- Alergeny -->
     ${r.allergens&&r.allergens.length>0?`
     <div style="display:flex;flex-wrap:wrap;gap:6px;">
-      ${r.allergens.map(a=>`<span style="font-size:12px;padding:4px 10px;border-radius:6px;background:rgba(45,136,255,.12);color:#F87171;border:1px solid rgba(45,136,255,.2);">${a}</span>`).join('')}
+      ${r.allergens.map(a=>`<span style="font-size:12px;padding:4px 10px;border-radius:6px;background:rgba(248,113,113,.12);color:#F87171;border:1px solid rgba(248,113,113,.2);">${a}</span>`).join('')}
     </div>`:''}
 
     <!-- Składniki -->
@@ -4683,7 +4539,7 @@ function renderRecipeDetail(mc){
 
     <!-- Uwagi szefa -->
     ${r.notes?`
-    <div style="background:rgba(45,136,255,.1);border:1px solid rgba(45,136,255,.2);border-radius:14px;padding:14px 16px;">
+    <div style="background:rgba(123,29,46,.1);border:1px solid rgba(123,29,46,.2);border-radius:14px;padding:14px 16px;">
       <div style="font-size:11px;font-weight:700;color:var(--brand-light);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">Uwagi szefa kuchni</div>
       <div style="font-size:13px;color:var(--text-2);line-height:1.6;">${r.notes}</div>
     </div>`:''}
@@ -4789,7 +4645,7 @@ function openEditRecipe(id){
     </div>
     <div style="display:flex;gap:8px;margin-top:8px;">
       <button class="btn-primary" style="flex:1;" onclick="saveEditRecipe('${id}')">Zapisz zmiany</button>
-      <button onclick="deleteRecipe('${id}')" style="background:rgba(45,136,255,.12);border:1px solid rgba(45,136,255,.2);color:#F87171;border-radius:10px;padding:10px 16px;font-family:var(--font);font-size:14px;cursor:pointer;">Usuń</button>
+      <button onclick="deleteRecipe('${id}')" style="background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.2);color:#F87171;border-radius:10px;padding:10px 16px;font-family:var(--font);font-size:14px;cursor:pointer;">Usuń</button>
     </div>
     <button onclick="document.getElementById('recipe-edit-modal').remove()" style="width:100%;margin-top:8px;background:none;border:none;color:var(--text-3);font-size:14px;padding:10px;cursor:pointer;">Anuluj</button>
   </div>`;
@@ -5081,7 +4937,7 @@ function renderWaste(mc){
 
       <div class="modal-actions">
         <button class="mbtn-cancel" onclick="closeWasteModal()">Anuluj</button>
-        <button id="wm-del" class="mbtn-cancel" style="display:none;color:#ff6b6b;border-color:rgba(45,136,255,.5)" onclick="deleteWaste()">Usuń</button>
+        <button id="wm-del" class="mbtn-cancel" style="display:none;color:#ff6b6b;border-color:rgba(255,107,107,.5)" onclick="deleteWaste()">Usuń</button>
         <button class="mbtn-save" onclick="saveWaste()">Zapisz</button>
       </div>
     </div>
@@ -5129,7 +4985,7 @@ async function loadWaste(){
       </thead>
       <tbody>
         ${rows.map(r=>`
-        <tr onclick="openEditWaste('${r.id}')" style="border-bottom:1px solid rgba(45,136,255,.06);cursor:pointer">
+        <tr onclick="openEditWaste('${r.id}')" style="border-bottom:1px solid rgba(139,26,46,.06);cursor:pointer">
           <td style="padding:10px 6px;font-weight:600;color:var(--text)">${r.ingredient||r.item_name}</td>
           <td style="padding:10px 6px;text-align:right;color:var(--text-2)">${r.qty||r.quantity} ${r.unit}</td>
           <td style="padding:10px 6px;color:var(--text-3);font-size:12px">${reasonLabel[r.reason]||r.reason}</td>
@@ -5202,7 +5058,7 @@ function filterIngredients(val){
   if(q && !DEFAULT_INGREDIENTS.some(i=>i.toLowerCase()===q)){
     box.innerHTML+=`<div onclick="selectIngredient('${val.replace(/'/g,"\\'")}');event.stopPropagation()"
       style="padding:10px 14px;cursor:pointer;font-size:14px;color:var(--brand)"
-      onmouseenter="this.style.background='rgba(45,136,255,.04)'"
+      onmouseenter="this.style.background='rgba(139,26,46,.04)'"
       onmouseleave="this.style.background=''">+ Dodaj "${val}"</div>`;
   }
   box.style.display='block';
@@ -5321,7 +5177,7 @@ function renderHandover(mc){
 
       <div class="modal-actions">
         <button class="mbtn-cancel" onclick="closeHandoverModal()">Anuluj</button>
-        <button id="hm-del" class="mbtn-cancel" style="display:none;color:#ff6b6b;border-color:rgba(45,136,255,.5)" onclick="deleteHandover()">Usuń</button>
+        <button id="hm-del" class="mbtn-cancel" style="display:none;color:#ff6b6b;border-color:rgba(255,107,107,.5)" onclick="deleteHandover()">Usuń</button>
         <button class="mbtn-save" onclick="saveHandover()">Zapisz</button>
       </div>
     </div>
@@ -5412,7 +5268,7 @@ function openAddHandover(){
     const isMedium = b.dataset.p==='medium';
     b.style.borderColor=isMedium?'var(--brand)':'var(--border)';
     b.style.color=isMedium?'var(--brand)':'var(--text-2)';
-    b.style.background=isMedium?'rgba(45,136,255,.12)':'var(--bg-card)';
+    b.style.background=isMedium?'rgba(200,100,30,.12)':'var(--bg-card)';
   });
 }
 
@@ -5582,7 +5438,7 @@ function renderSettlementsUI(mc, rows){
 
   <!-- FAB — dodaj rozliczenie -->
   <button onclick="openSettlementFormFor('${today}')"
-    style="position:fixed;bottom:calc(80px + env(safe-area-inset-bottom) + 12px);right:20px;width:56px;height:56px;border-radius:28px;background:var(--brand);border:none;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(45,136,255,.5);cursor:pointer;z-index:50;transition:transform .12s"
+    style="position:fixed;bottom:calc(80px + env(safe-area-inset-bottom) + 12px);right:20px;width:56px;height:56px;border-radius:28px;background:var(--brand);border:none;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(224,53,32,.5);cursor:pointer;z-index:50;transition:transform .12s"
     ontouchstart="this.style.transform='scale(.92)'" ontouchend="this.style.transform=''">
     <svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
   </button>
@@ -5951,7 +5807,7 @@ function openSettlementDetail(id){
       <button onclick="toggleSettlementVerified('${r.id}',${r.verified?'false':'true'})" style="width:100%;margin-bottom:10px;padding:13px;border-radius:12px;border:none;background:${r.verified?'rgba(255,255,255,.08)':'#2F9E6B'};color:#fff;font-weight:700;font-size:15px;cursor:pointer">${r.verified?'Cofnij zatwierdzenie':'✓ Zatwierdź rozliczenie'}</button>
       <div style="display:flex;gap:10px;margin-bottom:12px">
         <button onclick="editSettlement('${r.id}')" style="flex:1;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-weight:600;font-size:14px;cursor:pointer">Edytuj</button>
-        <button onclick="deleteSettlement('${r.id}')" style="flex:1;padding:12px;border-radius:12px;border:1px solid rgba(45,136,255,.5);background:transparent;color:#ff6b6b;font-weight:600;font-size:14px;cursor:pointer">Usuń</button>
+        <button onclick="deleteSettlement('${r.id}')" style="flex:1;padding:12px;border-radius:12px;border:1px solid rgba(255,107,107,.5);background:transparent;color:#ff6b6b;font-weight:600;font-size:14px;cursor:pointer">Usuń</button>
       </div>
       <div style="font-size:11px;color:var(--text-3);text-align:center">Dodano przez: ${r.created_by||'—'}</div>
     </div>
@@ -6010,9 +5866,9 @@ async function loadBoard(){
       const postedStr=`${d.getDate()}.${String(d.getMonth()+1).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
 
       let accent, border, labelTxt;
-      if(isUrgent){ accent='#3187F6'; border='rgba(45,136,255,.25)'; labelTxt='⚠ PILNE'; }
+      if(isUrgent){ accent='#FF4D3A'; border='rgba(255,77,58,.25)'; labelTxt='⚠ PILNE'; }
       else if(isTask){ accent='#F0A500'; border='rgba(240,165,0,.2)'; labelTxt='✓ ZADANIE'; }
-      else { accent='#0B70F5'; border='rgba(255,255,255,.08)'; labelTxt=''; }
+      else { accent='#E03520'; border='rgba(255,255,255,.08)'; labelTxt=''; }
 
       /* ikona kategorii */
       const iconSvg = isUrgent
@@ -6030,7 +5886,7 @@ async function loadBoard(){
         const today=new Date(); today.setHours(0,0,0,0);
         const diff=Math.round((ed-today)/(864e5));
         const badge=diff===0?'DZIŚ':diff===1?'JUTRO':diff>0?`za ${diff} dni`:`${Math.abs(diff)} dni temu`;
-        const badgeCol=diff<=0?'rgba(255,255,255,.35)':diff<=2?'#3187F6':diff<=7?'#F0A500':'rgba(255,255,255,.55)';
+        const badgeCol=diff<=0?'rgba(255,255,255,.35)':diff<=2?'#FF4D3A':diff<=7?'#F0A500':'rgba(255,255,255,.55)';
         subLine=`${DS[ed.getDay()]} ${String(ed.getDate()).padStart(2,'0')} ${MS[ed.getMonth()]} · <span style="color:${badgeCol};font-weight:700">${badge}</span>`;
       }
 
@@ -6076,9 +5932,9 @@ function openBoardDetail(idx){
   const MS_FULL=['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
   const DS_FULL=['Niedziela','Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
   let accent;
-  if(isUrgent) accent='#3187F6';
+  if(isUrgent) accent='#FF4D3A';
   else if(isTask) accent='#F0A500';
-  else accent='#0B70F5';
+  else accent='#E03520';
 
   /* hero sekcja daty eventu */
   let heroHtml='';
@@ -6087,7 +5943,7 @@ function openBoardDetail(idx){
     const today=new Date(); today.setHours(0,0,0,0);
     const diff=Math.round((ed-today)/(864e5));
     const cdTxt=diff===0?'DZIŚ':diff===1?'JUTRO':diff>0?`ZA ${diff} DNI`:`${Math.abs(diff)} DNI TEMU`;
-    const cdCol=diff<=0?'rgba(255,255,255,.35)':diff<=2?'#3187F6':diff<=7?'#F0A500':'rgba(255,255,255,.6)';
+    const cdCol=diff<=0?'rgba(255,255,255,.35)':diff<=2?'#FF4D3A':diff<=7?'#F0A500':'rgba(255,255,255,.6)';
     heroHtml=`<div style="padding:0 24px 28px">
       <div style="display:inline-flex;align-items:center;gap:10px;background:${accent}12;border:1px solid ${accent}25;border-radius:16px;padding:12px 18px">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="${accent}" stroke-width="2" opacity=".8"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
@@ -6123,7 +5979,7 @@ function openBoardDetail(idx){
           ${catLabel?`<span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:${accent};text-transform:uppercase;opacity:.85">${catLabel}</span>`:'<span></span>'}
           ${canEdit_?`<div style="display:flex;gap:8px">
             <button onclick="closeBoardDetail();editBoardItem(${idx})" style="background:transparent;border:none;padding:0;color:rgba(255,255,255,.4);font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent" ontouchstart="this.style.color='rgba(255,255,255,.75)'" ontouchend="this.style.color='rgba(255,255,255,.4)'">Edytuj</button>
-            <button onclick="closeBoardDetail();deleteBoardItem('${r.id}')" style="background:transparent;border:none;padding:0;color:rgba(45,136,255,.55);font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent" ontouchstart="this.style.color='rgba(45,136,255,.85)'" ontouchend="this.style.color='rgba(45,136,255,.55)'">Usuń</button>
+            <button onclick="closeBoardDetail();deleteBoardItem('${r.id}')" style="background:transparent;border:none;padding:0;color:rgba(224,53,32,.55);font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent" ontouchstart="this.style.color='rgba(224,53,32,.85)'" ontouchend="this.style.color='rgba(224,53,32,.55)'">Usuń</button>
           </div>`:''}
         </div>
 
@@ -6214,7 +6070,7 @@ async function editBoardItem(idx){
       <label for="bem-pin" style="font-size:13px;font-weight:500;color:var(--text);cursor:pointer">Przypnij na górze</label>
     </div>
     <div class="modal-actions">
-      <button class="mbtn-cancel" style="color:#e03;border:1px solid rgba(45,136,255,.2)" onclick="deleteBoardItem('${r.id}')">Usuń</button>
+      <button class="mbtn-cancel" style="color:#e03;border:1px solid rgba(220,0,0,.2)" onclick="deleteBoardItem('${r.id}')">Usuń</button>
       <button class="mbtn-cancel" onclick="document.getElementById('board-edit-modal').remove()">Anuluj</button>
       <button class="mbtn-save" onclick="updateBoardItem('${r.id}')">Zapisz</button>
     </div>
@@ -6912,7 +6768,7 @@ function renderWeek(mc){
         <button onclick="openEmpModal('${emp.id}')" style="background:rgba(255,255,255,.08);border:none;border-radius:5px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,.6);padding:0" title="Edytuj">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
         </button>
-        <button onclick="confirmDeleteEmp('${emp.id}','${emp.name.split(' ')[0]}')" style="background:rgba(45,136,255,.15);border:none;border-radius:5px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(45,136,255,.8);padding:0" title="Usuń">
+        <button onclick="confirmDeleteEmp('${emp.id}','${emp.name.split(' ')[0]}')" style="background:rgba(220,38,38,.15);border:none;border-radius:5px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(248,113,113,.8);padding:0" title="Usuń">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
         </button>
       </div>`:''}
@@ -7035,8 +6891,8 @@ function renderMonth(mc){
       const isT=day.date===tod;
       const isWe=day.weekend;
       return `<div style="width:26px;flex-shrink:0;text-align:center;padding:5px 0 3px;">
-        <div style="font-size:7px;color:${isWe?'rgba(45,136,255,.7)':'rgba(255,255,255,.3)'};font-weight:600;text-transform:uppercase;line-height:1">${day.dowName.slice(0,2)}</div>
-        <div style="width:19px;height:19px;border-radius:10px;margin:2px auto 0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:${isT?700:500};color:${isT?'#fff':isWe?'rgba(45,136,255,.9)':'var(--text)'};background:${isT?'var(--brand)':'transparent'}">${day.d}</div>
+        <div style="font-size:7px;color:${isWe?'rgba(255,100,80,.7)':'rgba(255,255,255,.3)'};font-weight:600;text-transform:uppercase;line-height:1">${day.dowName.slice(0,2)}</div>
+        <div style="width:19px;height:19px;border-radius:10px;margin:2px auto 0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:${isT?700:500};color:${isT?'#fff':isWe?'rgba(255,120,80,.9)':'var(--text)'};background:${isT?'var(--brand)':'transparent'}">${day.d}</div>
       </div>`;
     }).join('')}
     </div>
@@ -7715,8 +7571,8 @@ async function renderDash(mc){
   <div style="min-height:calc(100dvh - 56px);display:flex;flex-direction:column;">
 
   <!-- Hero manager -->
-  <div style="background:rgba(80,15,10,.6);padding:20px 20px 16px;border-bottom:1px solid rgba(45,136,255,.2);position:relative;backdrop-filter:blur(8px);">
-    <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#49515C 0%,#0963D9 60%,transparent 100%);"></div>
+  <div style="background:rgba(80,15,10,.6);padding:20px 20px 16px;border-bottom:1px solid rgba(139,26,46,.2);position:relative;backdrop-filter:blur(8px);">
+    <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#8B1A2E 0%,#C05A22 60%,transparent 100%);"></div>
     <div style="font-size:11px;color:rgba(255,255,255,.45);font-weight:600;letter-spacing:.6px;text-transform:uppercase;margin-bottom:2px;">Dashboard managera</div>
     <div style="font-size:22px;font-weight:800;letter-spacing:-.6px;color:var(--text);margin-bottom:12px;">Osteria Antonina</div>
 
@@ -7949,8 +7805,8 @@ function setShiftType(type){
     const btn=document.getElementById('sm-type-'+t);
     if(!btn) return;
     const active=t===type;
-    btn.style.background=active?'rgba(45,136,255,.18)':'rgba(255,255,255,.04)';
-    btn.style.borderColor=active?'rgba(45,136,255,.4)':'var(--border-2)';
+    btn.style.background=active?'rgba(224,53,32,.18)':'rgba(255,255,255,.04)';
+    btn.style.borderColor=active?'rgba(224,53,32,.4)':'var(--border-2)';
     btn.style.color=active?'#FF8A80':'var(--text-3)';
   });
   // Schowaj pola godzin dla OFF/Wolne
@@ -8629,7 +8485,7 @@ function showConfirmModal({icon,title,subtitle,confirmText,confirmClass,onConfir
   el.id='confirm-overlay';
   el.className='modal-overlay active';
   el.style.cssText='background:rgba(0,0,0,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:10000;';
-  const okStyle=confirmClass==='danger'?'background:#0967E2;color:#fff;':'background:#2F9E6B;color:#fff;';
+  const okStyle=confirmClass==='danger'?'background:#C0392B;color:#fff;':'background:#2F9E6B;color:#fff;';
   el.innerHTML=`<div style="position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:0 0 24px;">
     <div style="background:#1c1b1f;border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:28px 24px 20px;width:calc(100% - 32px);max-width:380px;box-shadow:0 12px 40px rgba(0,0,0,0.6);">
       <div style="font-size:48px;text-align:center;margin-bottom:12px;">${icon}</div>
@@ -9339,7 +9195,7 @@ async function renderFinance(mc){
   const barHTML = chartData.map(d=>{
     const h = d.val!=null ? Math.max(4, Math.round((d.val/maxVal)*56)) : 0;
     const isToday = d.date===todayStr;
-    const col = isToday ? 'var(--brand)' : (d.val!=null ? 'rgba(45,136,255,.5)' : 'rgba(255,255,255,.07)');
+    const col = isToday ? 'var(--brand)' : (d.val!=null ? 'rgba(123,29,46,.5)' : 'rgba(255,255,255,.07)');
     return `<div style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;min-width:0">
       <div style="width:100%;max-width:18px;background:${col};height:${h}px;border-radius:3px 3px 0 0;transition:height .3s"></div>
       <div style="font-size:8px;color:${isToday?'var(--text)':'var(--text-3)'};font-weight:${isToday?'800':'500'}">${d.day}</div>
@@ -9589,7 +9445,7 @@ async function handlePosbistroFile(file){
   }
 
   if(statusEl) statusEl.innerHTML=`
-    <div style="background:${failed===0?'rgba(34,197,94,.1)':'rgba(45,136,255,.1)'};border-radius:10px;padding:12px;text-align:center">
+    <div style="background:${failed===0?'rgba(34,197,94,.1)':'rgba(239,68,68,.1)'};border-radius:10px;padding:12px;text-align:center">
       <div style="font-size:18px;font-weight:800;color:${failed===0?'var(--green)':'var(--warn)'}">${saved} dni zapisanych</div>
       ${failed>0?`<div style="font-size:12px;color:var(--danger);margin-top:2px">${failed} błędów</div>`:''}
       ${saved>0?`<div style="font-size:12px;color:var(--text-3);margin-top:4px">Odśwież widok finansów</div>`:''}
@@ -10301,287 +10157,6 @@ async function pmHomeCard(){
       <div class="hw-admin-mini-val">${val}</div>
       <div class="hw-admin-mini-sub">${sub}</div>
     </div>`;
-}
-
-
-/* ═══════════════════════════════════════════════
-   TABLICA (feed w stylu FB) + POWIADOMIENIA
-═══════════════════════════════════════════════ */
-let feedPosts=[], feedComments={}, feedReacts={}, feedOpen={}, feedTimer=null, feedMsg='';
-let notifs=[], notifUnread=0, notifTimer=null;
-const FEED_REACT={like:'👍',love:'❤️',haha:'😂',wow:'😮',sad:'😢'};
-const FEED_LBL={like:'Lubię to',love:'Super',haha:'Haha',wow:'Wow',sad:'Smutne'};
-function feedMe(){ return (currentUser?.user?.email||currentUser?.email||'').toLowerCase(); }
-function feedName(em){
-  const e=employees.find(x=>x.email&&x.email.toLowerCase()===(em||'').toLowerCase());
-  return e?.name||(em||'').split('@')[0]||'?';
-}
-function feedAgo(ts){
-  const d=new Date(ts), s=Math.max(0,(Date.now()-d.getTime())/1000);
-  if(s<60) return 'przed chwilą';
-  if(s<3600) return Math.floor(s/60)+' min';
-  if(s<86400) return Math.floor(s/3600)+' godz.';
-  if(s<172800) return 'wczoraj';
-  return d.toLocaleDateString('pl-PL',{day:'numeric',month:'short'});
-}
-function feedPl(n,a,b,c){ return n===1?a:(n%10>=2&&n%10<=4&&!(n%100>=12&&n%100<=14))?b:c; }
-function feedAv(name,size){
-  const s=size||40;
-  return `<div class="fb-av" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.36)}px;background:${avatarColor(name)}">${escHtml(initials(name))}</div>`;
-}
-function feedFirst(){ const n=feedName(feedMe()); return (n||'').split(' ')[0]; }
-
-function renderFeed(mc){
-  mc.innerHTML=`<div class="feed-wrap">
-    <div class="fb-card feed-composer">
-      ${feedAv(feedName(feedMe()),40)}
-      <button class="feed-composer-btn" onclick="feedOpenComposer()">Co słychać, ${escHtml(feedFirst())}?</button>
-    </div>
-    <div id="feed-list"><div class="spinner" style="margin:40px auto"></div></div>
-  </div>`;
-  loadFeed();
-  if(feedTimer) clearInterval(feedTimer);
-  feedTimer=setInterval(()=>{
-    if(currentView!=='feed'){ clearInterval(feedTimer); feedTimer=null; return; }
-    const ae=document.activeElement;
-    if(ae && ae.closest && ae.closest('#feed-list')) return;
-    if(document.getElementById('feed-sheet')) return;
-    loadFeed(true);
-  },10000);
-}
-
-async function loadFeed(silent){
-  const list=document.getElementById('feed-list');
-  if(!list) return;
-  try{
-    const posts=await sbFetch('/rest/v1/board_posts?select=*&order=pinned.desc,created_at.desc&limit=40');
-    feedPosts=Array.isArray(posts)?posts:[];
-    feedComments={}; feedReacts={};
-    if(feedPosts.length){
-      const ids=feedPosts.map(p=>p.id).join(',');
-      const [cs,rs]=await Promise.all([
-        sbFetch(`/rest/v1/board_comments?select=*&post_id=in.(${ids})&order=created_at.asc`),
-        sbFetch(`/rest/v1/board_reactions?select=*&post_id=in.(${ids})`)
-      ]);
-      (cs||[]).forEach(c=>{(feedComments[c.post_id]=feedComments[c.post_id]||[]).push(c);});
-      (rs||[]).forEach(r=>{(feedReacts[r.post_id]=feedReacts[r.post_id]||[]).push(r);});
-    }
-    renderFeedList();
-  }catch(e){
-    if(!silent) list.innerHTML=`<div class="fb-empty">Nie udało się wczytać tablicy.<br><span style="font-size:12px">${escHtml((e.message||'').slice(0,80))}</span></div>`;
-  }
-}
-
-function renderFeedList(){
-  const list=document.getElementById('feed-list');
-  if(!list) return;
-  if(!feedPosts.length){
-    list.innerHTML=`<div class="fb-card fb-empty"><div style="font-size:34px;margin-bottom:8px">📣</div><b>Tablica jest pusta</b><br>Napisz pierwszy post do zespołu.</div>`;
-    return;
-  }
-  const me=feedMe(), owner=currentRole==='owner';
-  list.innerHTML=feedPosts.map(p=>{
-    const name=feedName(p.author_email);
-    const rs=feedReacts[p.id]||[], cs=feedComments[p.id]||[];
-    const mine=rs.find(r=>(r.user_email||'').toLowerCase()===me);
-    const kinds={}; rs.forEach(r=>{kinds[r.kind]=(kinds[r.kind]||0)+1;});
-    const top=Object.keys(kinds).sort((a,b)=>kinds[b]-kinds[a]).slice(0,3);
-    const canDel=owner||p.author_email.toLowerCase()===me;
-    const open=!!feedOpen[p.id];
-    return `<article class="fb-card feed-post" id="post-${p.id}">
-      <div class="feed-head">
-        ${feedAv(name,40)}
-        <div class="feed-who"><div class="feed-name">${escHtml(name)}</div>
-          <div class="feed-meta">${feedAgo(p.created_at)}${p.pinned?' · 📌 Przypięte':''}</div></div>
-        ${(canDel||owner)?`<button class="feed-more" onclick="feedMenu('${p.id}')" aria-label="Więcej">⋯</button>`:''}
-      </div>
-      <div class="feed-body">${escHtml(p.content)}</div>
-      ${(rs.length||cs.length)?`<div class="feed-counts">
-        <span>${rs.length?`<span class="feed-emojis">${top.map(k=>FEED_REACT[k]).join('')}</span> ${rs.length}`:''}</span>
-        <span onclick="feedToggle('${p.id}')" style="cursor:pointer">${cs.length?`${cs.length} ${feedPl(cs.length,'komentarz','komentarze','komentarzy')}`:''}</span>
-      </div>`:''}
-      <div class="feed-actions">
-        <button class="feed-act${mine?' on':''}" data-pid="${p.id}" onclick="feedReactTap('${p.id}')" oncontextmenu="event.preventDefault();feedPicker('${p.id}')" ontouchstart="feedPress('${p.id}')" ontouchend="feedRelease()" ontouchmove="feedRelease()">
-          <span>${mine?FEED_REACT[mine.kind]:'👍'}</span> ${mine?FEED_LBL[mine.kind]:'Lubię to'}
-        </button>
-        <button class="feed-act" onclick="feedToggle('${p.id}',true)"><span>💬</span> Skomentuj</button>
-      </div>
-      ${open?`<div class="feed-comments">
-        ${cs.map(c=>{const cn=feedName(c.author_email);return `<div class="feed-c">${feedAv(cn,32)}
-          <div class="feed-cb"><div class="feed-cname">${escHtml(cn)}</div><div class="feed-ctext">${escHtml(c.content)}</div>
-          <div class="feed-cmeta">${feedAgo(c.created_at)}${(owner||c.author_email.toLowerCase()===me)?` · <a onclick="feedDelComment('${c.id}','${p.id}')">Usuń</a>`:''}</div></div></div>`;}).join('')}
-        <div class="feed-cin">${feedAv(feedName(me),32)}
-          <input id="ci-${p.id}" class="feed-cinput" placeholder="Napisz komentarz…" maxlength="1000" onkeydown="if(event.key==='Enter')feedSendComment('${p.id}')">
-          <button class="feed-csend" onclick="feedSendComment('${p.id}')" aria-label="Wyślij"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
-        </div>
-      </div>`:''}
-    </article>`;
-  }).join('');
-}
-
-function feedToggle(id,focus){
-  feedOpen[id]=focus?true:!feedOpen[id];
-  renderFeedList();
-  if(focus) setTimeout(()=>{const i=document.getElementById('ci-'+id); if(i) i.focus();},40);
-}
-
-/* Reakcje */
-let _feedPressT=null;
-function feedPress(id){ feedRelease(); _feedPressT=setTimeout(()=>{ _feedPressT='fired'; feedPicker(id); },450); }
-function feedRelease(){ if(_feedPressT&&_feedPressT!=='fired') clearTimeout(_feedPressT); if(_feedPressT!=='fired') _feedPressT=null; }
-function feedReactTap(id){
-  if(_feedPressT==='fired'){ _feedPressT=null; return; }
-  const mine=(feedReacts[id]||[]).find(r=>(r.user_email||'').toLowerCase()===feedMe());
-  feedReact(id, mine?mine.kind:'like', !!mine);
-}
-function feedPicker(id){
-  const old=document.getElementById('feed-picker'); if(old) old.remove();
-  const btn=document.querySelector(`.feed-act[data-pid="${id}"]`); if(!btn) return;
-  const r=btn.getBoundingClientRect();
-  const el=document.createElement('div'); el.id='feed-picker'; el.className='feed-picker';
-  el.style.left=Math.max(8,Math.min(r.left,window.innerWidth-260))+'px'; el.style.top=(r.top-52)+'px';
-  el.innerHTML=Object.keys(FEED_REACT).map(k=>`<button onclick="feedPickReact('${id}','${k}')" aria-label="${FEED_LBL[k]}">${FEED_REACT[k]}</button>`).join('');
-  document.body.appendChild(el);
-  setTimeout(()=>document.addEventListener('click',function h(){el.remove();document.removeEventListener('click',h);},{once:true}),50);
-}
-function feedPickReact(id,kind){ const el=document.getElementById('feed-picker'); if(el) el.remove(); feedReact(id,kind,false); }
-async function feedReact(id,kind,toggleOff){
-  const me=feedMe(); const arr=feedReacts[id]=feedReacts[id]||[];
-  const idx=arr.findIndex(r=>(r.user_email||'').toLowerCase()===me);
-  const prev=idx>=0?{...arr[idx]}:null;
-  try{
-    if(toggleOff && prev && prev.kind===kind){
-      arr.splice(idx,1); renderFeedList();
-      await sbFetch(`/rest/v1/board_reactions?post_id=eq.${id}&user_email=eq.${encodeURIComponent(me)}`,{method:'DELETE'});
-    } else if(prev){
-      arr[idx].kind=kind; renderFeedList();
-      await sbFetch(`/rest/v1/board_reactions?post_id=eq.${id}&user_email=eq.${encodeURIComponent(me)}`,{method:'PATCH',body:JSON.stringify({kind})});
-    } else {
-      arr.push({post_id:id,user_email:me,kind}); renderFeedList();
-      await sbFetch('/rest/v1/board_reactions',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify({post_id:id,user_email:me,kind})});
-    }
-  }catch(e){ showToast('Nie zapisano reakcji',2500,true); loadFeed(true); }
-}
-
-/* Komentarze */
-async function feedSendComment(id){
-  const inp=document.getElementById('ci-'+id); if(!inp) return;
-  const content=inp.value.trim(); if(!content) return;
-  inp.value='';
-  const emp=getCurrentEmployee(); const me=feedMe();
-  const tmp={id:'tmp-'+Date.now(),post_id:id,author_email:me,content,created_at:new Date().toISOString()};
-  (feedComments[id]=feedComments[id]||[]).push(tmp); renderFeedList();
-  setTimeout(()=>{const i=document.getElementById('ci-'+id); if(i) i.focus();},40);
-  try{
-    const r=await sbFetch('/rest/v1/board_comments',{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify({post_id:id,author_email:me,employee_id:emp?.id||null,content})});
-    const row=Array.isArray(r)?r[0]:r; if(row?.id){ const i=feedComments[id].findIndex(c=>c.id===tmp.id); if(i>=0) feedComments[id][i]=row; }
-  }catch(e){ feedComments[id]=feedComments[id].filter(c=>c.id!==tmp.id); renderFeedList(); showToast('Nie wysłano komentarza',2500,true); }
-}
-async function feedDelComment(cid,pid){
-  if(!confirm('Usunąć komentarz?')) return;
-  try{ await sbFetch(`/rest/v1/board_comments?id=eq.${cid}`,{method:'DELETE'}); feedComments[pid]=(feedComments[pid]||[]).filter(c=>c.id!==cid); renderFeedList(); }
-  catch(e){ showToast('Nie usunięto',2500,true); }
-}
-
-/* Posty */
-function feedOpenComposer(){
-  if(document.getElementById('feed-sheet')) return;
-  const el=document.createElement('div'); el.id='feed-sheet'; el.className='feed-sheet';
-  el.innerHTML=`<div class="feed-sheet-box">
-    <div class="feed-sheet-top"><button onclick="feedCloseComposer()" class="feed-x" aria-label="Zamknij">✕</button><b>Nowy post</b>
-      <button id="feed-pub" class="feed-pub" onclick="feedPublish()" disabled>Opublikuj</button></div>
-    <div class="feed-sheet-who">${feedAv(feedName(feedMe()),40)}<div class="feed-name">${escHtml(feedName(feedMe()))}</div></div>
-    <textarea id="feed-text" placeholder="Co słychać, ${escHtml(feedFirst())}?" maxlength="2000" oninput="document.getElementById('feed-pub').disabled=!this.value.trim()"></textarea>
-  </div>`;
-  document.body.appendChild(el);
-  setTimeout(()=>{const t=document.getElementById('feed-text'); if(t) t.focus();},60);
-}
-function feedCloseComposer(){ const el=document.getElementById('feed-sheet'); if(el) el.remove(); }
-async function feedPublish(){
-  const t=document.getElementById('feed-text'); if(!t) return;
-  const content=t.value.trim(); if(!content) return;
-  const btn=document.getElementById('feed-pub'); if(btn){ btn.disabled=true; btn.textContent='Publikuję…'; }
-  const emp=getCurrentEmployee();
-  try{
-    const r=await sbFetch('/rest/v1/board_posts',{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify({author_email:feedMe(),employee_id:emp?.id||null,content})});
-    const row=Array.isArray(r)?r[0]:r; if(row?.id){ feedPosts.unshift(row); }
-    feedCloseComposer(); renderFeedList(); showToast('Opublikowano');
-  }catch(e){ showToast('Nie opublikowano: '+(e.message||'').slice(0,60),3000,true); if(btn){btn.disabled=false;btn.textContent='Opublikuj';} }
-}
-function feedMenu(id){
-  const p=feedPosts.find(x=>x.id===id); if(!p) return;
-  const owner=currentRole==='owner', mine=p.author_email.toLowerCase()===feedMe();
-  const old=document.getElementById('feed-sheet'); if(old) old.remove();
-  const el=document.createElement('div'); el.id='feed-sheet'; el.className='feed-sheet menu';
-  el.onclick=e=>{ if(e.target===el) el.remove(); };
-  el.innerHTML=`<div class="feed-menu">
-    ${owner?`<button onclick="feedPin('${id}',${!p.pinned})">${p.pinned?'Odepnij post':'Przypnij na górze'}</button>`:''}
-    ${(owner||mine)?`<button class="danger" onclick="feedDelete('${id}')">Usuń post</button>`:''}
-    <button onclick="document.getElementById('feed-sheet').remove()">Anuluj</button></div>`;
-  document.body.appendChild(el);
-}
-async function feedPin(id,val){
-  const el=document.getElementById('feed-sheet'); if(el) el.remove();
-  try{ await sbFetch(`/rest/v1/board_posts?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({pinned:val})}); loadFeed(true); }catch(e){ showToast('Nie zapisano',2500,true); }
-}
-async function feedDelete(id){
-  const el=document.getElementById('feed-sheet'); if(el) el.remove();
-  if(!confirm('Usunąć ten post wraz z komentarzami?')) return;
-  try{ await sbFetch(`/rest/v1/board_posts?id=eq.${id}`,{method:'DELETE'}); feedPosts=feedPosts.filter(p=>p.id!==id); renderFeedList(); showToast('Usunięto'); }
-  catch(e){ showToast('Nie usunięto',2500,true); }
-}
-
-/* Powiadomienia */
-function notifBadge(){
-  const n=notifUnread;
-  document.querySelectorAll('.fb-bell-badge').forEach(b=>{ b.textContent=n>9?'9+':String(n); b.classList.toggle('on',n>0); });
-}
-function chatBadgeTop(){
-  const n=typeof chatUnread==='number'?chatUnread:0;
-  document.querySelectorAll('.fb-chat-badge').forEach(b=>{ b.textContent=n>9?'9+':String(n); b.classList.toggle('on',n>0); });
-}
-async function notifPoll(){
-  if(!currentUser) return;
-  try{
-    const rows=await sbFetch('/rest/v1/notifications?select=id,title&read=eq.false&order=created_at.desc&limit=50');
-    const n=Array.isArray(rows)?rows.length:0;
-    if(n>notifUnread && notifUnread>=0 && window._notifSeen){ if(navigator.vibrate) navigator.vibrate([40,30,40]); }
-    window._notifSeen=true; notifUnread=n; notifBadge();
-  }catch(e){}
-  chatBadgeTop();
-}
-setInterval(()=>{ if(currentUser && !document.hidden) notifPoll(); },30000);
-setTimeout(()=>{ if(currentUser) notifPoll(); },4000);
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden && currentUser) notifPoll(); });
-
-async function renderNotifs(mc){
-  mc.innerHTML=`<div class="feed-wrap">
-    <div class="notif-head"><b>Powiadomienia</b><button class="notif-all" onclick="notifReadAll()">Oznacz jako przeczytane</button></div>
-    <div id="notif-list"><div class="spinner" style="margin:40px auto"></div></div></div>`;
-  try{
-    const rows=await sbFetch('/rest/v1/notifications?select=*&order=created_at.desc&limit=60');
-    notifs=Array.isArray(rows)?rows:[];
-    notifUnread=notifs.filter(n=>!n.read).length; notifBadge();
-    const list=document.getElementById('notif-list'); if(!list) return;
-    if(!notifs.length){ list.innerHTML=`<div class="fb-card fb-empty"><div style="font-size:34px;margin-bottom:8px">🔔</div><b>Brak powiadomień</b><br>Tu pojawią się nowe posty, komentarze i reakcje.</div>`; return; }
-    const ico={post:'📣',comment:'💬',reaction:'👍'};
-    list.innerHTML=`<div class="fb-card notif-card">`+notifs.map(n=>`<div class="notif-row${n.read?'':' unread'}" onclick="notifOpen('${n.id}')">
-      <div class="notif-ico">${ico[n.kind]||'🔔'}</div>
-      <div class="notif-txt"><div class="notif-title">${escHtml(n.title)}</div>${n.body?`<div class="notif-body">${escHtml(n.body)}</div>`:''}<div class="notif-time">${feedAgo(n.created_at)}</div></div>
-      ${n.read?'':'<span class="notif-dot"></span>'}</div>`).join('')+`</div>`;
-  }catch(e){
-    const list=document.getElementById('notif-list'); if(list) list.innerHTML=`<div class="fb-empty">Nie udało się wczytać powiadomień.</div>`;
-  }
-}
-async function notifOpen(id){
-  const n=notifs.find(x=>x.id===id);
-  if(n&&!n.read){ n.read=true; notifUnread=Math.max(0,notifUnread-1); notifBadge(); sbFetch(`/rest/v1/notifications?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({read:true}),allowEmpty:true}).catch(()=>{}); }
-  if(n&&n.ref_id) feedOpen[n.ref_id]=true;
-  showView('feed');
-}
-async function notifReadAll(){
-  try{ await sbFetch('/rest/v1/notifications?read=eq.false',{method:'PATCH',body:JSON.stringify({read:true}),allowEmpty:true}); }catch(e){}
-  notifUnread=0; notifBadge(); renderNotifs(document.getElementById('main-content'));
 }
 
 </script>
