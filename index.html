@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v294';
+  var V='osteria-v295';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -9733,8 +9733,10 @@ function pmEsc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 function pmMonthKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
 function pmMyEmail(){ return (currentUser?.user?.email||currentUser?.email||'').trim().toLowerCase(); }
 
+const PM_OWNER_ONLY=true; // wersja testowa: premie widzi tylko właściciel
 async function loadBonusMe(force){
   if(!currentUser) return null;
+  if(PM_OWNER_ONLY && currentRole!=='owner'){ window._bonusMe=null; return null; }
   if(!force && window._bonusMe!==undefined) return window._bonusMe;
   try{
     const rows=await sbFetch(`/rest/v1/bonus_people?select=*&email=eq.${encodeURIComponent(pmMyEmail())}&active=eq.true`);
