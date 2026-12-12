@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v299';
+  var V='osteria-v300';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -7906,6 +7906,57 @@ document.querySelectorAll('.modal-overlay').forEach(o=>{
   o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');});
 });
 document.getElementById('auth-pass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+
+
+/* ═══ USTAWIANIE / RESET HASŁA z linku w mailu (Supabase recovery/invite) ═══ */
+(function(){
+  const h=location.hash||'';
+  if(!/(^|[#&])(access_token|error_code)=/.test(h)) return;
+  const q=new URLSearchParams(h.replace(/^#/,''));
+  const type=q.get('type'), token=q.get('access_token'), errCode=q.get('error_code');
+  if(!(token&&(type==='recovery'||type==='invite'||type==='signup'||type==='magiclink'))&&!errCode) return;
+  try{ history.replaceState(null,'',location.pathname+location.search); }catch(_){}
+  window._pwResetActive=true;
+  const ov=document.createElement('div');
+  ov.id='pw-reset';
+  ov.style.cssText='position:fixed;inset:0;z-index:99999;background:#14070c;display:flex;align-items:center;justify-content:center;padding:20px;font-family:var(--font,system-ui,sans-serif)';
+  const box=(inner)=>`<div style="width:100%;max-width:380px;background:#22101a;border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:26px 22px;color:#fff">${inner}</div>`;
+  const inp='width:100%;box-sizing:border-box;margin-top:6px;padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font-size:16px;font-family:inherit;outline:none';
+  const btn='width:100%;margin-top:18px;padding:15px;border:none;border-radius:12px;background:#E03520;color:#fff;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer';
+  if(!token){
+    ov.innerHTML=box(`<div style="font-size:20px;font-weight:700;margin-bottom:8px">Link wygasł</div><div style="font-size:14px;opacity:.7;line-height:1.5">Ten link do ustawienia hasła został już użyty lub wygasł. Poproś o nowy.</div><button style="${btn}" onclick="document.getElementById('pw-reset').remove();window._pwResetActive=false">Przejdź do logowania</button>`);
+  } else {
+    ov.innerHTML=box(`<div style="font-size:22px;font-weight:700;margin-bottom:6px">Ustaw hasło</div>
+      <div style="font-size:14px;opacity:.65;margin-bottom:18px">Wybierz hasło do aplikacji Osteria Antonina (min. 8 znaków).</div>
+      <label style="font-size:13px;opacity:.7">Nowe hasło</label><input id="pw1" type="password" autocomplete="new-password" style="${inp}">
+      <div style="height:12px"></div>
+      <label style="font-size:13px;opacity:.7">Powtórz hasło</label><input id="pw2" type="password" autocomplete="new-password" style="${inp}">
+      <div id="pw-err" style="color:#FF8A80;font-size:13px;margin-top:10px;min-height:16px"></div>
+      <button id="pw-btn" style="${btn}">Zapisz hasło</button>`);
+  }
+  document.addEventListener('DOMContentLoaded',()=>{});
+  (document.body?Promise.resolve():new Promise(r=>document.addEventListener('DOMContentLoaded',r))).then(()=>{
+    document.body.appendChild(ov);
+    const b=document.getElementById('pw-btn'); if(!b) return;
+    const err=m=>{document.getElementById('pw-err').textContent=m;};
+    b.onclick=async()=>{
+      const a=document.getElementById('pw1').value, c=document.getElementById('pw2').value;
+      if(a.length<8) return err('Hasło musi mieć co najmniej 8 znaków.');
+      if(a!==c) return err('Hasła nie są takie same.');
+      b.disabled=true; b.textContent='Zapisuję…'; err('');
+      try{
+        const r=await fetch(SB_URL+'/auth/v1/user',{method:'PUT',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({password:a})});
+        const d=await r.json().catch(()=>({}));
+        if(!r.ok) throw new Error(d.msg||d.error_description||d.message||'Nie udało się zapisać hasła');
+        try{ localStorage.removeItem('oa_session'); }catch(_){}
+        ov.innerHTML=box(`<div style="font-size:22px;font-weight:700;margin-bottom:8px">Hasło ustawione ✓</div><div style="font-size:14px;opacity:.7;line-height:1.5">Możesz się teraz zalogować swoim adresem e-mail i nowym hasłem.</div><button style="${btn}" onclick="location.reload()">Zaloguj się</button>`);
+      }catch(e){
+        b.disabled=false; b.textContent='Zapisz hasło';
+        err(/same|different/i.test(e.message)?'Nowe hasło musi się różnić od poprzedniego.':(/expired|invalid|jwt/i.test(e.message)?'Link wygasł. Poproś o nowy.':e.message));
+      }
+    };
+  });
+})();
 
 // Auto-restore session przy starcie
 (async()=>{
