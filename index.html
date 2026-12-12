@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v298';
+  var V='osteria-v299';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -5985,7 +5985,7 @@ function openBoardDetail(idx){
 
         <!-- tytuł ogłoszenia -->
         <div style="padding:0 24px 24px">
-          <h2 style="margin:0;font-size:30px;font-weight:700;color:#fff;line-height:1.2;letter-spacing:-.3px;font-family:'Georgia',serif">${r.title}</h2>
+          <h2 style="margin:0;font-size:30px;font-weight:700;color:#fff;line-height:1.2;letter-spacing:-.3px;font-family:'Georgia',serif">${escHtml(r.title)}</h2>
         </div>
 
         ${heroHtml}
@@ -5993,7 +5993,7 @@ function openBoardDetail(idx){
         <!-- treść — bez kart, bez bordera -->
         ${r.body?`
         <div style="padding:0 24px 32px">
-          <p style="margin:0;font-size:19px;color:rgba(255,255,255,.88);line-height:1.7;white-space:pre-wrap;font-weight:400">${r.body}</p>
+          <p style="margin:0;font-size:19px;color:rgba(255,255,255,.88);line-height:1.7;white-space:pre-wrap;font-weight:400">${escHtml(r.body)}</p>
         </div>`:''}
 
         <!-- separator -->
@@ -6315,7 +6315,7 @@ function openEventDetail(id){
   } else if(hasPlain){
     // Legacy plain text — pokaż as-is
     descBlock=`<div style="margin-bottom:${detailRows?'8px':'0'};">
-      <div style="font-size:18px;color:var(--text);line-height:1.65;white-space:pre-line;">${r.description}</div>
+      <div style="font-size:18px;color:var(--text);line-height:1.65;white-space:pre-line;">${escHtml(r.description)}</div>
     </div>`;
   }
 
@@ -6332,7 +6332,7 @@ function openEventDetail(id){
           <span style="font-size:11px;font-weight:700;color:${col};letter-spacing:.4px;">${typeLabel[r.type]||r.type}</span>
         </div>
       </div>
-      <div style="font-size:22px;font-weight:800;color:var(--text);letter-spacing:-.4px;line-height:1.25;margin-bottom:6px;">${r.title}</div>
+      <div style="font-size:22px;font-weight:800;color:var(--text);letter-spacing:-.4px;line-height:1.25;margin-bottom:6px;">${escHtml(r.title)}</div>
       <div style="font-size:14px;color:var(--text-3);font-weight:500;">${dayNames[d.getDay()]}, ${d.getDate()} ${mnLong[d.getMonth()]} ${d.getFullYear()}</div>
     </div>
     <!-- Divider -->
