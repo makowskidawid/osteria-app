@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v297';
+  var V='osteria-v298';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -5993,7 +5993,7 @@ function openBoardDetail(idx){
         <!-- treść — bez kart, bez bordera -->
         ${r.body?`
         <div style="padding:0 24px 32px">
-          <p style="margin:0;font-size:17px;color:rgba(255,255,255,.7);line-height:1.85;white-space:pre-wrap;font-weight:400">${r.body}</p>
+          <p style="margin:0;font-size:19px;color:rgba(255,255,255,.88);line-height:1.7;white-space:pre-wrap;font-weight:400">${r.body}</p>
         </div>`:''}
 
         <!-- separator -->
@@ -6056,7 +6056,7 @@ async function editBoardItem(idx){
     <div class="modal-pill"></div>
     <div class="modal-title">Edytuj ogłoszenie</div>
     <div class="mfield"><label>Tytuł</label><input type="text" id="bem-title" value="${(r.title||'').replace(/"/g,'&quot;')}"></div>
-    <div class="mfield"><label>Treść</label><textarea id="bem-body" rows="3" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:var(--font);font-size:14px;resize:none">${r.body||''}</textarea></div>
+    <div class="mfield"><label>Treść</label><textarea id="bem-body" rows="9" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:var(--font);font-size:16px;line-height:1.5;min-height:200px;resize:vertical">${String(r.body||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')}</textarea></div>
     <div class="mfield"><label>Kategoria</label>
       <select id="bem-cat" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:var(--font);font-size:14px;background:var(--bg-card)">
         <option value="info"${r.category==='info'?' selected':''}>Info</option>
@@ -6117,7 +6117,7 @@ function openAddBoard(){
     <div class="modal-pill"></div>
     <div class="modal-title">Nowe ogłoszenie</div>
     <div class="mfield"><label>Tytuł</label><input type="text" id="bm-title" placeholder="Temat ogłoszenia…"></div>
-    <div class="mfield"><label>Treść (opcjonalnie)</label><textarea id="bm-body" rows="3" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:var(--font);font-size:14px;resize:none" placeholder="Szczegóły…"></textarea></div>
+    <div class="mfield"><label>Treść (opcjonalnie)</label><textarea id="bm-body" rows="8" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:var(--font);font-size:16px;min-height:180px;resize:vertical" placeholder="Szczegóły…"></textarea></div>
     <div class="mfield"><label>Kategoria</label>
       <select id="bm-cat" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:var(--font);font-size:14px;background:var(--bg-card)">
         <option value="info">Info</option>
@@ -6309,17 +6309,17 @@ function openEventDetail(id){
   const hasHtml = r.descriptionHtml && r.descriptionHtml.trim() && r.descriptionHtml!=='<br>';
   const hasPlain = r.description && r.description.trim();
   if(hasHtml){
-    descBlock=`<div style="margin-top:${detailRows?'8px':'0'};">
-      <div style="font-size:14px;color:var(--text);line-height:1.7;padding:4px 0;" class="ev-rich-content">${r.descriptionHtml}</div>
+    descBlock=`<div style="margin-bottom:${detailRows?'8px':'0'};">
+      <div style="font-size:18px;color:var(--text);line-height:1.65;padding:4px 0;" class="ev-rich-content">${r.descriptionHtml}</div>
     </div>`;
   } else if(hasPlain){
     // Legacy plain text — pokaż as-is
-    descBlock=`<div style="margin-top:${detailRows?'8px':'0'};">
-      <div style="font-size:14px;color:var(--text);line-height:1.7;white-space:pre-line;">${r.description}</div>
+    descBlock=`<div style="margin-bottom:${detailRows?'8px':'0'};">
+      <div style="font-size:18px;color:var(--text);line-height:1.65;white-space:pre-line;">${r.description}</div>
     </div>`;
   }
 
-  overlay.innerHTML=`<div style="background:var(--bg-card);border-radius:24px 24px 0 0;width:100%;max-width:480px;max-height:88dvh;display:flex;flex-direction:column;overflow:hidden;">
+  overlay.innerHTML=`<div style="background:var(--bg-card);border-radius:24px 24px 0 0;width:100%;max-width:480px;max-height:92dvh;display:flex;flex-direction:column;overflow:hidden;">
     <!-- Handle -->
     <div style="display:flex;justify-content:center;padding:12px 0 0;flex-shrink:0;">
       <div style="width:36px;height:4px;border-radius:2px;background:var(--border);"></div>
@@ -6340,9 +6340,8 @@ function openEventDetail(id){
     <!-- Scroll content -->
     <div style="overflow-y:auto;padding:0 20px 20px;flex:1;">
       <!-- Szczegóły w rzędach -->
-      ${detailRows}
-      <!-- Opis / menu / zamówienie -->
       ${descBlock}
+      ${detailRows}
       <!-- Akcje -->
       <div style="display:flex;gap:10px;margin-top:20px;">
         <button onclick="document.getElementById('event-detail-modal').remove()" style="flex:1;padding:14px;border:1px solid var(--border);border-radius:14px;font-size:15px;font-weight:600;cursor:pointer;background:transparent;color:var(--text-2);font-family:var(--font);">Zamknij</button>
@@ -6375,16 +6374,18 @@ function _openEventModal(existing){
   // Wyciągnij godzinę i cenę z opisu (backward compat)
   const timeBC=(existing?.description||'').match(/(\d{1,2}:\d{2})/)?.[1]||'';
   const priceBC=(existing?.description||'').match(/(\d+)\s*zł\/os/)?.[1]||'';
-  const initHtml = existing?.descriptionHtml || '';
+  const _esc=t=>String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const _hasH=existing?.descriptionHtml&&existing.descriptionHtml.trim()&&existing.descriptionHtml.trim()!=='<br>';
+  const initHtml = _hasH ? existing.descriptionHtml : _esc(existing?.description).replace(/\n/g,'<br>');
   overlay.innerHTML=`<div class="modal" style="max-height:92dvh;overflow-y:auto;padding-bottom:24px;">
     <div class="modal-pill"></div>
     <div class="modal-title" style="margin-bottom:16px;">${isEdit?'Edytuj wydarzenie':'Nowe wydarzenie'}</div>
     <div class="mfield"><label>Nazwa</label><input type="text" id="ev-title" placeholder="np. Seafood Night, Sylwester…" value="${isEdit?(existing.title||''):''}"></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px;">
       <div class="mfield" style="margin:0"><label>Data</label><input type="date" id="ev-date" value="${isEdit?(existing.date||today()):today()}"></div>
       <div class="mfield" style="margin:0"><label>Godzina</label><input type="time" id="ev-time" value="${isEdit?(existing.time||timeBC):''}"></div>
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px;">
       <div class="mfield" style="margin:0"><label>Liczba gości</label><input type="number" id="ev-guests" placeholder="–" min="0" value="${isEdit&&existing.guests?existing.guests:''}"></div>
       <div class="mfield" style="margin:0"><label>Cena / os. (zł)</label><input type="number" id="ev-price" placeholder="–" min="0" value="${isEdit&&existing.pricePerPerson?existing.pricePerPerson:priceBC}"></div>
     </div>
@@ -6427,7 +6428,7 @@ function _openEventModal(existing){
         <button type="button" onclick="document.execCommand('removeFormat')" title="Wyczyść formatowanie" style="width:32px;height:32px;border:none;border-radius:6px;background:transparent;color:var(--text-3);font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;" onmousedown="event.preventDefault()">✕</button>
       </div>
       <!-- Edytor -->
-      <div id="ev-desc-rte" contenteditable="true" style="min-height:140px;max-height:280px;overflow-y:auto;border:1px solid var(--border);border-radius:0 0 10px 10px;padding:12px 14px;font-family:var(--font);font-size:14px;line-height:1.65;color:var(--text);background:var(--bg-card);outline:none;" placeholder="Wpisz opis, menu, instrukcje…">${initHtml||''}</div>
+      <div id="ev-desc-rte" contenteditable="true" style="min-height:240px;max-height:46dvh;overflow-y:auto;border:1px solid var(--border);border-radius:0 0 10px 10px;padding:12px 14px;font-family:var(--font);font-size:14px;line-height:1.65;color:var(--text);background:var(--bg-card);outline:none;" placeholder="Wpisz opis, menu, instrukcje…">${initHtml||''}</div>
     </div>
     <div class="modal-actions">
       <button class="mbtn-cancel" onclick="document.getElementById('event-modal').remove()">Anuluj</button>
