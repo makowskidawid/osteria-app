@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v300';
+  var V='osteria-v301';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -2344,6 +2344,11 @@ body:not(.view-home) .chat-fab {
 details.pm-owner summary { margin-bottom:0; }
 details.pm-owner[open] summary { margin-bottom:10px; }
 .pm-row-sub { font-size:10px; font-weight:500; color:var(--text-3); margin-top:2px; }
+
+/* Liczniki "nowe" */
+.oa-badge { position:absolute; top:-4px; right:calc(50% - 32px); min-width:18px; height:18px; padding:0 5px; box-sizing:border-box; border-radius:9px; background:#FF3B30; color:#fff; font-size:11px; font-weight:700; line-height:18px; text-align:center; display:none; border:2px solid #1a0b12; box-sizing:content-box; pointer-events:none; font-family:var(--font); z-index:3; }
+.oa-badge.on { display:block; }
+.oa-badge.nav { top:2px; right:50%; transform:translateX(calc(50% + 12px)); border-color:var(--bg-solid,#1a0b12); }
 </style>
 </head>
 <body>
@@ -2428,7 +2433,7 @@ details.pm-owner[open] summary { margin-bottom:10px; }
       Menu
     </button>
     <button class="bnav-item" id="nav-sched" onclick="showView('sched')">
-      <div class="bnav-icon-wrap"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+      <div class="bnav-icon-wrap"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="oa-badge nav" data-badge="sched"></span></div>
       Grafik
     </button>
     <button class="bnav-item" id="nav-clock" onclick="showView('clock')">
@@ -3081,6 +3086,7 @@ function showView(v, pushHistory=true){
   cancelSettlementForm();
   const prev=currentView;
   currentView=v;
+  try{ if(prev!==v) badgeOnView(prev,v); }catch(_){}
   if(pushHistory && prev!==v) history.pushState({view:v},'',`#${v}`);
   // Ustaw klasę widoku na body (jak Revolut — każdy widok = własny gradient)
   const viewClasses = ['view-home','view-sched','view-clock','view-dash','view-chat','view-recipes','view-recipe-detail','view-kitchen','view-finance','view-emps','view-avail','view-waste','view-handover','view-manager','view-board','view-premia'];
@@ -3531,6 +3537,7 @@ function renderHome(mc){
         ${allActions.map((a,i)=>`
           <div class="hw-qa-item" onclick="hbTap(this,'${a.id}')">
             <div class="hw-qa-circle${a.accent?' '+a.accent:''}">${a.icon}</div>
+            ${(a.id in BADGE_TILE_CAT||a.id==='chat')?`<span class="oa-badge" data-badge="${a.id}"></span>`:''}
             <span class="hw-qa-label">${a.label}</span>
           </div>`).join('')}
       </div>
@@ -3547,6 +3554,7 @@ function renderHome(mc){
   </div>`;
 
   updateFabBadge();
+  badgeRender();
   pmHomeCard().catch(()=>{});
 
   /* Kafelki finansowe — asynchronicznie */
@@ -8954,6 +8962,7 @@ function updateChatBadge(){
   updateFabBadge();
 }
 function updateFabBadge(){
+  try{ badgeRender(); }catch(_){}
   const fab=document.getElementById('chat-fab-badge');
   if(!fab) return;
   if(chatUnread>0){
@@ -8969,6 +8978,7 @@ function updateFabBadge(){
 
 // Start globalnego pollingu po zalogowaniu
 function startGlobalPolling(){
+  try{ badgeStart(); }catch(_){}
   if(chatPollTimer) clearInterval(chatPollTimer);
   chatPollTimer=setInterval(()=>{
     if(currentView!=='chat') pollChat();
@@ -10210,6 +10220,81 @@ async function pmHomeCard(){
       <div class="hw-admin-mini-sub">${sub}</div>
     </div>`;
 }
+
+
+/* ═══════════════════════════════════════════════
+   LICZNIKI "NOWE" — czerwone kropki z cyferką (jak w SMS-ach)
+   Zlicza elementy nowe lub zmienione od ostatniego wejścia w daną kategorię.
+═══════════════════════════════════════════════ */
+const BADGE_VIEW_CAT={sched:'sched',board:'board',events:'events',recipes:'recipes',kitchen:'recipes'};
+const BADGE_TILE_CAT={sched:'sched',board:'board',events:'events',recipes:'recipes',kitchen:'recipes'};
+let badgeCounts={sched:0,board:0,events:0,recipes:0}, badgeTimer=null, badgeTick=0, badgeBusy=false;
+function badgeEmail(){ return (currentUser?.user?.email||currentUser?.email||'').toLowerCase(); }
+function badgeKey(){ return 'oa_seen_v1_'+badgeEmail(); }
+function badgeLoad(){ try{ return JSON.parse(localStorage.getItem(badgeKey())||'{}'); }catch(_){ return {}; } }
+function badgeSave(o){ try{ localStorage.setItem(badgeKey(),JSON.stringify(o)); }catch(_){} }
+function badgeHash(r){
+  const o={}; Object.keys(r).sort().forEach(k=>{ if(k!=='employees') o[k]=r[k]; });
+  const t=JSON.stringify(o); let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0; return String(h);
+}
+async function badgeFetch(cat){
+  let q;
+  if(cat==='board') q='/rest/v1/board_items?select=*&limit=100';
+  else if(cat==='events') q='/rest/v1/events?select=*&date=gte.'+today()+'&limit=100';
+  else if(cat==='recipes') q='/rest/v1/recipes?select=*&limit=500';
+  else if(cat==='sched'){
+    const emp=getCurrentEmployee(); if(!emp) return null;
+    q='/rest/v1/shifts?select=*&employee_id=eq.'+emp.id+'&date=gte.'+today()+'&limit=100';
+  } else return null;
+  const rows=await sbFetch(q);
+  if(!Array.isArray(rows)) return null;
+  const map={}; rows.forEach(r=>{ map[r.id]=badgeHash(r); }); return map;
+}
+async function badgeRefresh(cats){
+  if(!currentUser||badgeBusy) return;
+  badgeBusy=true;
+  try{
+    const seen=badgeLoad(); let changed=false;
+    for(const cat of (cats||['board','events','sched'])){
+      let cur; try{ cur=await badgeFetch(cat); }catch(_){ continue; }
+      if(!cur) continue;
+      if(!seen[cat]){ seen[cat]=cur; changed=true; badgeCounts[cat]=0; continue; }  // pierwsze uruchomienie — bez liczników
+      let n=0; for(const id in cur){ if(seen[cat][id]!==cur[id]) n++; }
+      badgeCounts[cat]=(currentView in BADGE_VIEW_CAT && BADGE_VIEW_CAT[currentView]===cat)?0:n;
+      if(BADGE_VIEW_CAT[currentView]===cat){ seen[cat]=cur; changed=true; }
+    }
+    if(changed) badgeSave(seen);
+  }finally{ badgeBusy=false; }
+  badgeRender();
+}
+async function badgeMarkSeen(cat){
+  if(!currentUser) return;
+  try{
+    const cur=await badgeFetch(cat); if(!cur) return;
+    const seen=badgeLoad(); seen[cat]=cur; badgeSave(seen);
+  }catch(_){}
+  badgeCounts[cat]=0; badgeRender();
+}
+function badgeRender(){
+  document.querySelectorAll('[data-badge]').forEach(el=>{
+    const id=el.getAttribute('data-badge');
+    const n=id==='chat'?(typeof chatUnread==='number'?chatUnread:0):(badgeCounts[BADGE_TILE_CAT[id]]||0);
+    el.textContent=n>9?'9+':String(n); el.classList.toggle('on',n>0);
+  });
+  const total=badgeCounts.sched+badgeCounts.board+badgeCounts.events+badgeCounts.recipes+(typeof chatUnread==='number'?chatUnread:0);
+  try{ if(total>0) navigator.setAppBadge?.(total); else navigator.clearAppBadge?.(); }catch(_){}
+}
+function badgeOnView(prev,v){
+  const pc=BADGE_VIEW_CAT[prev], nc=BADGE_VIEW_CAT[v];
+  if(pc && pc!==nc) badgeMarkSeen(pc);          // wychodzimy — własne zmiany nie liczą się jako nowe
+  if(nc){ badgeCounts[nc]=0; badgeRender(); badgeMarkSeen(nc); }
+}
+function badgeStart(){
+  if(badgeTimer) clearInterval(badgeTimer);
+  badgeRefresh(['board','events','sched','recipes']);
+  badgeTimer=setInterval(()=>{ if(document.hidden) return; badgeTick++; badgeRefresh(badgeTick%3===0?['board','events','sched','recipes']:['board','events','sched']); },60000);
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&currentUser) badgeRefresh(['board','events','sched']); });
 
 </script>
 </body>
