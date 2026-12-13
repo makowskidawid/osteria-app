@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v306';
+  var V='osteria-v307';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -5513,17 +5513,24 @@ function renderSettlementsUI(mc, rows){
       <!-- Zdjęcie koperty — na górze, jak IG -->
       <div style="margin-bottom:20px">
         <div style="font-size:11px;font-weight:500;color:var(--text-3);margin-bottom:8px;letter-spacing:.3px;text-transform:uppercase">Zdjęcie koperty</div>
-        <label id="sf-photo-btn" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:120px;background:rgba(255,255,255,.04);border:1.5px dashed rgba(255,255,255,.12);border-radius:14px;cursor:pointer;padding:16px;transition:background .12s"
-          ontouchstart="this.style.background='rgba(255,255,255,.08)'" ontouchend="this.style.background='rgba(255,255,255,.04)'">
-          <div id="sf-photo-preview" style="display:none;width:100%">
+        <div id="sf-photo-btn" style="background:rgba(255,255,255,.04);border:1.5px dashed rgba(255,255,255,.12);border-radius:14px;padding:14px">
+          <div id="sf-photo-preview" style="display:none;width:100%;margin-bottom:12px">
             <img id="sf-photo-img" style="width:100%;max-height:160px;object-fit:contain;border-radius:10px">
           </div>
-          <div id="sf-photo-placeholder" style="display:flex;flex-direction:column;align-items:center;gap:6px">
-            <svg viewBox="0 0 24 24" style="width:28px;height:28px;stroke:rgba(255,255,255,.3);fill:none;stroke-width:1.8"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-            <span style="font-size:14px;color:rgba(255,255,255,.35);font-weight:500">Zrób zdjęcie koperty</span>
+          <div style="display:flex;gap:10px">
+            <label style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:10px;background:rgba(255,255,255,.05);cursor:pointer;font-size:13px;font-weight:500;color:rgba(255,255,255,.6)">
+              <svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:rgba(255,255,255,.4);fill:none;stroke-width:1.8"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              Aparat
+              <input type="file" id="sf-photo" accept="image/*" capture="environment" onchange="onSettlementPhotoChange(this)" style="display:none">
+            </label>
+            <label style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:10px;background:rgba(255,255,255,.05);cursor:pointer;font-size:13px;font-weight:500;color:rgba(255,255,255,.6)">
+              <svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:rgba(255,255,255,.4);fill:none;stroke-width:1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+              Z galerii
+              <input type="file" id="sf-photo-g" accept="image/*" onchange="onSettlementPhotoChange(this)" style="display:none">
+            </label>
           </div>
-          <input type="file" id="sf-photo" accept="image/*" capture="environment" onchange="onSettlementPhotoChange(this)" style="display:none">
-        </label>
+          <div id="sf-photo-placeholder" style="display:none"></div>
+        </div>
       </div>
 
       <!-- Utarg — najważniejsze pole -->
@@ -5679,6 +5686,8 @@ function cancelSettlementForm(){
   if(overlay) overlay.style.display='none';
   const inp = document.getElementById('sf-photo');
   if(inp) inp.value='';
+  const inpG = document.getElementById('sf-photo-g');
+  if(inpG) inpG.value='';
   const preview = document.getElementById('sf-photo-preview');
   if(preview) preview.style.display='none';
   const placeholder = document.getElementById('sf-photo-placeholder');
@@ -5691,6 +5700,9 @@ function onSettlementPhotoChange(input){
   const placeholder = document.getElementById('sf-photo-placeholder');
   const img = document.getElementById('sf-photo-img');
   if(!file) return;
+  // tylko jedno źródło naraz: czyścimy drugie pole
+  const other = document.getElementById(input.id==='sf-photo'?'sf-photo-g':'sf-photo');
+  if(other) other.value='';
   if(img) img.src = URL.createObjectURL(file);
   if(preview) preview.style.display='block';
   if(placeholder) placeholder.style.display='none';
@@ -5711,7 +5723,7 @@ async function saveSettlement(){
 
     // Upload zdjęcia do Supabase Storage
     let photoUrl = null;
-    const photoInput = document.getElementById('sf-photo');
+    const photoInput = [document.getElementById('sf-photo'),document.getElementById('sf-photo-g')].find(i=>i&&i.files[0]);
     if(photoInput?.files[0]){
       const file = photoInput.files[0];
       const ext = file.name.split('.').pop();
