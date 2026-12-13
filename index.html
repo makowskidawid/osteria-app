@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v305';
+  var V='osteria-v306';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -6771,6 +6771,7 @@ function renderWeek(mc){
     </div>
     <button class="wn-btn" onclick="changeWeek(1)">›</button>
   </div>`;
+  html+=weekChips(monDate);
 
   html+=`<div class="dept-row">
       <button class="dtab ${currentDept==='all'?'active':''}" onclick="setDept('all')">Wszyscy</button>
@@ -10438,6 +10439,31 @@ function pendBannerRender(){
     if(m&&r&&r.pending&&canSeePending()&&m.firstElementChild){ const b=m.firstElementChild; b.dataset.pendTbl='events'; b.dataset.pendId=id; b.dataset.pendPos='top'; b.classList.add('pend-fog'); pendDecorate(); } };
   const ob=openBoardDetail; openBoardDetail=function(idx){ ob(idx); const r=(window._boardRows||[])[idx]; const b=document.getElementById('bd-sheet');
     if(b&&r&&r.pending&&canSeePending()){ b.dataset.pendTbl='board_items'; b.dataset.pendId=r.id; b.dataset.pendPos='top'; b.classList.add('pend-fog'); pendDecorate(); } };
+})();
+
+/* ── Szybki wybór tygodnia miesiąca (1–5) ── */
+function weekChips(monDate){
+  const thu=new Date(monDate); thu.setDate(monDate.getDate()+3);
+  const y=thu.getFullYear(), m=thu.getMonth();
+  const mon0=getWeekRange(0).monDate;
+  const first=new Date(y,m,1); const dow=first.getDay()===0?6:first.getDay()-1;
+  const offs=[];
+  for(let k=0;k<6;k++){
+    const mo=new Date(y,m,1-dow+k*7); const th=new Date(mo); th.setDate(mo.getDate()+3);
+    if(th.getMonth()!==m) continue;
+    offs.push(Math.round((mo-mon0)/604800000));
+  }
+  const names=['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
+  return `<div class="wk-chips"><span class="wk-month">${names[m]} · tydzień</span>${offs.map((o,i)=>`<button class="wk-chip ${o===currentWeekOffset?'active':''}" onclick="goWeek(${o})">${i+1}</button>`).join('')}</div>`;
+}
+async function goWeek(off){ currentWeekOffset=off; await loadShiftsForCurrentPeriod(); renderView(); }
+(function(){
+  const st=document.createElement('style');
+  st.textContent=`.wk-chips{display:flex;align-items:center;gap:8px;padding:2px 16px 12px;overflow-x:auto}
+.wk-month{font-size:12px;font-weight:600;color:var(--text-3);white-space:nowrap;margin-right:2px}
+.wk-chip{min-width:38px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:var(--text-2);font-size:14px;font-weight:700;font-family:var(--font);cursor:pointer}
+.wk-chip.active{background:var(--brand);border-color:var(--brand);color:#fff}`;
+  document.head.appendChild(st);
 })();
 </script>
 </body>
