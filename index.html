@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v304';
+  var V='osteria-v305';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -10355,11 +10355,13 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&currentU
 /* ═══ Zatwierdzanie zmian: szef kuchni → właściciel ═══ */
 var APPROVAL_ROLES=['kitchen'];
 function needsApproval(){return APPROVAL_ROLES.includes(currentRole);}
-function isApprover(){return currentRole==='owner';}
+function isApprover(){return ['owner','kitchen'].includes(currentRole);}
+function pendMyEmail(){return (currentUser?.user?.email||currentUser?.email||'').toLowerCase();}
+function pendCanDecide(p){return currentRole==='owner'||(isApprover()&&(p.email||'')!==pendMyEmail());}
 function canSeePending(){return isApprover()||needsApproval();}
 function pendStamp(kind,fields){
   const e=getCurrentEmployee();
-  return {by:((e&&e.name)||'').split(' ')[0]||'Szef kuchni',at:new Date().toISOString(),kind,fields:fields||null};
+  return {by:((e&&e.name)||'').split(' ')[0]||'Szef kuchni',email:pendMyEmail(),at:new Date().toISOString(),kind,fields:fields||null};
 }
 function pendApply(row){
   if(!row||!row.pending) return row;
@@ -10377,7 +10379,7 @@ function pendBar(tbl,row){
   const p=row.pending; if(!p) return '';
   const lbl=p.kind==='new'?'Nowe':p.kind==='del'?'Usunięcie':'Zmiana';
   const who=escHtml(p.by||'');
-  if(isApprover()) return `<div class="pend-bar"><div class="pend-chip">${lbl} od ${who} · czeka na zatwierdzenie</div><button class="pend-ok" onclick="event.stopPropagation();pendDecide('${tbl}','${row.id}',true)">Zatwierdź dla wszystkich</button><button class="pend-no" onclick="event.stopPropagation();pendDecide('${tbl}','${row.id}',false)">Odrzuć</button></div>`;
+  if(pendCanDecide(p)) return `<div class="pend-bar"><div class="pend-chip">${lbl} od ${who} · czeka na zatwierdzenie</div><button class="pend-ok" onclick="event.stopPropagation();pendDecide('${tbl}','${row.id}',true)">Zatwierdź dla wszystkich</button><button class="pend-no" onclick="event.stopPropagation();pendDecide('${tbl}','${row.id}',false)">Odrzuć</button></div>`;
   return `<div class="pend-bar"><div class="pend-chip">${lbl} · czeka na zatwierdzenie przez właściciela, zespół tego jeszcze nie widzi</div></div>`;
 }
 function pendDecorate(){
@@ -10390,7 +10392,7 @@ function pendDecorate(){
   });
 }
 async function pendDecide(tbl,id,ok){
-  const cur=pendRow(tbl,id); const row=cur&&(cur._raw||cur); const p=row&&row.pending; if(!p) return;
+  const cur=pendRow(tbl,id); const row=cur&&(cur._raw||cur); const p=row&&row.pending; if(!p||!pendCanDecide(p)) return;
   try{
     if(tbl==='recipes'){
       const path='/rest/v1/recipes?id=eq.'+encodeURIComponent(id);
@@ -10412,7 +10414,7 @@ async function pendDecide(tbl,id,ok){
 }
 function pendBannerRender(){
   document.getElementById('pend-banner')?.remove();
-  if(!isApprover()||currentView!=='home') return;
+  if(currentRole!=='owner'||currentView!=='home') return;
   const c=window._pendCnt||{}; const n=(c.recipes||0)+(c.events||0)+(c.board||0); if(!n) return;
   const mc=document.getElementById('main-content'); if(!mc) return;
   const tgt=c.recipes?'recipes':c.events?'events':'board';
