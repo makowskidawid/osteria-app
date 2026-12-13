@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v302';
+  var V='osteria-v303';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -3001,7 +3001,15 @@ function canSeeFinance(){return currentRole==='owner';}
 // Edycja grafiku: właściciel, manager, szef kuchni
 function canEditSchedule(){return['owner','manager','kitchen'].includes(currentRole);}
 // Rozliczenia kelnerskie: właściciel, manager, szef kuchni
-function canSeeSettlements(){return['owner','manager','kitchen'].includes(currentRole);}
+function isSettlementsAdmin(){return['owner','manager'].includes(currentRole);}
+// Kelner (rola Sala albo pracownik działu sala): widzi i dodaje tylko swoje rozliczenia
+function isSettlementsWaiter(){ if(isSettlementsAdmin()) return false; const e=getCurrentEmployee(); return currentRole==='front'||e?.department==='sala'; }
+function canSeeSettlements(){return['owner','manager','kitchen'].includes(currentRole)||isSettlementsWaiter();}
+function mySettlement(r){
+  const e=getCurrentEmployee(); const em=(currentUser?.user?.email||currentUser?.email||'').toLowerCase();
+  const n=x=>(x||'').toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+  return (!!em&&(r.created_by||'').toLowerCase()===em)||(!!e?.name&&n(r.waiter_name)===n(e.name));
+}
 
 async function loadAllData(){
   applyCore(await fetchCore());
@@ -3273,6 +3281,8 @@ function renderHome(mc){
     rows.push({id:'emps',        label:'Pracownicy',   icon:ic('<circle cx="9" cy="7" r="4"/><path d="M2 21v-1a7 7 0 0 1 14 0v1"/><path d="M19 8v6M22 11h-6"/>')});
     rows.push({id:'settlements', label:'Rozliczenia',  icon:ic('<rect x="2" y="6" width="20" height="13" rx="2.5"/><path d="M2 11h20"/><path d="M6 15h4M15 15h3"/>')});
     rows.push({id:'tardiness',   label:'Spóźnienia',   icon:ic('<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 15.5"/><path d="M18.4 5.6l1.4-1.4"/>')});
+  } else if(isSettlementsWaiter()){
+    rows.push({id:'settlements', label:'Rozliczenia',  icon:ic('<rect x="2" y="6" width="20" height="13" rx="2.5"/><path d="M2 11h20"/><path d="M6 15h4M15 15h3"/>')});
   }
 
   /* Data i dzień tygodnia do headera */
@@ -5370,7 +5380,7 @@ let settlementDateOffset = 0; // 0 = dziś
 let settlementFormVisible = false;
 
 async function renderSettlements(mc){
-  if(!['owner','manager'].includes(currentRole)){
+  if(!isSettlementsAdmin()&&!isSettlementsWaiter()){
     mc.innerHTML=`<div class="page-bar"><button class="section-back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>Wróć</button><div class="page-bar-title">Rozliczenia</div></div><div style="text-align:center;padding:60px 24px;color:var(--text-3)">Brak dostępu</div>`;
     return;
   }
@@ -5384,6 +5394,7 @@ async function renderSettlements(mc){
     const res = await sbFetch(`/rest/v1/cash_settlements?select=*&date=gte.${dfStr}&order=date.desc,created_at.desc`);
     rows = Array.isArray(res) ? res : [];
   }catch(e){ console.warn('settlements fetch',e); }
+  if(isSettlementsWaiter()) rows = rows.filter(mySettlement);
   settlementsData = rows;
 
   renderSettlementsUI(mc, rows);
@@ -5609,6 +5620,8 @@ function openSettlementFormFor(date){
   const t=document.getElementById('sf-title'); if(t) t.textContent='Nowe rozliczenie';
   const inp = document.getElementById('sf-date');
   if(inp) inp.value = date;
+  const w=document.getElementById('sf-waiter');
+  if(w){ const me=isSettlementsWaiter()?(getCurrentEmployee()?.name||''):''; w.value=me; w.readOnly=!!me; }
 }
 function editSettlement(id){
   const r=settlementsData.find(x=>x.id===id); if(!r) return;
@@ -5616,6 +5629,7 @@ function editSettlement(id){
   openSettlementFormFor(r.date);
   _editSettlementId=id;
   document.getElementById('sf-waiter').value=r.waiter_name||'';
+  document.getElementById('sf-waiter').readOnly=isSettlementsWaiter();
   document.getElementById('sf-comment').value=r.comment||'';
   SF_FIELDS.forEach(k=>{const e=document.getElementById('sf-'+k); if(e) e.value=r['field_'+k]!=null?r['field_'+k]:'';});
   const t=document.getElementById('sf-title'); if(t) t.textContent='Edytuj rozliczenie';
@@ -5672,7 +5686,7 @@ async function saveSettlement(){
 
   try{
     const date = document.getElementById('sf-date')?.value;
-    const waiter = document.getElementById('sf-waiter')?.value?.trim();
+    const waiter = isSettlementsWaiter() ? (getCurrentEmployee()?.name||document.getElementById('sf-waiter')?.value||'').trim() : document.getElementById('sf-waiter')?.value?.trim();
     if(!date||!waiter){
       if(btn){ btn.disabled=false; btn.textContent='Zapisz rozliczenie'; }
       showToast('Podaj datę i kelnera');
@@ -5821,6 +5835,11 @@ function openSettlementDetail(id){
     </div>
   </div>`;
   document.body.insertAdjacentHTML('beforeend', html);
+  if(isSettlementsWaiter()){
+    const m=document.getElementById('settlement-detail-modal');
+    m?.querySelectorAll('button[onclick^="toggleSettlementVerified"],button[onclick^="deleteSettlement"]').forEach(b=>b.remove());
+    if(r.verified) m?.querySelectorAll('button[onclick^="editSettlement"]').forEach(b=>b.remove());
+  }
   if(r.photo_url) loadSettlementPhoto(r.photo_url);
 }
 async function loadSettlementPhoto(url){
