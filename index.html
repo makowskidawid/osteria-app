@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v301';
+  var V='osteria-v302';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -6533,12 +6533,8 @@ function setDept(d){currentDept=d;renderView();}
 // ── SCHEDULE ──
 function renderSched(mc){
   // Pracownik (nie-manager) widzi swój dashboard zamiast tabeli
-  if(!canEditSchedule()){
-    renderEmployeeDashboard(mc);
-    return;
-  }
-  // Manager: odśwież availDates raz po wejściu do grafiku (bez pętli)
-  if(!window._availRefreshing){
+  // Wszyscy widzą cały grafik (tydzień/miesiąc); edycja tylko dla uprawnionych
+  if(canEditSchedule()&&!window._availRefreshing){
     window._availRefreshing=true;
     sbFetch('/rest/v1/availability_dates?select=*').then(r=>{
       window._availRefreshing=false;
@@ -6671,9 +6667,7 @@ function renderWeek(mc){
     const d=new Date(monDate); d.setDate(monDate.getDate()+i);
     return{date:fd(d),label:['Pon','Wt','Śr','Czw','Pt','Sob','Nd'][i],num:d.getDate()};
   });
-  const viewEmps=canEditSchedule()
-    ?(currentDept==='all'?employees:employees.filter(e=>e.department===currentDept))
-    :employees.filter(e=>e.email===currentUser?.user?.email);
+  const viewEmps=(currentDept==='all'?employees:employees.filter(e=>e.department===currentDept));
 
   let tc=0,tcNet=0,th=0,tShifts=0;
   const thisWeekShifts=shifts.filter(s=>s.date>=from&&s.date<=to);
@@ -6704,7 +6698,7 @@ function renderWeek(mc){
         <button class="vt-btn ${schedView==='week'?'active':''}" onclick="switchSchedView('week')">Tydzień</button>
         <button class="vt-btn ${schedView==='month'?'active':''}" onclick="switchSchedView('month')">Miesiąc</button>
       </div>
-      ${schedEditMode
+      ${(schedEditMode||!canEditSchedule())
         ? ''
         : `<button onclick="schedEditMode=true;renderView()" style="background:var(--brand);color:#fff;border:none;border-radius:9px;padding:7px 13px;font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer;">Edytuj</button>`
       }
@@ -6719,12 +6713,12 @@ function renderWeek(mc){
     <button class="wn-btn" onclick="changeWeek(1)">›</button>
   </div>`;
 
-  if(canEditSchedule()){
-    html+=`<div class="dept-row">
+  html+=`<div class="dept-row">
       <button class="dtab ${currentDept==='all'?'active':''}" onclick="setDept('all')">Wszyscy</button>
       <button class="dtab ${currentDept==='kuchnia'?'active':''}" onclick="setDept('kuchnia')">Kuchnia</button>
       <button class="dtab ${currentDept==='sala'?'active':''}" onclick="setDept('sala')">Sala</button>
     </div>`;
+  if(canEditSchedule()){
     // stat strip
     html+=`<div class="cost-strip" style="display:grid;grid-template-columns:1fr 1px 1fr 1px 1fr;align-items:stretch;gap:0;padding:0;">
       ${canSeeFinance()?`<div style="padding:10px 14px;text-align:center;">
@@ -6764,7 +6758,7 @@ function renderWeek(mc){
   html+=`<div class="sw-list">`;
   let lastDept='';
   viewEmps.forEach(emp=>{
-    if(canEdit()&&currentDept==='all'&&emp.department!==lastDept){
+    if(currentDept==='all'&&emp.department!==lastDept){
       lastDept=emp.department;
       html+=`<div class="sw-dept-sep">${emp.department}</div>`;
     }
@@ -6832,9 +6826,7 @@ function renderWeek(mc){
 function renderMonth(mc){
   const{from,to,first,last,year,month}=getMonthRange(currentMonthOffset);
   const tod=today();
-  const viewEmps=canEditSchedule()
-    ?(currentDept==='all'?employees:employees.filter(e=>e.department===currentDept))
-    :employees.filter(e=>e.email===currentUser?.user?.email);
+  const viewEmps=(currentDept==='all'?employees:employees.filter(e=>e.department===currentDept));
 
   const daysInMonth=last.getDate();
   const days=Array.from({length:daysInMonth},(_,i)=>{
@@ -6865,7 +6857,7 @@ function renderMonth(mc){
         <button class="vt-btn ${schedView==='week'?'active':''}" onclick="switchSchedView('week')">Tydzień</button>
         <button class="vt-btn ${schedView==='month'?'active':''}" onclick="switchSchedView('month')">Miesiąc</button>
       </div>
-      ${schedEditMode
+      ${(schedEditMode||!canEditSchedule())
         ? ''
         : `<button onclick="schedEditMode=true;renderView()" style="background:var(--brand);color:#fff;border:none;border-radius:9px;padding:7px 13px;font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer;">Edytuj</button>`
       }
@@ -6880,13 +6872,11 @@ function renderMonth(mc){
     <button class="wn-btn" onclick="changeMonth(1)">›</button>
   </div>`;
 
-  if(canEditSchedule()){
-    html+=`<div class="dept-row">
+  html+=`<div class="dept-row">
       <button class="dtab ${currentDept==='all'?'active':''}" onclick="setDept('all')">Wszyscy</button>
       <button class="dtab ${currentDept==='kuchnia'?'active':''}" onclick="setDept('kuchnia')">Kuchnia</button>
       <button class="dtab ${currentDept==='sala'?'active':''}" onclick="setDept('sala')">Sala</button>
     </div>`;
-  }
 
   // ── Nagłówek dni (przyklejony, przewija się poziomo razem z siatką) ──
   html+=`<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;flex:1">
@@ -6910,7 +6900,7 @@ function renderMonth(mc){
   // ── Wiersze pracowników ──
   let lastDept='';
   viewEmps.forEach((emp,ri)=>{
-    if(canEditSchedule()&&currentDept==='all'&&emp.department!==lastDept){
+    if(currentDept==='all'&&emp.department!==lastDept){
       lastDept=emp.department;
       html+=`<div style="grid-column:1/-1;padding:10px 12px 4px;font-size:10px;font-weight:700;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:.6px;background:var(--bg)">${lastDept}</div>`;
     }
