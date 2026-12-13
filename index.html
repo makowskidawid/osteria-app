@@ -4373,7 +4373,7 @@ async function loadRecipesFromDb(){
     } else {
       recipesReadOnly=false;
       RECIPE_CATEGORIES=cats.map(c=>({id:c.id,label:c.label,svg:c.svg||DEFAULT_CAT_SVG}));
-      recipesLocal=recs.map(r=>({...(r.data||{}),id:r.id,category:r.category,name:r.name}));
+      recipesLocal=pendFilter(recs.map(r=>({...(r.data||{}),id:r.id,category:r.category,name:r.name})));
     }
     window._recipesErr=null; window._recipesLoaded=true;
     return true;
@@ -4388,7 +4388,7 @@ async function loadRecipesFromDb(){
   }
 }
 function recipeToRow(r){
-  const {id,category,name,...rest}=r;
+  const {id,category,name,_raw,...rest}=r;
   return {id,category:category||null,name,data:rest,updated_at:new Date().toISOString()};
 }
 // Wspólna bramka: pierwsze wejście w receptury pobiera je z bazy
@@ -4480,7 +4480,7 @@ function renderRecipes(mc){
     ${list.length===0
       ?`<div style="text-align:center;padding:60px 20px;color:var(--text-3);font-size:13px;">Brak receptur w tej kategorii</div>`
       :list.map(r=>`
-      <div onclick="currentRecipeId='${r.id}';showView('recipe-detail');" style="background:var(--bg-card);border:1px solid var(--border-2);border-radius:14px;padding:16px;cursor:pointer;-webkit-tap-highlight-color:transparent;">
+      <div ${pendAttr('recipes',r)} onclick="currentRecipeId='${r.id}';showView('recipe-detail');" style="background:var(--bg-card);border:1px solid var(--border-2);border-radius:14px;padding:16px;cursor:pointer;-webkit-tap-highlight-color:transparent;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
           <div style="flex:1;min-width:0;">
             <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:3px;">${r.name}</div>
@@ -4512,7 +4512,7 @@ function renderRecipeDetail(mc){
     ${canEditRecipes()?`<button class="btn-primary btn-sm" onclick="openEditRecipe('${r.id}')">Edytuj</button>`:''}
   </div>
 
-  <div style="flex:1;padding:16px;display:flex;flex-direction:column;gap:12px;padding-bottom:100px;">
+  <div ${pendAttr('recipes',r)} data-pend-pos="top" style="flex:1;padding:16px;display:flex;flex-direction:column;gap:12px;padding-bottom:100px;">
 
     <!-- Meta -->
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
@@ -4588,7 +4588,7 @@ function filterRecipesSearch(q){
     const catMap={};
     RECIPE_CATEGORIES.forEach(c=>catMap[c.id]=c.label);
     resultsEl.innerHTML=hits.map(r=>`
-      <div onclick="currentRecipeId='${r.id}';showView('recipe-detail');" style="background:var(--bg-card);border:1px solid var(--border-2);border-radius:14px;padding:14px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent;">
+      <div ${pendAttr('recipes',r)} onclick="currentRecipeId='${r.id}';showView('recipe-detail');" style="background:var(--bg-card);border:1px solid var(--border-2);border-radius:14px;padding:14px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
           <div style="flex:1;min-width:0;">
             <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:2px;">${r.name}</div>
@@ -4692,6 +4692,7 @@ async function saveNewRecipe(){
     method:document.getElementById('rc-method').value.trim(),
     notes:document.getElementById('rc-notes').value.trim(),
   };
+  if(needsApproval()) r.pending=pendStamp('new');
   try{
     await sbFetch('/rest/v1/recipes',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify(recipeToRow(r))});
   }catch(e){ showToast('Nie zapisano: '+String(e.message||'').slice(0,70),4500,true); return; }
@@ -4714,12 +4715,18 @@ async function saveEditRecipe(id){
     method:document.getElementById('re-method').value.trim(),
     notes:document.getElementById('re-notes').value.trim(),
   };
+  let rowObj=upd;
+  if(needsApproval()){
+    const raw={...(recipesLocal[idx]._raw||recipesLocal[idx])}; delete raw._raw;
+    const f={category:upd.category,name:upd.name,portions:upd.portions,prep_time:upd.prep_time,allergens:upd.allergens,ingredients:upd.ingredients,method:upd.method,notes:upd.notes};
+    rowObj=(raw.pending&&raw.pending.kind==='new')?{...raw,...f,pending:raw.pending}:{...raw,pending:pendStamp('edit',f)};
+  } else { delete upd.pending; delete upd._raw; }
   try{
-    await sbFetch(`/rest/v1/recipes?id=eq.${encodeURIComponent(id)}`,{method:'PATCH',body:JSON.stringify(recipeToRow(upd))});
+    await sbFetch(`/rest/v1/recipes?id=eq.${encodeURIComponent(id)}`,{method:'PATCH',body:JSON.stringify(recipeToRow(rowObj))});
   }catch(e){ showToast('Nie zapisano: '+String(e.message||'').slice(0,70),4500,true); return; }
-  recipesLocal[idx]=upd;
+  recipesLocal[idx]=needsApproval()?pendApply(rowObj):upd;
   document.getElementById('recipe-edit-modal').remove();
-  showToast('Zapisano');
+  showToast(needsApproval()?'Zapisano — czeka na zatwierdzenie':'Zapisano');
   renderView();
 }
 
@@ -4728,6 +4735,15 @@ function deleteRecipe(id){
   showConfirmModal({icon:'🗑️',title:`Usunąć recepturę${r?' „'+r.name+'"':''}?`,subtitle:'Tej operacji nie można cofnąć.',confirmText:'Usuń',confirmClass:'danger',onConfirm:()=>doDeleteRecipe(id)});
 }
 async function doDeleteRecipe(id){
+  const rec=recipesLocal.find(x=>x.id===id);
+  if(needsApproval()&&rec&&!(rec.pending&&rec.pending.kind==='new')){
+    const raw={...(rec._raw||rec)}; delete raw._raw; const nr={...raw,pending:pendStamp('del')};
+    try{ await sbFetch(`/rest/v1/recipes?id=eq.${encodeURIComponent(id)}`,{method:'PATCH',body:JSON.stringify(recipeToRow(nr))}); }
+    catch(e){ showToast('Nie zapisano: '+String(e.message||'').slice(0,70),4500,true); return; }
+    recipesLocal=recipesLocal.map(x=>x.id===id?pendApply(nr):x);
+    document.getElementById('recipe-edit-modal')?.remove(); currentRecipeId=null;
+    showToast('Usunięcie czeka na zatwierdzenie'); showView('recipes'); return;
+  }
   try{
     await sbFetch(`/rest/v1/recipes?id=eq.${encodeURIComponent(id)}`,{method:'DELETE'});
   }catch(e){ showToast('Nie usunięto: '+String(e.message||'').slice(0,70),4500,true); return; }
@@ -5878,7 +5894,8 @@ async function loadBoard(){
   const list=document.getElementById('board-list');
   if(!list) return;
   try{
-    const rows=await sbFetch('/rest/v1/board_items?select=*,employees(name)&order=pinned.desc,created_at.desc&limit=50');
+    const rows0=await sbFetch('/rest/v1/board_items?select=*,employees(name)&order=pinned.desc,created_at.desc&limit=50');
+    const rows=Array.isArray(rows0)?pendFilter(rows0):rows0;
     if(!Array.isArray(rows)||rows.length===0){
       list.innerHTML=`<div style="text-align:center;padding:60px 20px;color:rgba(255,255,255,.3);font-size:14px">Brak ogłoszeń</div>`;
       return;
@@ -5919,7 +5936,7 @@ async function loadBoard(){
 
       const animDelay = Math.min(idx*0.05+0.05, 0.5);
       const previewTxt = r.body ? r.body.substring(0,100)+(r.body.length>100?'…':'') : '';
-      return`<div onclick="openBoardDetail(${idx})" style="animation:fadeInUp .4s ease both;animation-delay:${animDelay}s;-webkit-tap-highlight-color:transparent;position:relative;background:transparent;border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:18px 18px;display:flex;flex-direction:column;gap:0;overflow:hidden;transition:border-color .15s,background .15s" ontouchstart="this.style.background='rgba(255,255,255,.05)'" ontouchend="this.style.background='transparent'">
+      return`<div ${pendAttr('board_items',r)} onclick="openBoardDetail(${idx})" style="animation:fadeInUp .4s ease both;animation-delay:${animDelay}s;-webkit-tap-highlight-color:transparent;position:relative;background:transparent;border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:18px 18px;display:flex;flex-direction:column;gap:0;overflow:hidden;transition:border-color .15s,background .15s" ontouchstart="this.style.background='rgba(255,255,255,.05)'" ontouchend="this.style.background='transparent'">
         ${r.pinned?`<div style="position:absolute;top:0;left:0;right:0;height:2.5px;background:linear-gradient(90deg,${accent} 0%,${accent}55 70%,transparent 100%)"></div>`:''}
         <!-- ikona + meta -->
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
@@ -6118,7 +6135,12 @@ async function updateBoardItem(id){
     event_date:evDate||null
   };
   try{
-    await sbFetch(`/rest/v1/board_items?id=eq.${id}`,{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify(body)});
+    let pb={...body,pending:null};
+    if(needsApproval()){
+      const cur=(window._boardRows||[]).find(x=>String(x.id)===String(id)); const raw=(cur&&cur._raw)||cur;
+      pb=(raw&&raw.pending&&raw.pending.kind==='new')?{...body,pending:raw.pending}:{pending:pendStamp('edit',body)};
+    }
+    await sbFetch(`/rest/v1/board_items?id=eq.${id}`,{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify(pb)});
     document.getElementById('board-edit-modal')?.remove();
     showToast('✓ Zaktualizowano');
     renderView();
@@ -6130,6 +6152,12 @@ function deleteBoardItem(id){
 }
 async function doDeleteBoardItem(id){
   try{
+    const cur=(window._boardRows||[]).find(x=>String(x.id)===String(id)); const raw=(cur&&cur._raw)||cur;
+    if(needsApproval()&&raw&&!(raw.pending&&raw.pending.kind==='new')){
+      await sbFetch(`/rest/v1/board_items?id=eq.${id}`,{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({pending:pendStamp('del')})});
+      document.getElementById('board-edit-modal')?.remove(); try{closeBoardDetail()}catch(_){}
+      showToast('Usunięcie czeka na zatwierdzenie'); renderView(); return;
+    }
     await sbFetch(`/rest/v1/board_items?id=eq.${id}`,{method:'DELETE',headers:{'Prefer':'return=minimal'}});
     document.getElementById('board-edit-modal')?.remove();
     showToast('Usunięto');
@@ -6177,7 +6205,8 @@ async function saveBoardItem(){
     category:document.getElementById('bm-cat').value,
     pinned:document.getElementById('bm-pin').checked,
     employee_id:emp?.id||null,
-    ...(evDate?{event_date:evDate}:{})
+    ...(evDate?{event_date:evDate}:{}),
+    ...(needsApproval()?{pending:pendStamp('new')}:{})
   };
   try{
     await sbFetch('/rest/v1/board_items',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify(body)});
@@ -6224,6 +6253,7 @@ async function loadEvents(){
     }
     return;
   }
+  rows=pendFilter(rows);
   eventsData=rows;
   if(rows.length===0){
     list.innerHTML=`<div style="text-align:center;padding:60px 20px;color:var(--text-3);font-size:13px;">Brak zaplanowanych wydarzeń<br><span style="font-size:11px;margin-top:4px;display:block;">Naciśnij + Dodaj żeby dodać pierwsze</span></div>`;
@@ -6253,7 +6283,7 @@ function eventCard(r,past){
   const col=typeColors[r.type]||'#64748B';
   const isLocal=r._local;
   // Kliknięcie karty zawsze otwiera podgląd — edycja tylko przez ikonkę ołówka
-  return`<div onclick="openEventDetail('${r.id}')" style="background:var(--bg-card);border:1px solid ${past?'var(--border-2)':'var(--border)'};border-radius:14px;overflow:hidden;${past?'opacity:.6':''};cursor:pointer;">
+  return`<div ${pendAttr('events',r)} onclick="openEventDetail('${r.id}')" style="background:var(--bg-card);border:1px solid ${past?'var(--border-2)':'var(--border)'};border-radius:14px;overflow:hidden;${past?'opacity:.6':''};cursor:pointer;">
     <div style="display:flex;gap:0;align-items:stretch;">
       <!-- Data kafelek -->
       <div style="width:64px;flex-shrink:0;background:${past?'var(--bg-card2)':'var(--bg-card2)'};display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 8px;border-right:1px solid var(--border-2);">
@@ -6497,9 +6527,14 @@ async function saveEvent(editId,isLocal){
 
   try{
     if(editId){
-      await sbFetch(`/rest/v1/events?id=eq.${encodeURIComponent(editId)}`,{method:'PATCH',body:JSON.stringify(data)});
+      let body={...data,pending:null};
+      if(needsApproval()){
+        const cur=eventsData.find(e=>e.id===editId); const raw=(cur&&cur._raw)||cur;
+        body=(raw&&raw.pending&&raw.pending.kind==='new')?{...data,pending:raw.pending}:{pending:pendStamp('edit',data)};
+      }
+      await sbFetch(`/rest/v1/events?id=eq.${encodeURIComponent(editId)}`,{method:'PATCH',body:JSON.stringify(body)});
     } else {
-      await sbFetch('/rest/v1/events',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify({id:'ev-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...data})});
+      await sbFetch('/rest/v1/events',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify({id:'ev-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...data,...(needsApproval()?{pending:pendStamp('new')}:{})})});
     }
   }catch(e){
     showToast('Nie zapisano: '+String(e.message||'').slice(0,70),4500,true);
@@ -6512,6 +6547,11 @@ async function saveEvent(editId,isLocal){
 async function deleteEventLocal(id){
   showConfirmModal({icon:'🗑️',title:'Usunąć wydarzenie?',subtitle:'Tej operacji nie można cofnąć.',confirmText:'Usuń',confirmClass:'danger',onConfirm:async()=>{
     try{
+      const cur=eventsData.find(e=>e.id===id); const raw=(cur&&cur._raw)||cur;
+      if(needsApproval()&&raw&&!(raw.pending&&raw.pending.kind==='new')){
+        await sbFetch(`/rest/v1/events?id=eq.${encodeURIComponent(id)}`,{method:'PATCH',body:JSON.stringify({pending:pendStamp('del')})});
+        document.getElementById('event-modal')?.remove(); showToast('Usunięcie czeka na zatwierdzenie'); renderView(); return;
+      }
       await sbFetch(`/rest/v1/events?id=eq.${encodeURIComponent(id)}`,{method:'DELETE'});
       document.getElementById('event-modal')?.remove();
       showToast('Usunięto'); renderView();
@@ -10243,7 +10283,7 @@ function badgeKey(){ return 'oa_seen_v1_'+badgeEmail(); }
 function badgeLoad(){ try{ return JSON.parse(localStorage.getItem(badgeKey())||'{}'); }catch(_){ return {}; } }
 function badgeSave(o){ try{ localStorage.setItem(badgeKey(),JSON.stringify(o)); }catch(_){} }
 function badgeHash(r){
-  const o={}; Object.keys(r).sort().forEach(k=>{ if(k!=='employees') o[k]=r[k]; });
+  const o={}; Object.keys(r).sort().forEach(k=>{ if(k==='employees') return; if(k==='pending'&&(r[k]==null||!canSeePending())) return; o[k]=r[k]; });
   const t=JSON.stringify(o); let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0; return String(h);
 }
 async function badgeFetch(cat){
@@ -10255,8 +10295,13 @@ async function badgeFetch(cat){
     const emp=getCurrentEmployee(); if(!emp) return null;
     q='/rest/v1/shifts?select=*&employee_id=eq.'+emp.id+'&date=gte.'+today()+'&limit=100';
   } else return null;
-  const rows=await sbFetch(q);
+  let rows=await sbFetch(q);
   if(!Array.isArray(rows)) return null;
+  if(cat==='board'||cat==='events'||cat==='recipes'){
+    const pnd=r=>cat==='recipes'?(r.data&&r.data.pending):r.pending;
+    window._pendCnt=window._pendCnt||{}; window._pendCnt[cat]=rows.filter(pnd).length;
+    if(!canSeePending()) rows=rows.map(r=>{ const p=pnd(r); if(!p) return r; if(p.kind==='new') return null; if(cat==='recipes'){ const d={...r.data}; delete d.pending; return {...r,data:d}; } return {...r,pending:null}; }).filter(Boolean);
+  }
   const map={}; rows.forEach(r=>{ map[r.id]=badgeHash(r); }); return map;
 }
 async function badgeRefresh(cats){
@@ -10285,6 +10330,7 @@ async function badgeMarkSeen(cat){
   badgeCounts[cat]=0; badgeRender();
 }
 function badgeRender(){
+  try{ pendBannerRender(); }catch(_){}
   document.querySelectorAll('[data-badge]').forEach(el=>{
     const id=el.getAttribute('data-badge');
     const n=id==='chat'?(typeof chatUnread==='number'?chatUnread:0):(badgeCounts[BADGE_TILE_CAT[id]]||0);
@@ -10305,6 +10351,92 @@ function badgeStart(){
 }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&currentUser) badgeRefresh(['board','events','sched']); });
 
+
+/* ═══ Zatwierdzanie zmian: szef kuchni → właściciel ═══ */
+var APPROVAL_ROLES=['kitchen'];
+function needsApproval(){return APPROVAL_ROLES.includes(currentRole);}
+function isApprover(){return currentRole==='owner';}
+function canSeePending(){return isApprover()||needsApproval();}
+function pendStamp(kind,fields){
+  const e=getCurrentEmployee();
+  return {by:((e&&e.name)||'').split(' ')[0]||'Szef kuchni',at:new Date().toISOString(),kind,fields:fields||null};
+}
+function pendApply(row){
+  if(!row||!row.pending) return row;
+  const p=row.pending;
+  if(!canSeePending()) return p.kind==='new'?null:{...row,pending:null};
+  return {...row,...((p.kind==='edit'&&p.fields)||{}),pending:p,_raw:row};
+}
+function pendFilter(rows){return (rows||[]).map(pendApply).filter(Boolean);}
+function pendAttr(tbl,r){return (r&&r.pending&&canSeePending())?`class="pend-fog" data-pend-tbl="${tbl}" data-pend-id="${r.id}"`:'';}
+function pendRow(tbl,id){
+  const L=tbl==='recipes'?recipesLocal:tbl==='events'?eventsData:(window._boardRows||[]);
+  return (L||[]).find(x=>String(x.id)===String(id));
+}
+function pendBar(tbl,row){
+  const p=row.pending; if(!p) return '';
+  const lbl=p.kind==='new'?'Nowe':p.kind==='del'?'Usunięcie':'Zmiana';
+  const who=escHtml(p.by||'');
+  if(isApprover()) return `<div class="pend-bar"><div class="pend-chip">${lbl} od ${who} · czeka na zatwierdzenie</div><button class="pend-ok" onclick="event.stopPropagation();pendDecide('${tbl}','${row.id}',true)">Zatwierdź dla wszystkich</button><button class="pend-no" onclick="event.stopPropagation();pendDecide('${tbl}','${row.id}',false)">Odrzuć</button></div>`;
+  return `<div class="pend-bar"><div class="pend-chip">${lbl} · czeka na zatwierdzenie przez właściciela, zespół tego jeszcze nie widzi</div></div>`;
+}
+function pendDecorate(){
+  document.querySelectorAll('[data-pend-tbl]').forEach(el=>{
+    if(el.querySelector(':scope>.pend-bar')) return;
+    const row=pendRow(el.dataset.pendTbl,el.dataset.pendId); if(!row||!row.pending) return;
+    const t=document.createElement('div'); t.innerHTML=pendBar(el.dataset.pendTbl,row);
+    const bar=t.firstElementChild; if(!bar) return;
+    if(el.dataset.pendPos==='top') el.insertBefore(bar,el.firstChild); else el.appendChild(bar);
+  });
+}
+async function pendDecide(tbl,id,ok){
+  const cur=pendRow(tbl,id); const row=cur&&(cur._raw||cur); const p=row&&row.pending; if(!p) return;
+  try{
+    if(tbl==='recipes'){
+      const path='/rest/v1/recipes?id=eq.'+encodeURIComponent(id);
+      if((ok&&p.kind==='del')||(!ok&&p.kind==='new')) await sbFetch(path,{method:'DELETE'});
+      else { const base={...row}; delete base._raw; delete base.pending; const next=(ok&&p.kind==='edit')?{...base,...(p.fields||{})}:base;
+        await sbFetch(path,{method:'PATCH',body:JSON.stringify(recipeToRow(next))}); }
+    } else {
+      const path=`/rest/v1/${tbl}?id=eq.${encodeURIComponent(id)}`;
+      if((ok&&p.kind==='del')||(!ok&&p.kind==='new')) await sbFetch(path,{method:'DELETE'});
+      else await sbFetch(path,{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify((ok&&p.kind==='edit')?{...(p.fields||{}),pending:null}:{pending:null})});
+    }
+  }catch(e){ showToast('Błąd: '+String(e.message||'').slice(0,70),4500,true); return; }
+  document.getElementById('event-detail-modal')?.remove(); try{closeBoardDetail()}catch(_){}
+  showToast(ok?'Zatwierdzone — widzi to cały zespół':'Odrzucono');
+  if(tbl==='recipes') await loadRecipesFromDb();
+  const ck=tbl==='board_items'?'board':tbl;
+  if(window._pendCnt) window._pendCnt[ck]=Math.max(0,(window._pendCnt[ck]||1)-1);
+  renderView(); pendBannerRender();
+}
+function pendBannerRender(){
+  document.getElementById('pend-banner')?.remove();
+  if(!isApprover()||currentView!=='home') return;
+  const c=window._pendCnt||{}; const n=(c.recipes||0)+(c.events||0)+(c.board||0); if(!n) return;
+  const mc=document.getElementById('main-content'); if(!mc) return;
+  const tgt=c.recipes?'recipes':c.events?'events':'board';
+  const d=document.createElement('div'); d.id='pend-banner'; d.className='pend-banner'; d.setAttribute('onclick',`showView('${tgt}')`);
+  d.innerHTML=`<b>${n}</b> ${n===1?'zmiana czeka':'zmiany czekają'} na Twoje zatwierdzenie`;
+  mc.insertBefore(d,mc.firstChild);
+}
+(function(){
+  const st=document.createElement('style');
+  st.textContent=`.pend-fog{outline:1.5px dashed rgba(240,165,0,.5);outline-offset:-1px}
+.pend-fog>*:not(.pend-bar){opacity:.62;filter:blur(.5px) saturate(.55)}
+.pend-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;background:rgba(240,165,0,.13);border-top:1px solid rgba(240,165,0,.3);position:relative;z-index:2;opacity:1;filter:none}
+.pend-chip{flex:1 1 100%;font-size:11.5px;font-weight:700;color:#F0A500}
+.pend-ok,.pend-no{border:none;border-radius:10px;padding:9px 13px;font-size:12.5px;font-weight:700;font-family:var(--font);cursor:pointer}
+.pend-ok{background:var(--brand);color:#fff;flex:1}
+.pend-no{background:rgba(255,255,255,.09);color:var(--text-2)}
+.pend-banner{margin:12px 16px 0;padding:12px 14px;border-radius:14px;background:rgba(240,165,0,.14);border:1px solid rgba(240,165,0,.35);color:#F0A500;font-size:13px;font-weight:600;cursor:pointer}`;
+  document.head.appendChild(st);
+  let t=0; new MutationObserver(()=>{ if(!t) t=requestAnimationFrame(()=>{t=0;pendDecorate();}); }).observe(document.body,{childList:true,subtree:true});
+  const od=openEventDetail; openEventDetail=function(id){ od(id); const m=document.getElementById('event-detail-modal'); const r=eventsData.find(e=>e.id===id);
+    if(m&&r&&r.pending&&canSeePending()&&m.firstElementChild){ const b=m.firstElementChild; b.dataset.pendTbl='events'; b.dataset.pendId=id; b.dataset.pendPos='top'; b.classList.add('pend-fog'); pendDecorate(); } };
+  const ob=openBoardDetail; openBoardDetail=function(idx){ ob(idx); const r=(window._boardRows||[])[idx]; const b=document.getElementById('bd-sheet');
+    if(b&&r&&r.pending&&canSeePending()){ b.dataset.pendTbl='board_items'; b.dataset.pendId=r.id; b.dataset.pendPos='top'; b.classList.add('pend-fog'); pendDecorate(); } };
+})();
 </script>
 </body>
 </html>
