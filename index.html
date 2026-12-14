@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v311';
+  var V='osteria-v312';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -3302,6 +3302,12 @@ function renderHome(mc){
     { id:'avail',   label:'Dyspozycja', icon: qaIcon('<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 15.5"/>') },
     { id:'chat',    label:'Chat',       icon: qaIcon('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>') },
   ];
+  if(isOwnerOrMgr){
+    // Czat jest dostępny przez przycisk-bąbelek i dolny pasek — w jego miejsce "Rozpocznij/Zakończ" pracę
+    const ci=row1.findIndex(x=>x.id==='chat');
+    if(ci>=0) row1[ci]=
+{ id:'clock',   label: active ? 'Zakończ' : 'Rozpocznij', icon: active ? qaIcon('<rect x="6" y="6" width="12" height="12" rx="2" fill="rgba(255,255,255,.9)" stroke="none"/>') : qaIcon('<polygon points="8 6 20 12 8 18 8 6" fill="rgba(255,255,255,.9)" stroke="none"/>'), accent: active ? 'accent-red' : 'accent-green' };
+  }
   let row2;
   if(isOwnerOrMgr){
     row2 = [
