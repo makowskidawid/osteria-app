@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v308';
+  var V='osteria-v309';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -5721,7 +5721,11 @@ async function saveSettlement(){
       return;
     }
 
-    if(SF_FIELDS.every(k=>numVal('sf-'+k)===null)){
+    // snapshot wartości formularza PRZED uploadem (formularz mógł się przerysować w trakcie wysyłania zdjęcia)
+    const vals = {};
+    SF_FIELDS.forEach(k=>{ vals['field_'+k]=numVal('sf-'+k); });
+    const commentVal = document.getElementById('sf-comment')?.value||null;
+    if(SF_FIELDS.every(k=>vals['field_'+k]===null)){
       if(btn){ btn.disabled=false; btn.textContent='Zapisz rozliczenie'; }
       showToast('Wpisz kwoty (min. utarg) — same zdjęcie to za mało');
       return;
@@ -5754,18 +5758,8 @@ async function saveSettlement(){
     const payload = {
       date,
       waiter_name: waiter,
-      field_c: numVal('sf-c'),
-      field_d: numVal('sf-d'),
-      field_e: numVal('sf-e'),
-      field_g: numVal('sf-g'),
-      field_h: numVal('sf-h'),
-      field_j: numVal('sf-j'),
-      field_k: numVal('sf-k'),
-      field_n: numVal('sf-n'),
-      field_nk: numVal('sf-nk'),
-      field_p: numVal('sf-p'),
-      field_l: numVal('sf-l'),
-      comment: document.getElementById('sf-comment')?.value||null,
+      ...vals,
+      comment: commentVal,
       photo_url: photoUrl,
       created_by: currentUser?.user?.email||currentUser?.email||null
     };
