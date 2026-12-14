@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v309';
+  var V='osteria-v310';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -5479,7 +5479,7 @@ function renderSettlementsUI(mc, rows){
   </button>
 
   <!-- BOTTOM SHEET FORMULARZ -->
-  <div id="sf-overlay" onclick="cancelSettlementForm()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;backdrop-filter:blur(2px)"></div>
+  <div id="sf-overlay" onclick="sfDraftClear();cancelSettlementForm()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100"></div>
   <div id="settlement-form-wrap" style="position:fixed;bottom:0;left:0;right:0;z-index:101;background:rgba(80,15,10,.97);border-radius:24px 24px 0 0;height:95dvh;transform:translateY(100%);transition:transform .32s cubic-bezier(.32,0,.67,0);display:flex;flex-direction:column;visibility:hidden;overflow-x:hidden">
 
     <!-- Handle + nagłówek — przyklejone, nie scrollują -->
@@ -5489,7 +5489,7 @@ function renderSettlementsUI(mc, rows){
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;padding:0 20px 12px;border-bottom:1px solid rgba(255,255,255,.07)">
         <div id="sf-title" style="font-size:17px;font-weight:600;color:var(--text);letter-spacing:-.3px">Nowe rozliczenie</div>
-        <button onclick="cancelSettlementForm()" style="width:32px;height:32px;border-radius:16px;background:rgba(255,255,255,.1);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer">
+        <button onclick="sfDraftClear();cancelSettlementForm()" style="width:32px;height:32px;border-radius:16px;background:rgba(255,255,255,.1);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer">
           <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:rgba(255,255,255,.7);fill:none;stroke-width:2.5;stroke-linecap:round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
@@ -5507,29 +5507,6 @@ function renderSettlementsUI(mc, rows){
         <div>
           <div style="font-size:11px;font-weight:500;color:var(--text-3);margin-bottom:5px;letter-spacing:.3px;text-transform:uppercase">Kelner</div>
           <input type="text" id="sf-waiter" placeholder="Imię i nazwisko" style="${inputStyle()}">
-        </div>
-      </div>
-
-      <!-- Zdjęcie koperty — na górze, jak IG -->
-      <div style="margin-bottom:20px">
-        <div style="font-size:11px;font-weight:500;color:var(--text-3);margin-bottom:8px;letter-spacing:.3px;text-transform:uppercase">Zdjęcie koperty</div>
-        <div id="sf-photo-btn" style="background:rgba(255,255,255,.04);border:1.5px dashed rgba(255,255,255,.12);border-radius:14px;padding:14px">
-          <div id="sf-photo-preview" style="display:none;width:100%;margin-bottom:12px">
-            <img id="sf-photo-img" style="width:100%;max-height:160px;object-fit:contain;border-radius:10px">
-          </div>
-          <div style="display:flex;gap:10px">
-            <label style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:10px;background:rgba(255,255,255,.05);cursor:pointer;font-size:13px;font-weight:500;color:rgba(255,255,255,.6)">
-              <svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:rgba(255,255,255,.4);fill:none;stroke-width:1.8"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-              Aparat
-              <input type="file" id="sf-photo" accept="image/*" capture="environment" onchange="onSettlementPhotoChange(this)" style="display:none">
-            </label>
-            <label style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:10px;background:rgba(255,255,255,.05);cursor:pointer;font-size:13px;font-weight:500;color:rgba(255,255,255,.6)">
-              <svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:rgba(255,255,255,.4);fill:none;stroke-width:1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-              Z galerii
-              <input type="file" id="sf-photo-g" accept="image/*" onchange="onSettlementPhotoChange(this)" style="display:none">
-            </label>
-          </div>
-          <div id="sf-photo-placeholder" style="display:none"></div>
         </div>
       </div>
 
@@ -5558,6 +5535,29 @@ function renderSettlementsUI(mc, rows){
       <div style="margin-bottom:24px">
         <div style="font-size:11px;font-weight:500;color:var(--text-3);margin-bottom:5px;letter-spacing:.3px;text-transform:uppercase">Komentarz</div>
         <textarea id="sf-comment" rows="2" placeholder="Uwagi, rozbieżności..." style="${inputStyle()}resize:none;"></textarea>
+      </div>
+
+      <!-- Zdjęcie koperty — na dole — po wpisaniu kwot -->
+      <div style="margin-bottom:20px">
+        <div style="font-size:11px;font-weight:500;color:var(--text-3);margin-bottom:8px;letter-spacing:.3px;text-transform:uppercase">Zdjęcie koperty</div>
+        <div id="sf-photo-btn" style="background:rgba(255,255,255,.04);border:1.5px dashed rgba(255,255,255,.12);border-radius:14px;padding:14px">
+          <div id="sf-photo-preview" style="display:none;width:100%;margin-bottom:12px">
+            <img id="sf-photo-img" style="width:100%;max-height:160px;object-fit:contain;border-radius:10px">
+          </div>
+          <div style="display:flex;gap:10px">
+            <label style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:10px;background:rgba(255,255,255,.05);cursor:pointer;font-size:13px;font-weight:500;color:rgba(255,255,255,.6)">
+              <svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:rgba(255,255,255,.4);fill:none;stroke-width:1.8"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              Aparat
+              <input type="file" id="sf-photo" accept="image/*" capture="environment" onchange="onSettlementPhotoChange(this)" style="display:none">
+            </label>
+            <label style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:10px;background:rgba(255,255,255,.05);cursor:pointer;font-size:13px;font-weight:500;color:rgba(255,255,255,.6)">
+              <svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:rgba(255,255,255,.4);fill:none;stroke-width:1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+              Z galerii
+              <input type="file" id="sf-photo-g" accept="image/*" onchange="onSettlementPhotoChange(this)" style="display:none">
+            </label>
+          </div>
+          <div id="sf-photo-placeholder" style="display:none"></div>
+        </div>
       </div>
 
       <!-- Zapisz -->
@@ -5645,6 +5645,7 @@ function openSettlementFormFor(date){
   if(inp) inp.value = date;
   const w=document.getElementById('sf-waiter');
   if(w){ const me=isSettlementsWaiter()?(getCurrentEmployee()?.name||''):''; w.value=me; w.readOnly=!!me; }
+  sfDraftRestore(date);
 }
 function editSettlement(id){
   const r=settlementsData.find(x=>x.id===id); if(!r) return;
@@ -5688,21 +5689,57 @@ function cancelSettlementForm(){
   if(inp) inp.value='';
   const inpG = document.getElementById('sf-photo-g');
   if(inpG) inpG.value='';
+  _sfPhoto=null;
   const preview = document.getElementById('sf-photo-preview');
   if(preview) preview.style.display='none';
   const placeholder = document.getElementById('sf-photo-placeholder');
   if(placeholder) placeholder.style.display='flex';
 }
 
-function onSettlementPhotoChange(input){
-  const file = input.files[0];
+var _sfPhoto=null;
+/* Szkic formularza — przeżywa przeładowanie/zamknięcie aplikacji */
+const SF_DRAFT_KEY='oa_sf_draft';
+function sfDraftSave(){
+  if(_editSettlementId) return;
+  try{
+    const d={date:document.getElementById('sf-date')?.value,waiter:document.getElementById('sf-waiter')?.value,comment:document.getElementById('sf-comment')?.value,f:{}};
+    SF_FIELDS.forEach(k=>{d.f[k]=document.getElementById('sf-'+k)?.value||'';});
+    if(!d.waiter && !Object.values(d.f).some(Boolean) && !d.comment) return;
+    localStorage.setItem(SF_DRAFT_KEY,JSON.stringify(d));
+  }catch(e){}
+}
+function sfDraftGet(){ try{ return JSON.parse(localStorage.getItem(SF_DRAFT_KEY)||'null'); }catch(e){ return null; } }
+function sfDraftClear(){ try{ localStorage.removeItem(SF_DRAFT_KEY); }catch(e){} }
+function sfDraftRestore(date){
+  const d=sfDraftGet(); if(!d||d.date!==date) return;
+  SF_FIELDS.forEach(k=>{const e=document.getElementById('sf-'+k); if(e&&d.f&&d.f[k]) e.value=d.f[k];});
+  const c=document.getElementById('sf-comment'); if(c&&d.comment) c.value=d.comment;
+  const w=document.getElementById('sf-waiter'); if(w&&!w.readOnly&&d.waiter) w.value=d.waiter;
+  showToast('Przywrócono wpisane dane');
+}
+document.addEventListener('input',e=>{ if(e.target&&e.target.id&&/^sf-/.test(e.target.id)) sfDraftSave(); });
+(function(){
+  const _rs=renderSettlements;
+  renderSettlements=async function(mc){
+    document.querySelectorAll('body > #settlement-form-wrap, body > #sf-overlay').forEach(x=>x.remove());
+    await _rs(mc);
+    const d=sfDraftGet();
+    if(d&&d.date&&!_editSettlementId&&currentView==='settlements'&&!document.getElementById('sf-overlay')?.style.display.includes('block')){
+      try{ openSettlementFormFor(d.date); }catch(e){}
+    }
+  };
+})();
+async function onSettlementPhotoChange(input){
+  const file0 = input.files[0];
+  if(!file0) return;
+  const file = await compressPhoto(file0);
+  _sfPhoto = file;
   const preview = document.getElementById('sf-photo-preview');
   const placeholder = document.getElementById('sf-photo-placeholder');
   const img = document.getElementById('sf-photo-img');
   if(!file) return;
   // tylko jedno źródło naraz: czyścimy drugie pole
-  const other = document.getElementById(input.id==='sf-photo'?'sf-photo-g':'sf-photo');
-  if(other) other.value='';
+  input.value='';
   if(img) img.src = URL.createObjectURL(file);
   if(preview) preview.style.display='block';
   if(placeholder) placeholder.style.display='none';
@@ -5733,9 +5770,8 @@ async function saveSettlement(){
 
     // Upload zdjęcia do Supabase Storage
     let photoUrl = null;
-    const photoInput = [document.getElementById('sf-photo'),document.getElementById('sf-photo-g')].find(i=>i&&i.files[0]);
-    if(photoInput?.files[0]){
-      const file = await compressPhoto(photoInput.files[0]);
+    if(_sfPhoto){
+      const file = _sfPhoto;
       const ext = (file.name||'f.jpg').split('.').pop();
       const path = `${date}/${waiter.replace(/\s+/g,'-')}-${Date.now()}.${ext}`;
       const uploadRes = await fetch(`${SB_URL}/storage/v1/object/koperty/${path}`, {
@@ -5788,6 +5824,7 @@ async function saveSettlement(){
     }
 
     // Odśwież listę — zostań w widoku settlements
+    sfDraftClear(); _sfPhoto=null;
     _editSettlementId=null;
     cancelSettlementForm();
     showToast('Rozliczenie zapisano ✓');
