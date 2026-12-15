@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v312';
+  var V='osteria-v313';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -2385,6 +2385,7 @@ details.pm-owner[open] summary { margin-bottom:10px; }
     </div>
     <button class="btn-login" id="login-btn" onclick="doLogin()">Zaloguj się</button>
     <div class="auth-err" id="auth-err"></div>
+    <button type="button" id="forgot-btn" onclick="forgotPassword()" style="display:block;margin:14px auto 0;background:none;border:none;color:rgba(255,255,255,.65);font-size:14px;font-family:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px">Nie pamiętam hasła</button>
   </div>
 </div>
 
@@ -2791,7 +2792,7 @@ async function doLogin() {
   const pass=document.getElementById('auth-pass').value;
   const btn=document.getElementById('login-btn');
   btn.textContent='Logowanie...'; btn.disabled=true;
-  document.getElementById('auth-err').style.display='none';
+  document.getElementById('auth-err').style.display='none'; document.getElementById('auth-err').style.color='';
   try {
     const r=await fetch(SB_URL+'/auth/v1/token?grant_type=password',{
       method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},
@@ -2857,6 +2858,20 @@ async function doLogin() {
   btn.textContent='Zaloguj się'; btn.disabled=false;
 }
 
+async function forgotPassword(){
+  const el=document.getElementById('auth-err'), btn=document.getElementById('forgot-btn');
+  const show=(t,ok)=>{ el.textContent=t; el.style.display='block'; el.style.color=ok?'#86efac':''; };
+  const email=(document.getElementById('auth-email').value||'').trim().toLowerCase();
+  if(!email||!email.includes('@')){ show('Wpisz swój email powyżej, a wyślemy na niego link do ustawienia hasła.'); document.getElementById('auth-email').focus(); return; }
+  btn.disabled=true; const old=btn.textContent; btn.textContent='Wysyłanie…';
+  try{
+    const r=await fetch(SB_URL+'/auth/v1/recover',{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email})});
+    if(r.status===429) show('Za dużo prób. Spróbuj ponownie za godzinę lub napisz do kierownika.');
+    else if(r.ok) show('Jeśli ten email ma konto, wysłaliśmy na niego link do ustawienia nowego hasła. Sprawdź też spam.',true);
+    else show('Nie udało się wysłać. Spróbuj ponownie za chwilę.');
+  }catch(e){ show('Brak połączenia. Spróbuj ponownie.'); }
+  btn.disabled=false; btn.textContent=old;
+}
 // toggleAvatarMenu defined below (opens profile sheet)
 
 function startChangeEmail(){
