@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v313';
+  var V='osteria-v314';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -3042,6 +3042,9 @@ async function loadWorkSessions(){
 let availDates=[];
 // blockedDates: [{id, date, reason}]
 let blockedDates=[];
+// Stałe dni bez dyspozycji — co roku: Wigilia, Boże Narodzenie, Drugi dzień Świąt, Sylwester, Nowy Rok
+const FIXED_BLOCKED_MD={'12-24':'Wigilia','12-25':'Boże Narodzenie','12-26':'Drugi dzień Świąt','12-31':'Sylwester','01-01':'Nowy Rok'};
+function fixedBlockedName(date){ return FIXED_BLOCKED_MD[String(date).slice(5)]||null; }
 
 async function loadShiftsForCurrentPeriod(){
   let from,to;
@@ -7264,6 +7267,7 @@ function renderAvail(mc){
   const prefix=`${year}-${pad(month+1)}`;
   const dowPL=['Nd','Pn','Wt','Śr','Cz','Pt','Sb'];
   const monthBlocked=blockedDates.filter(b=>b.date.startsWith(prefix));
+  for(let d=1; d<=daysInMonth; d++){ const ds=`${prefix}-${pad(d)}`; if(fixedBlockedName(ds)&&!monthBlocked.some(b=>b.date===ds)) monthBlocked.push({id:null,date:ds,reason:fixedBlockedName(ds)}); }
 
   // ── Header ──
   let html=`<div class="page-bar"><button class="section-back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>Wróć</button><div class="page-bar-title">Dyspozycja</div></div>
@@ -7461,6 +7465,7 @@ function scheduleAutoSave(){
 }
 
 function togglePendingUnavail(date){
+  if(fixedBlockedName(date)){ showToast('Ten dzień jest zablokowany ('+fixedBlockedName(date)+')'); return; }
   if(pendingUnavail.has(date)) pendingUnavail.delete(date);
   else pendingUnavail.add(date);
   pendingUnavailDirty=true;
@@ -7527,6 +7532,7 @@ async function saveAvailability(empId,prefix){
 }
 
 async function toggleBlockedDate(date){
+  if(fixedBlockedName(date)){ showToast('Stały dzień wolny — '+fixedBlockedName(date)); return; }
   const ex=blockedDates.find(b=>b.date===date);
   try{
     if(ex){
