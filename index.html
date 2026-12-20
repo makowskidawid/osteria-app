@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v317';
+  var V='osteria-v318';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -7552,7 +7552,7 @@ async function saveAvailability(empId,prefix){
 }
 
 async function toggleBlockedDate(date){
-  if(fixedBlockedName(date)){ showToast('Stały dzień wolny — '+fixedBlockedName(date)); return; }
+  if(fixedBlockedName(date)){ showToast(/^(12-24|12-25)$/.test(date.slice(5))?'Dzień wolny — '+fixedBlockedName(date):'Dzień stały: potrzebni wszyscy ('+fixedBlockedName(date)+') — pracownicy nie mogą tu zgłosić niedostępności'); return; }
   const ex=blockedDates.find(b=>b.date===date);
   try{
     if(ex){
