@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v315';
+  var V='osteria-v316';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -5481,6 +5481,7 @@ function renderSettlementsUI(mc, rows){
         <div style="margin-bottom:8px">
           <div style="font-size:12px;font-weight:600;color:var(--text-3);padding:12px 2px 6px;letter-spacing:.3px">${day.isToday?'DZIŚ':label.toUpperCase()}</div>
           ${day.rows.map(r=>settlementCard(r)).join('')}
+          <div onclick="openSettlementFormFor('${day.date}')" style="text-align:center;padding:12px;margin-bottom:6px;border:1.5px dashed rgba(255,255,255,.14);border-radius:14px;color:var(--text-2);font-size:14px;font-weight:600;cursor:pointer">+ Dodaj kolejne rozliczenie</div>
         </div>`;
       }
 
@@ -5536,7 +5537,7 @@ function renderSettlementsUI(mc, rows){
         </div>
         <div>
           <div style="font-size:11px;font-weight:500;color:var(--text-3);margin-bottom:5px;letter-spacing:.3px;text-transform:uppercase">Kelner</div>
-          <input type="text" id="sf-waiter" placeholder="Imię i nazwisko" style="${inputStyle()}">
+          <input type="text" id="sf-waiter" list="sf-waiter-list" placeholder="Imię i nazwisko" style="${inputStyle()}"><datalist id="sf-waiter-list">${(typeof employees!=='undefined'?employees:[]).filter(e=>e.department==='sala'&&e.active!==false).map(e=>`<option value="${e.name}">`).join('')}</datalist>
         </div>
       </div>
 
@@ -5569,11 +5570,9 @@ function renderSettlementsUI(mc, rows){
 
       <!-- Zdjęcie koperty — na dole — po wpisaniu kwot -->
       <div style="margin-bottom:20px">
-        <div style="font-size:11px;font-weight:500;color:var(--text-3);margin-bottom:8px;letter-spacing:.3px;text-transform:uppercase">Zdjęcie koperty</div>
+        <div style="font-size:11px;font-weight:500;color:var(--text-3);margin-bottom:8px;letter-spacing:.3px;text-transform:uppercase">Zdjęcia (koperty, KW) — możesz dodać kilka</div>
         <div id="sf-photo-btn" style="background:rgba(255,255,255,.04);border:1.5px dashed rgba(255,255,255,.12);border-radius:14px;padding:14px">
-          <div id="sf-photo-preview" style="display:none;width:100%;margin-bottom:12px">
-            <img id="sf-photo-img" style="width:100%;max-height:160px;object-fit:contain;border-radius:10px">
-          </div>
+          <div id="sf-photo-preview" style="display:none;margin-bottom:12px"><div id="sf-photo-thumbs" style="display:flex;flex-wrap:wrap;gap:8px"></div></div>
           <div style="display:flex;gap:10px">
             <label style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:10px;background:rgba(255,255,255,.05);cursor:pointer;font-size:13px;font-weight:500;color:rgba(255,255,255,.6)">
               <svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:rgba(255,255,255,.4);fill:none;stroke-width:1.8"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
@@ -5583,7 +5582,7 @@ function renderSettlementsUI(mc, rows){
             <label style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:10px;background:rgba(255,255,255,.05);cursor:pointer;font-size:13px;font-weight:500;color:rgba(255,255,255,.6)">
               <svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:rgba(255,255,255,.4);fill:none;stroke-width:1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
               Z galerii
-              <input type="file" id="sf-photo-g" accept="image/*" onchange="onSettlementPhotoChange(this)" style="display:none">
+              <input type="file" id="sf-photo-g" accept="image/*" multiple onchange="onSettlementPhotoChange(this)" style="display:none">
             </label>
           </div>
           <div id="sf-photo-placeholder" style="display:none"></div>
@@ -5666,7 +5665,7 @@ function openSettlementForm(){
 var _editSettlementId=null;
 const SF_FIELDS=['c','d','e','g','h','j','k','n','nk','p','l'];
 function openSettlementFormFor(date){
-  _editSettlementId=null;
+  _editSettlementId=null; _sfExisting=[]; _sfPhotos=[];
   openSettlementForm();
   SF_FIELDS.forEach(k=>{const e=document.getElementById('sf-'+k); if(e) e.value='';});
   ['sf-waiter','sf-comment'].forEach(i=>{const e=document.getElementById(i); if(e) e.value='';});
@@ -5674,7 +5673,7 @@ function openSettlementFormFor(date){
   const inp = document.getElementById('sf-date');
   if(inp) inp.value = date;
   const w=document.getElementById('sf-waiter');
-  if(w){ const me=isSettlementsWaiter()?(getCurrentEmployee()?.name||''):''; w.value=me; w.readOnly=!!me; }
+  if(w){ const me=isSettlementsWaiter()?(getCurrentEmployee()?.name||''):''; w.value=me; w.readOnly=false; }
   sfDraftRestore(date);
 }
 function editSettlement(id){
@@ -5683,7 +5682,8 @@ function editSettlement(id){
   openSettlementFormFor(r.date);
   _editSettlementId=id;
   document.getElementById('sf-waiter').value=r.waiter_name||'';
-  document.getElementById('sf-waiter').readOnly=isSettlementsWaiter();
+  document.getElementById('sf-waiter').readOnly=false;
+  _sfExisting=photoList(r);
   document.getElementById('sf-comment').value=r.comment||'';
   SF_FIELDS.forEach(k=>{const e=document.getElementById('sf-'+k); if(e) e.value=r['field_'+k]!=null?r['field_'+k]:'';});
   const t=document.getElementById('sf-title'); if(t) t.textContent='Edytuj rozliczenie';
@@ -5719,14 +5719,19 @@ function cancelSettlementForm(){
   if(inp) inp.value='';
   const inpG = document.getElementById('sf-photo-g');
   if(inpG) inpG.value='';
-  _sfPhoto=null;
-  const preview = document.getElementById('sf-photo-preview');
-  if(preview) preview.style.display='none';
-  const placeholder = document.getElementById('sf-photo-placeholder');
-  if(placeholder) placeholder.style.display='flex';
+  _sfPhotos=[]; _sfExisting=[]; sfRenderThumbs();
+
 }
 
-var _sfPhoto=null;
+var _sfPhotos=[], _sfExisting=[];
+function photoList(r){ const v=r&&r.photo_url; if(!v) return []; if(v[0]==='['){ try{ return JSON.parse(v); }catch(e){} } return [v]; }
+function sfRenderThumbs(){
+  const box=document.getElementById('sf-photo-thumbs'), pv=document.getElementById('sf-photo-preview'); if(!box) return;
+  const th=[];
+  _sfExisting.forEach((u,i)=>th.push(`<div style="position:relative;width:72px;height:72px;border-radius:8px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text-3);text-align:center">zapisane<button onclick="_sfExisting.splice(${i},1);sfRenderThumbs()" style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:11px;border:none;background:#e03520;color:#fff;font-size:13px;line-height:1">×</button></div>`));
+  _sfPhotos.forEach((f,i)=>th.push(`<div style="position:relative;width:72px;height:72px"><img src="${f._url||(f._url=URL.createObjectURL(f))}" style="width:72px;height:72px;object-fit:cover;border-radius:8px"><button onclick="_sfPhotos.splice(${i},1);sfRenderThumbs()" style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:11px;border:none;background:#e03520;color:#fff;font-size:13px;line-height:1">×</button></div>`));
+  box.innerHTML=th.join(''); pv.style.display=th.length?'block':'none';
+}
 /* Szkic formularza — przeżywa przeładowanie/zamknięcie aplikacji */
 const SF_DRAFT_KEY='oa_sf_draft';
 function sfDraftSave(){
@@ -5761,19 +5766,9 @@ document.addEventListener('input',e=>{ if(e.target&&e.target.id&&/^sf-/.test(e.t
   };
 })();
 async function onSettlementPhotoChange(input){
-  const file0 = input.files[0];
-  if(!file0) return;
-  const file = await compressPhoto(file0);
-  _sfPhoto = file;
-  const preview = document.getElementById('sf-photo-preview');
-  const placeholder = document.getElementById('sf-photo-placeholder');
-  const img = document.getElementById('sf-photo-img');
-  if(!file) return;
-  // tylko jedno źródło naraz: czyścimy drugie pole
-  input.value='';
-  if(img) img.src = URL.createObjectURL(file);
-  if(preview) preview.style.display='block';
-  if(placeholder) placeholder.style.display='none';
+  const files=[...input.files]; input.value='';
+  for(const f0 of files){ const f=await compressPhoto(f0); if(f) _sfPhotos.push(f); }
+  sfRenderThumbs();
 }
 
 async function saveSettlement(){
@@ -5782,7 +5777,7 @@ async function saveSettlement(){
 
   try{
     const date = document.getElementById('sf-date')?.value;
-    const waiter = isSettlementsWaiter() ? (getCurrentEmployee()?.name||document.getElementById('sf-waiter')?.value||'').trim() : document.getElementById('sf-waiter')?.value?.trim();
+    const waiter = (document.getElementById('sf-waiter')?.value||getCurrentEmployee()?.name||'').trim();
     if(!date||!waiter){
       if(btn){ btn.disabled=false; btn.textContent='Zapisz rozliczenie'; }
       showToast('Podaj datę i kelnera');
@@ -5800,27 +5795,19 @@ async function saveSettlement(){
     }
 
     // Upload zdjęcia do Supabase Storage
-    let photoUrl = null;
-    if(_sfPhoto){
-      const file = _sfPhoto;
+    const urls=[..._sfExisting];
+    for(const file of _sfPhotos){
       const ext = (file.name||'f.jpg').split('.').pop();
-      const path = `${date}/${waiter.replace(/\s+/g,'-')}-${Date.now()}.${ext}`;
+      const path = `${date}/${waiter.replace(/\s+/g,'-')}-${Date.now()}-${Math.random().toString(36).slice(2,6)}.${ext}`;
       const uploadRes = await fetch(`${SB_URL}/storage/v1/object/koperty/${path}`, {
         method:'POST',
-        headers:{
-          'apikey': SB_KEY,
-          'Authorization': `Bearer ${currentUser?.access_token||SB_KEY}`,
-          'Content-Type': file.type
-        },
+        headers:{'apikey': SB_KEY,'Authorization': `Bearer ${currentUser?.access_token||SB_KEY}`,'Content-Type': file.type},
         body: file
       });
-      if(uploadRes.ok){
-        const uploadData = await uploadRes.json();
-        photoUrl = `${SB_URL}/storage/v1/object/public/koperty/${path}`;
-      } else {
-        console.warn('Photo upload failed', await uploadRes.text());
-      }
+      if(uploadRes.ok) urls.push(`${SB_URL}/storage/v1/object/public/koperty/${path}`);
+      else console.warn('Photo upload failed', await uploadRes.text());
     }
+    const photoUrl = urls.length ? (urls.length===1?urls[0]:JSON.stringify(urls)) : null;
 
     const payload = {
       date,
@@ -5833,8 +5820,8 @@ async function saveSettlement(){
 
     try{
       if(_editSettlementId){
-        const {created_by:_cb, photo_url:_pu, ...pEdit}=payload;
-        if(photoUrl) pEdit.photo_url=photoUrl;
+        const {created_by:_cb, ...pEdit}=payload;
+        pEdit.photo_url=photoUrl;
         await sbFetch('/rest/v1/cash_settlements?id=eq.'+_editSettlementId, {
           method:'PATCH', headers:{'Prefer':'return=minimal'}, body: JSON.stringify(pEdit)
         });
@@ -5855,7 +5842,7 @@ async function saveSettlement(){
     }
 
     // Odśwież listę — zostań w widoku settlements
-    sfDraftClear(); _sfPhoto=null;
+    sfDraftClear(); _sfPhotos=[]; _sfExisting=[];
     _editSettlementId=null;
     cancelSettlementForm();
     showToast('Rozliczenie zapisano ✓');
@@ -5917,7 +5904,7 @@ function openSettlementDetail(id){
         <button onclick="this.closest('#settlement-detail-modal').remove()" style="background:var(--bg-solid);border:1px solid var(--border);border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:16px;color:var(--text-2)">×</button>
       </div>
 
-      ${r.photo_url?`<div id="sd-photo-ph" class="spinner" style="margin:34px auto"></div><img id="sd-photo" alt="Zdjęcie koperty" style="display:none;width:100%;max-height:260px;object-fit:contain;border-radius:10px;border:1px solid var(--border);margin-bottom:14px;background:rgba(255,255,255,.04)">`:''}
+      ${photoList(r).map((u,i)=>`<div id="sd-photo-ph${i}" class="spinner" style="margin:34px auto"></div><img id="sd-photo${i}" alt="Zdjęcie" style="display:none;width:100%;max-height:260px;object-fit:contain;border-radius:10px;border:1px solid var(--border);margin-bottom:14px;background:rgba(255,255,255,.04)">`).join('')}
 
       ${fields.length?'':`<div style="background:rgba(251,191,36,.12);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13px;color:#FBBF24;text-align:center">Brak wpisanych kwot — kliknij Edytuj i uzupełnij</div>`}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
@@ -5949,7 +5936,7 @@ function openSettlementDetail(id){
     m?.querySelectorAll('button[onclick^="toggleSettlementVerified"],button[onclick^="deleteSettlement"]').forEach(b=>b.remove());
     if(r.verified) m?.querySelectorAll('button[onclick^="editSettlement"]').forEach(b=>b.remove());
   }
-  if(r.photo_url) loadSettlementPhoto(r.photo_url);
+  photoList(r).forEach((u,i)=>loadSettlementPhoto(u,i));
 }
 var _sfPhotoCache={};
 function fetchSettlementPhoto(url){
@@ -5961,9 +5948,9 @@ function fetchSettlementPhoto(url){
     .catch(e=>{ delete _sfPhotoCache[url]; throw e; });
   _sfPhotoCache[url]=pr; return pr;
 }
-async function loadSettlementPhoto(url){
-  const img=document.getElementById('sd-photo'); if(!img) return;
-  const ph=document.getElementById('sd-photo-ph');
+async function loadSettlementPhoto(url,i){
+  const img=document.getElementById('sd-photo'+i); if(!img) return;
+  const ph=document.getElementById('sd-photo-ph'+i);
   try{
     const u=await fetchSettlementPhoto(url);
     img.onload=()=>{ ph?.remove(); img.style.display='block'; };
@@ -5972,7 +5959,7 @@ async function loadSettlementPhoto(url){
 }
 // Podgląd zdjęć w tle po wczytaniu listy — otwarcie rozliczenia jest wtedy natychmiastowe
 function prefetchSettlementPhotos(){
-  const urls=(settlementsData||[]).filter(r=>r.photo_url).slice(0,6).map(r=>r.photo_url);
+  const urls=(settlementsData||[]).filter(r=>r.photo_url).slice(0,6).flatMap(r=>photoList(r).slice(0,2));
   (async()=>{ for(const u of urls){ try{ await fetchSettlementPhoto(u); }catch(e){} } })();
 }
 
