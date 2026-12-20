@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v316';
+  var V='osteria-v317';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -3043,7 +3043,7 @@ let availDates=[];
 // blockedDates: [{id, date, reason}]
 let blockedDates=[];
 // Stałe dni bez dyspozycji — co roku: Wigilia, Boże Narodzenie, Drugi dzień Świąt, Sylwester, Nowy Rok
-const FIXED_BLOCKED_MD={'12-24':'Wigilia','12-25':'Boże Narodzenie','12-26':'Drugi dzień Świąt','12-31':'Sylwester','01-01':'Nowy Rok'};
+const FIXED_BLOCKED_MD={'12-24':'Wigilia','12-25':'Boże Narodzenie','12-26':'Drugi dzień Świąt','12-30':'30 grudnia','12-31':'Sylwester','01-01':'Nowy Rok'};
 function fixedBlockedName(date){ return FIXED_BLOCKED_MD[String(date).slice(5)]||null; }
 
 async function loadShiftsForCurrentPeriod(){
@@ -7253,8 +7253,8 @@ function getAvailMonth(){
 }
 
 function renderAvail(mc){
-  const myEmail=currentUser?.user?.email;
-  const meEmp=employees.find(e=>e.email===myEmail);
+  const myEmail=(currentUser?.user?.email||'').toLowerCase();
+  const meEmp=employees.find(e=>(e.email||'').toLowerCase()===myEmail);
   const{year,month,first,daysInMonth}=getAvailMonth();
   const tod=today();
   const prefix=`${year}-${pad(month+1)}`;
@@ -7277,6 +7277,7 @@ function renderAvail(mc){
 
   if(canEdit()){
     // ── MANAGER VIEW ──
+    availRefreshStart();
     const viewEmps=employees;
     const submitted=viewEmps.filter(emp=>availDates.some(a=>a.employee_id===emp.id&&a.date.startsWith(prefix))).length;
 
@@ -7353,6 +7354,7 @@ function renderAvail(mc){
       mc.innerHTML=html; return;
     }
     const empId=meEmp.id;
+    _availCtx={empId,prefix};
     // Load saved unavail for this month
     const savedUnavail=new Set(
       availDates.filter(a=>a.employee_id===empId&&a.date.startsWith(prefix)&&a.available===false).map(a=>a.date)
@@ -7409,17 +7411,17 @@ function renderAvail(mc){
         const clickable=!isPast&&!isBlocked;
         const savedNote=availDates.find(a=>a.employee_id===empId&&a.date===dateStr&&a.available===false)?.note||'';
         const pendNote=pendingNotes&&pendingNotes[dateStr]!==undefined?pendingNotes[dateStr]:savedNote;
-        html+=`<div class="${rowCls}"${clickable&&!isUnavail?` onclick="togglePendingUnavail('${dateStr}')"`:''}>
-          <div class="avail-day-num" ${clickable&&isUnavail?`onclick="togglePendingUnavail('${dateStr}')" style="cursor:pointer"`:''} >${d}</div>
+        html+=`<div class="${rowCls}" data-date="${dateStr}"${clickable?` onclick="togglePendingUnavail('${dateStr}')" style="cursor:pointer"`:''}>
+          <div class="avail-day-num">${d}</div>
           <div class="avail-day-info" style="flex:1">
             <div class="avail-day-name">${dowName}</div>
-            <div class="avail-day-sub">${isBlocked?'Dzień zablokowany':isUnavail?'Niedostępny':isPast?'Miniony':'Dostępny'}</div>
+            <div class="avail-day-sub">${isBlocked?(/^(12-24|12-25)$/.test(dateStr.slice(5))?'Dzień wolny':'Potrzebni wszyscy'):isUnavail?'Niedostępny':isPast?'Miniony':'Dostępny'}</div>
             ${isUnavail&&!isPast&&!isBlocked?`<input class="avail-note-input" type="text" maxlength="30" placeholder="wolne / urlop / off…" value="${pendNote.replace(/"/g,'&quot;')}" oninput="setPendingNote('${dateStr}',this.value)" onclick="event.stopPropagation()" />`:``}
           </div>`;
         if(isBlocked){
-          html+=`<span class="avail-blocked-badge">🔒 blokada</span>`;
+          html+=`<span class="avail-blocked-badge">🔒 ${/^(12-24|12-25)$/.test(dateStr.slice(5))?'wolne':'blokada'}</span>`;
         } else if(!isPast){
-          html+=`<div class="avail-toggle" ${isUnavail?`onclick="togglePendingUnavail('${dateStr}')" style="cursor:pointer"`:``}></div>`;
+          html+=`<div class="avail-toggle"></div>`;
         }
         html+=`</div>`;
       });
@@ -7428,7 +7430,7 @@ function renderAvail(mc){
 
     // Save bar
     html+=`<div class="avail-save-bar">
-      <button class="avail-clear-btn" onclick="clearPendingUnavail()">Wyczyść</button>
+      <button class="avail-clear-btn" onclick="clearPendingUnavail('${empId}','${prefix}')">Dostępny cały miesiąc</button>
       <button class="avail-save-btn" onclick="saveAvailability('${empId}','${prefix}')">Zapisz dyspozycję</button>
     </div>`;
   }
@@ -7436,42 +7438,61 @@ function renderAvail(mc){
   mc.innerHTML=html;
 }
 
-function changeAvailMonth(d){
+async function changeAvailMonth(d){
+  await flushAvail();
   availMonthOffset+=d;
   pendingUnavailDirty=false;
   pendingNotes={}; // reset notes on month change
   renderView();
 }
 
-let _availAutoSaveTimer=null;
+let _availAutoSaveTimer=null, _availCtx=null;
 function scheduleAutoSave(){
   if(_availAutoSaveTimer) clearTimeout(_availAutoSaveTimer);
-  _availAutoSaveTimer=setTimeout(()=>{
-    // Znajdź empId i prefix z renderowanego formularza
-    const btn=document.querySelector('.avail-save-btn');
-    if(btn&&!btn.disabled){
-      const onclick=btn.getAttribute('onclick')||'';
-      const m=onclick.match(/saveAvailability\('([^']+)','([^']+)'\)/);
-      if(m) saveAvailability(m[1],m[2]);
-    }
-  },1500);
+  _availAutoSaveTimer=setTimeout(()=>{ _availAutoSaveTimer=null; if(_availCtx) saveAvailability(_availCtx.empId,_availCtx.prefix); },800);
 }
+// Zapisz od razu zaległe zmiany (zmiana miesiąca, wyjście z widoku, zamknięcie aplikacji)
+async function flushAvail(){
+  if(_availAutoSaveTimer){ clearTimeout(_availAutoSaveTimer); _availAutoSaveTimer=null; if(_availCtx&&pendingUnavailDirty) await saveAvailability(_availCtx.empId,_availCtx.prefix); }
+}
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) flushAvail(); });
+window.addEventListener('pagehide',()=>{ flushAvail(); });
+(function(){ const _sv=showView; showView=function(v){ if(currentView==='avail'&&v!=='avail'){ flushAvail(); availRefreshStop(); } return _sv.apply(this,arguments); }; })();
+// Widok managera: świeże dane przy wejściu i co 15 s
+let _availPoll=null;
+async function availRefreshNow(){
+  try{
+    const r=await sbFetch('/rest/v1/availability_dates?select=*');
+    if(Array.isArray(r)&&JSON.stringify(r)!==JSON.stringify(availDates)){ availDates=r; if(currentView==='avail'&&canEdit()) renderView(); }
+  }catch(e){}
+}
+function availRefreshStart(){
+  if(_availPoll) return;
+  availRefreshNow();
+  _availPoll=setInterval(()=>{ if(currentView!=='avail'||document.hidden){ if(currentView!=='avail') availRefreshStop(); return; } availRefreshNow(); },15000);
+}
+function availRefreshStop(){ if(_availPoll){ clearInterval(_availPoll); _availPoll=null; } }
 
 function togglePendingUnavail(date){
-  if(fixedBlockedName(date)){ showToast('Ten dzień jest zablokowany ('+fixedBlockedName(date)+')'); return; }
+  if(fixedBlockedName(date)){ showToast(/^(12-24|12-25)$/.test(date.slice(5))?'Dzień wolny ('+fixedBlockedName(date)+')':'W tym dniu potrzebujemy wszystkich — nie można zgłosić niedostępności'); return; }
   if(pendingUnavail.has(date)) pendingUnavail.delete(date);
   else pendingUnavail.add(date);
   pendingUnavailDirty=true;
-  // Update row visually without full re-render
-  const rows=document.querySelectorAll('.avail-day-row');
-  rows.forEach(row=>{
-    const onclick=row.getAttribute('onclick')||'';
-    if(!onclick.includes(date)) return;
+  const row=document.querySelector('.avail-day-row[data-date="'+date+'"]');
+  if(row){
     const isNow=pendingUnavail.has(date);
     row.classList.toggle('unavail',isNow);
     const sub=row.querySelector('.avail-day-sub');
     if(sub) sub.textContent=isNow?'Niedostępny':'Dostępny';
-  });
+    const old=row.querySelector('.avail-note-input');
+    if(isNow&&!old){
+      const inp=document.createElement('input');
+      inp.className='avail-note-input'; inp.type='text'; inp.maxLength=30; inp.placeholder='wolne / urlop / off…';
+      inp.value=pendingNotes[date]||'';
+      inp.oninput=()=>setPendingNote(date,inp.value); inp.onclick=e=>e.stopPropagation();
+      row.querySelector('.avail-day-info')?.appendChild(inp);
+    } else if(!isNow&&old) old.remove();
+  }
   // Update status bar count
   const sb=document.querySelector('.avail-status-bar');
   if(sb){
@@ -7490,13 +7511,15 @@ function togglePendingUnavail(date){
 function setPendingNote(date,val){
   pendingNotes[date]=val;
   pendingUnavailDirty=true;
+  scheduleAutoSave();
 }
 
-function clearPendingUnavail(){
+async function clearPendingUnavail(empId,prefix){
   pendingUnavail.clear();
   pendingNotes={};
   pendingUnavailDirty=true;
   renderView();
+  if(empId&&prefix) await saveAvailability(empId,prefix);
 }
 
 async function saveAvailability(empId,prefix){
@@ -7513,9 +7536,13 @@ async function saveAvailability(empId,prefix){
       availDates=availDates.filter(a=>!(a.employee_id===empId&&a.date.startsWith(prefix)));
       if(Array.isArray(inserted)) availDates.push(...inserted);
     } else {
+      // brak dni niedostępności = zgłoszenie „dostępny cały miesiąc” (znacznik, żeby manager nie widział „brak zgłoszenia”)
+      const inserted=await sbFetch('/rest/v1/availability_dates?select=*',{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify([{employee_id:empId,date:`${prefix}-01`,available:true,note:null}])});
       availDates=availDates.filter(a=>!(a.employee_id===empId&&a.date.startsWith(prefix)));
+      if(Array.isArray(inserted)) availDates.push(...inserted);
     }
     pendingUnavailDirty=false;
+    showToast('Dyspozycja zapisana ✓');
     if(btn){btn.disabled=false;btn.textContent='✓ Zapisano';}
     setTimeout(()=>{if(btn&&btn.textContent==='✓ Zapisano')btn.textContent='Zapisz dyspozycję';},3000);
   }catch(e){
