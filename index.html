@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v314';
+  var V='osteria-v315';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -3325,6 +3325,12 @@ function renderHome(mc){
     const ci=row1.findIndex(x=>x.id==='chat');
     if(ci>=0) row1[ci]=
 { id:'clock',   label: active ? 'Zakończ' : 'Rozpocznij', icon: active ? qaIcon('<rect x="6" y="6" width="12" height="12" rx="2" fill="rgba(255,255,255,.9)" stroke="none"/>') : qaIcon('<polygon points="8 6 20 12 8 18 8 6" fill="rgba(255,255,255,.9)" stroke="none"/>'), accent: active ? 'accent-red' : 'accent-green' };
+  }
+  if(!isOwnerOrMgr && isSettlementsWaiter()){
+    // Obsługa sali (kelnerzy, szef baru): Rozliczenia w miejscu "Chat" (czat dalej przez bąbelek i dolny pasek)
+    const ci=row1.findIndex(x=>x.id==='chat');
+    const tile={ id:'settlements', label:'Rozliczenia', icon: qaIcon('<rect x="2" y="6" width="20" height="13" rx="2.5"/><path d="M2 11h20"/><path d="M6 15h4M15 15h3"/>') };
+    if(ci>=0) row1[ci]=tile; else row1.push(tile);
   }
   let row2;
   if(isOwnerOrMgr){
