@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v318';
+  var V='osteria-v319';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -9240,6 +9240,8 @@ function toggleAvatarMenu(e){
 
   document.addEventListener('touchstart',e=>{
     const el=mc();
+    // dotyk w formularzu / okienku / nakładce nigdy nie uruchamia odświeżania
+    if(e.target&&e.target.closest&&e.target.closest('#settlement-form-wrap,#sf-overlay,#settlement-detail-modal,[id$="-modal"],[id$="-overlay"],[role="dialog"]')){ startY=0; return; }
     if(el&&el.scrollTop===0) startY=e.touches[0].clientY;
   },{passive:true});
 
