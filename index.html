@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v330';
+  var V='osteria-v331';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -10055,12 +10055,13 @@ function pmCompute(role, cfg, sales, metrics, person, monthKey){
   const sp0=parts.find(p=>p.key==='sales');
   if(gate&&sp0&&(role==='manager'||role==='kitchen')&&lbase!=null&&lbase!==''){
     const lv=metrics.labor_pct;
-    if(lv==null||lv===''){ sp0.gateNote='pełna kwota, jeśli koszt wynagrodzeń ≤ '+pmPct(Number(lbase)+Number(gate.tol),1); }
+    const kw='koszt wynagrodzeń'+(role==='kitchen'?' kuchni':'');
+    if(lv==null||lv===''){ sp0.gateNote='pełna kwota, jeśli '+kw+' ≤ '+pmPct(Number(lbase)+Number(gate.tol),1); }
     else{
       const over=Math.round((Number(lv)-Number(lbase))*100)/100;
       const f=over<=Number(gate.tol)?1:(over<=Number(gate.zero)?0.5:0);
       sp0.gateFactor=f;
-      if(f<1){ sp0.full=sp0.amount; sp0.amount=sp0.amount*f; sp0.gateNote=(f===0.5?'50% — koszt wynagrodzeń ':'0% — koszt wynagrodzeń ')+'przekroczony o '+pmPct(over,1).replace('%',' pkt'); }
+      if(f<1){ sp0.full=sp0.amount; sp0.amount=sp0.amount*f; sp0.gateNote=(f===0.5?'50% — ':'0% — ')+kw+' przekroczony o '+pmPct(over,1).replace('%',' pkt'); }
     }
   }
   let total=parts.reduce((a,p)=>a+p.amount,0);
