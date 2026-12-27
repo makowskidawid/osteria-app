@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v329';
+  var V='osteria-v330';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -10049,6 +10049,20 @@ function pmCompute(role, cfg, sales, metrics, person, monthKey){
     // % kuchni liczony od CAŁEJ sprzedaży restauracji (płacimy z całego utargu)
     costPart('Koszt wynagrodzeń kuchni', cfg.labor_share, cfg.labor_by_month?.[monthKey] ?? cfg.labor_base, metrics.labor_pct, (sales.total||{}).net);
   }
+  // Warunek: premia za sprzedaż zależy od kosztu wynagrodzeń (Julia: całość, Oksana: kuchnia)
+  const gate=cfg.labor_gate; // {tol:1, zero:3}
+  const lbase=cfg.labor_by_month?.[monthKey] ?? cfg.labor_base;
+  const sp0=parts.find(p=>p.key==='sales');
+  if(gate&&sp0&&(role==='manager'||role==='kitchen')&&lbase!=null&&lbase!==''){
+    const lv=metrics.labor_pct;
+    if(lv==null||lv===''){ sp0.gateNote='pełna kwota, jeśli koszt wynagrodzeń ≤ '+pmPct(Number(lbase)+Number(gate.tol),1); }
+    else{
+      const over=Math.round((Number(lv)-Number(lbase))*100)/100;
+      const f=over<=Number(gate.tol)?1:(over<=Number(gate.zero)?0.5:0);
+      sp0.gateFactor=f;
+      if(f<1){ sp0.full=sp0.amount; sp0.amount=sp0.amount*f; sp0.gateNote=(f===0.5?'50% — koszt wynagrodzeń ':'0% — koszt wynagrodzeń ')+'przekroczony o '+pmPct(over,1).replace('%',' pkt'); }
+    }
+  }
   let total=parts.reduce((a,p)=>a+p.amount,0);
   const cap=Number(cfg.cap||0);
   // cap_sales===false: premia za sprzedaż bez limitu, limit tylko na pozostałe części
@@ -10086,10 +10100,12 @@ async function pmLoad(monthKey){
 function pmProgressBar(actual,min,bands){
   if(!min) return '';
   // Skala odcinkowa: do minimum 55% szerokości, potem po 15% na każdy próg
-  const pts=[[0,0],[min,55],[min*(1+bands[0]),70],[min*(1+bands[1]),85],[min*(1+bands[1]+(bands[1]-bands[0])),100]];
+  const last=bands[bands.length-1], ext=last+(bands.length>1?bands[bands.length-1]-bands[bands.length-2]:last);
+  const all=[...bands,ext]; const pts=[[0,0],[min,45],...all.map((b,i)=>[min*(1+b),45+55*(i+1)/all.length])];
   const pos=v=>{ for(let i=1;i<pts.length;i++){ const [a,pa]=pts[i-1],[b,pb]=pts[i]; if(v<=b) return pa+(v-a)/(b-a)*(pb-pa); } return 100; };
   const fill=Math.max(0,Math.min(100,pos(actual)));
-  const marks=[{v:min,l:'minimum'},{v:min*(1+bands[0]),l:'+'+Math.round(bands[0]*100)+'%'},{v:min*(1+bands[1]),l:'+'+Math.round(bands[1]*100)+'%'}];
+  const step=bands.length>3?2:1;
+  const marks=[{v:min,l:'minimum'},...bands.filter((b,i)=>(i+1)%step===0).map(b=>({v:min*(1+b),l:'+'+Math.round(b*100)+'%'}))];
   return `
   <div class="pm-bar">
     <div class="pm-bar-fill ${actual>=min?'ok':''}" style="width:${fill}%"></div>
@@ -10134,12 +10150,12 @@ function pmCard(role, d, monthKey, opts={}){
       <div class="pm-row-l">${p.label}</div>
       <div class="pm-row-c">${p.actual}</div>
       <div class="pm-row-c">${p.target}</div>
-      <div class="pm-row-r ${p.pending?'pending':''}">${p.pending?'po miesiącu':pmMoney(p.amount)}${fullMonth(p)}</div>
+      <div class="pm-row-r ${p.pending?'pending':''}">${p.pending?'po miesiącu':pmMoney(p.amount)}${fullMonth(p)}${p.gateNote?`<div class="pm-row-sub">${p.gateNote}</div>`:''}</div>
     </div>${p.key==='sales'?salesBox:''}`).join('');
   const bands=[0,...(cfg.bands||[0.1,0.2])];
   const how=`
     <details class="pm-how"><summary>Jak to liczymy?</summary>
-      ${sp?`<p><b>Sprzedaż:</b> minimum w tym miesiącu to ${pmMoney(sp.min)} brutto (wg załącznika do umowy). Od nadwyżki ponad minimum: ${(cfg.tiers||[]).map((t,i)=>`${i<2?`${Math.round(bands[i]*100)}–${Math.round(bands[i+1]*100)}%`:`powyżej ${Math.round(bands[2]*100)}%`} → ${Math.round(t*100)}%`).join(', ')}.</p>`:''}
+      ${sp?`<p><b>Sprzedaż:</b> minimum w tym miesiącu to ${pmMoney(sp.min)} brutto (wg załącznika do umowy). Od nadwyżki ponad minimum: ${(cfg.tiers||[]).map((t,i,a)=>`${i<a.length-1?`${Math.round(bands[i]*100)}–${Math.round(bands[i+1]*100)}%`:`powyżej ${Math.round(bands[i]*100)}%`} → ${Math.round(t*1000)/10}%`).join(', ')}.</p>${cfg.labor_gate?`<p><b>Warunek:</b> pełna premia za sprzedaż, jeśli koszt wynagrodzeń${role==='kitchen'?' kuchni':''} nie przekroczy progu o więcej niż ${cfg.labor_gate.tol} pkt. Przekroczenie o ${cfg.labor_gate.tol}–${cfg.labor_gate.zero} pkt: 50% premii za sprzedaż. Powyżej ${cfg.labor_gate.zero} pkt: 0%.</p>`:''}`:''}
       <p><b>Koszty:</b> jeśli wynik miesiąca jest niższy od progu, dostajesz część zaoszczędzonej kwoty (liczone od każdego 0,1 punktu). Koszt wynagrodzeń liczymy jako % całej sprzedaży netto restauracji, food cost jako % sprzedaży netto kuchni. Wynik wpisujemy po zamknięciu miesiąca.</p>
       ${cfg.cap?`<p>Limit: ${pmMoney(cfg.cap)} miesięcznie${cfg.cap_sales===false?' (nie dotyczy premii za sprzedaż — ta jest bez limitu)':''}.</p>`:''}
     </details>`;
@@ -10275,6 +10291,7 @@ function pmOwnerSettings(d,monthKey){
   const t=(a,i)=>a?.tiers?String(Math.round(a.tiers[i]*1000)/10).replace('.',','):'';
   const v=x=>x==null?'':String(x).replace('.',',');
   const p=x=>x==null?'':String(Math.round(x*1000)/10).replace('.',',');
+  const L=a=>Array.isArray(a)?a.map(x=>String(Math.round(x*1000)/10).replace('.',',')).join('; '):'';
   return `
   <div class="pm-card">
     <div class="pm-card-title">Osoby</div>
@@ -10287,17 +10304,14 @@ function pmOwnerSettings(d,monthKey){
       <label class="pm-f"><span>Bar (zł brutto)</span><input id="pms-min-b" inputmode="decimal" value="${cb.minima?.[monthKey]??''}"></label>
       <label class="pm-f"><span>Oksana (obrót restauracji)</span><input id="pms-min-k" inputmode="decimal" value="${ck.minima?.[monthKey]??''}"></label>
     </div>
-    <div class="pm-card-title" style="margin-top:14px">Progi sprzedaży (%)</div>
-    <div class="pm-fields three">
-      <label class="pm-f"><span>Julia 1. próg</span><input id="pms-m0" inputmode="decimal" value="${t(cm,0)}"></label>
-      <label class="pm-f"><span>2. próg</span><input id="pms-m1" inputmode="decimal" value="${t(cm,1)}"></label>
-      <label class="pm-f"><span>3. próg</span><input id="pms-m2" inputmode="decimal" value="${t(cm,2)}"></label>
-      <label class="pm-f"><span>Piotr 1. próg</span><input id="pms-b0" inputmode="decimal" value="${t(cb,0)}"></label>
-      <label class="pm-f"><span>2. próg</span><input id="pms-b1" inputmode="decimal" value="${t(cb,1)}"></label>
-      <label class="pm-f"><span>3. próg</span><input id="pms-b2" inputmode="decimal" value="${t(cb,2)}"></label>
-      <label class="pm-f"><span>Oksana 1. próg</span><input id="pms-k0" inputmode="decimal" value="${t(ck,0)}"></label>
-      <label class="pm-f"><span>2. próg</span><input id="pms-k1" inputmode="decimal" value="${t(ck,1)}"></label>
-      <label class="pm-f"><span>3. próg</span><input id="pms-k2" inputmode="decimal" value="${t(ck,2)}"></label>
+    <div class="pm-card-title" style="margin-top:14px">Progi sprzedaży — oddziel średnikiem (np. 5; 10; 15)</div>
+    <div class="pm-fields">
+      <label class="pm-f"><span>Julia — granice progów (% ponad minimum)</span><input id="pms-mband" value="${L(cm.bands)}"></label>
+      <label class="pm-f"><span>Julia — procent premii w progach</span><input id="pms-mtier" value="${L(cm.tiers)}"></label>
+      <label class="pm-f"><span>Piotr — granice progów</span><input id="pms-bband" value="${L(cb.bands)}"></label>
+      <label class="pm-f"><span>Piotr — procent premii w progach</span><input id="pms-btier" value="${L(cb.tiers)}"></label>
+      <label class="pm-f"><span>Oksana — granice progów</span><input id="pms-kband" value="${L(ck.bands)}"></label>
+      <label class="pm-f"><span>Oksana — procent premii w progach</span><input id="pms-ktier" value="${L(ck.tiers)}"></label>
     </div>
     <div class="pm-card-title" style="margin-top:14px">Progi kosztowe (%)</div>
     <div class="pm-fields">
@@ -10312,11 +10326,6 @@ function pmOwnerSettings(d,monthKey){
       <label class="pm-f"><span>Premia za opinie (zł)</span><input id="pms-rb" inputmode="decimal" value="${v(cm.rating_bonus)}"></label>
       <label class="pm-f"><span>Opinie 5★ — minimum</span><input id="pms-rm" inputmode="decimal" value="${v(cm.reviews_min??50)}"></label>
       <label class="pm-f"><span>Wzrost minimum r/r (%)</span><input id="pms-gr" inputmode="decimal" value="${p(cm.growth)}"></label>
-    </div>
-    <div class="pm-card-title" style="margin-top:14px">Granice progów sprzedaży (% ponad minimum)</div>
-    <div class="pm-fields">
-      <label class="pm-f"><span>Koniec 1. progu</span><input id="pms-band0" inputmode="decimal" value="${p(cm.bands?.[0])}"></label>
-      <label class="pm-f"><span>Koniec 2. progu</span><input id="pms-band1" inputmode="decimal" value="${p(cm.bands?.[1])}"></label>
     </div>
     <div class="pm-card-title" style="margin-top:14px">Udział w oszczędnościach (%)</div>
     <div class="pm-fields">
@@ -10354,17 +10363,21 @@ async function pmSaveSettings(monthKey){
   if(minM!=null) cm.minima[monthKey]=minM;
   if(minB!=null) cb.minima[monthKey]=minB;
   if(minK!=null) ck.minima[monthKey]=minK;
-  const tm=[pc('pms-m0'),pc('pms-m1'),pc('pms-m2')], tb=[pc('pms-b0'),pc('pms-b1'),pc('pms-b2')];
-  if(tm.every(x=>x!=null)) cm.tiers=tm;
-  if(tb.every(x=>x!=null)) cb.tiers=tb;
-  const tk=[pc('pms-k0'),pc('pms-k1'),pc('pms-k2')]; if(tk.every(x=>x!=null)) ck.tiers=tk;
+  const lst=id=>{ const t=(document.getElementById(id)?.value||'').trim(); if(!t) return null; const a=t.split(/[;\s]+/).filter(Boolean).map(x=>pmNum(x)); return a.some(x=>x==null)?undefined:a.map(x=>x/100); };
+  for(const [c,k,nm] of [[cm,'m','Julia'],[cb,'b','Piotr'],[ck,'k','Oksana']]){
+    const bd=lst('pms-'+k+'band'), tr=lst('pms-'+k+'tier');
+    if(bd===undefined||tr===undefined){ showToast(nm+': popraw liczby w progach',3500,true); return; }
+    if(bd&&tr){
+      if(tr.length!==bd.length+1||bd.some((x,i)=>i&&x<=bd[i-1])){ showToast(nm+': procentów musi być o jeden więcej niż granic, granice rosnąco',4500,true); return; }
+      c.bands=bd; c.tiers=tr;
+    }
+  }
   cm.prime_base=n('pms-pb'); cm.labor_by_month={...(cm.labor_by_month||{})}; { const ml=n('pms-mlb'); if(ml!=null) cm.labor_by_month[monthKey]=ml; else delete cm.labor_by_month[monthKey]; } cb.bev_base=n('pms-bb'); ck.fc_base=n('pms-fb');
   ck.labor_by_month={...(ck.labor_by_month||{})}; { const lb=n('pms-lb'); if(lb!=null) ck.labor_by_month[monthKey]=lb; else delete ck.labor_by_month[monthKey]; }
   { const a=n('pms-capm'), b=n('pms-capb'), k=n('pms-capk'); if(a!=null) cm.cap=a; if(b!=null) cb.cap=b; if(k!=null) ck.cap=k; }
   const rb=n('pms-rb'); if(rb!=null) cm.rating_bonus=rb;
   const rm=n('pms-rm'); if(rm!=null) cm.reviews_min=rm;
   const gr=pc('pms-gr'); if(gr!=null){ cm.growth=gr; cb.growth=gr; ck.growth=gr; }
-  const b0=pc('pms-band0'), b1=pc('pms-band1'); if(b0!=null&&b1!=null&&b1>b0){ cm.bands=[b0,b1]; cb.bands=[b0,b1]; ck.bands=[b0,b1]; }
   const ps=pc('pms-ps'); if(ps!=null) cm.prime_share=ps;
   const mls=pc('pms-mls'); if(mls!=null) cm.labor_share=mls;
   const bs=pc('pms-bs'); if(bs!=null) cb.bev_share=bs;
