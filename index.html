@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v323';
+  var V='osteria-v324';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -10026,7 +10026,7 @@ function pmCompute(role, cfg, sales, metrics, person, monthKey){
   // Część kosztowa: im niższy wynik od progu, tym większa premia
   const costPart=(label,share,base,val,net,opt)=>{
     if(opt&&(base==null||base==='')) return; // opcjonalny wskaźnik bez progu — nie pokazujemy
-    const target=(base==null||base==='')?'brak progu':'max '+pmPct(base,0);
+    const target=(base==null||base==='')?'brak progu':'max '+pmPct(base,Number.isInteger(Number(base))?0:1);
     if(base==null||base===''||val==null||val===''){ parts.push({key:label,label,amount:0,pending:true,actual:'—',target}); return; }
     const amt=Math.max(0,(Number(base)-Number(val))/100*(net||0)*Number(share||0));
     parts.push({key:label,label,amount:amt,actual:pmPct(val),target});
