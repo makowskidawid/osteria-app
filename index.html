@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v331';
+  var V='osteria-v332';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -9998,7 +9998,8 @@ function pmSalesBonus(actual, min, tiers, bands){
   }
   const over=actual-min;
   let rate=0, nextAt=null;
-  if(actual<min){ nextAt=min; }
+  const fi=Math.max(0,tiers.findIndex(t=>t>0)), startAt=min*(1+edges[fi]);
+  if(actual<startAt){ nextAt=startAt; }
   else{
     for(let i=0;i<tiers.length;i++){
       const hi=min*(1+edges[i+1]);
@@ -10128,8 +10129,10 @@ function pmCard(role, d, monthKey, opts={}){
   if(sp&&sp.min){
     const tiers=cfg.tiers||[0,0,0];
     let hint;
-    if(sp.toMin>0) hint=`Do minimum brakuje <b>${pmMoney(sp.toMin)}</b>. Każde 10\u00a0000\u00a0zł ponad minimum to <b>+${pmMoney(tiers[0]*10000)}</b> premii.`;
-    else hint=`Minimum zrobione! Każde kolejne 10\u00a0000\u00a0zł to <b>+${pmMoney(sp.rate*10000)}</b> premii.`;
+    const edg=[0,...(cfg.bands||[0.1,0.2])]; const fi=tiers.findIndex(t=>t>0); const startAt=sp.min*(1+(fi>0?edg[fi]:0)); const fr=fi>=0?tiers[fi]:0;
+    const actualS=sp.min+sp.over;
+    if(actualS<startAt) hint=`Do progu premii (${pmMoney(startAt)}${fi>0?`, czyli +${Math.round(edg[fi]*100)}% ponad minimum`:''}) brakuje <b>${pmMoney(startAt-actualS)}</b>. Potem każde 10\u00a0000\u00a0zł to <b>+${pmMoney(fr*10000)}</b> premii.`;
+    else hint=`Próg premii przekroczony! Każde kolejne 10\u00a0000\u00a0zł to <b>+${pmMoney(sp.rate*10000)}</b> premii.`;
     let forecast='';
     if(isCur&&d.fullDays>0&&d.fullDays<d.daysInMonth){
       const proj=d.done[PM_SALES_DEPT[role]]/d.fullDays*d.daysInMonth;
@@ -10411,7 +10414,7 @@ async function pmHomeCard(){
     const c=pmCompute(role,d.cfg[role],d.sales,d.res[role]?.metrics,window._bonusMe,monthKey);
     val=pmMoney(c.total);
     const sp=c.sales_part;
-    sub=sp&&sp.min?(sp.toMin>0?`do minimum brakuje ${pmK(sp.toMin)}`:`+${pmMoney(sp.rate*10000)} za każde 10\u00a0000\u00a0zł`):'część kosztowa po inwentaryzacji';
+    sub=sp&&sp.min?(sp.rate>0?`+${pmMoney(sp.rate*10000)} za każde 10\u00a0000\u00a0zł`:(sp.nextAt?`do progu premii brakuje ${pmK(sp.nextAt-(sp.min+sp.over))}`:'')):'część kosztowa po inwentaryzacji';
   }
   host.innerHTML=`
     <div class="hw-admin-mini pm-home" onclick="hbTap(this,'premia')">
