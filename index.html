@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v327';
+  var V='osteria-v328';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -10051,8 +10051,10 @@ function pmCompute(role, cfg, sales, metrics, person, monthKey){
   }
   let total=parts.reduce((a,p)=>a+p.amount,0);
   const cap=Number(cfg.cap||0);
-  const capped=cap>0&&total>cap;
-  if(capped) total=cap;
+  // cap_sales===false: premia za sprzedaż bez limitu, limit tylko na pozostałe części
+  const salesAmt=cfg.cap_sales===false?parts.filter(p=>p.key==='sales').reduce((a,p)=>a+p.amount,0):0;
+  const capped=cap>0&&(total-salesAmt)>cap;
+  if(capped) total=cap+salesAmt;
   let guaranteed=false;
   if(person?.guarantee_net>0 && person?.guarantee_until && monthKey+'-01'<=person.guarantee_until && total<person.guarantee_net){
     total=Number(person.guarantee_net); guaranteed=true;
@@ -10139,14 +10141,14 @@ function pmCard(role, d, monthKey, opts={}){
     <details class="pm-how"><summary>Jak to liczymy?</summary>
       ${sp?`<p><b>Sprzedaż:</b> minimum w tym miesiącu to ${pmMoney(sp.min)} brutto (wg załącznika do umowy). Od nadwyżki ponad minimum: ${(cfg.tiers||[]).map((t,i)=>`${i<2?`${Math.round(bands[i]*100)}–${Math.round(bands[i+1]*100)}%`:`powyżej ${Math.round(bands[2]*100)}%`} → ${Math.round(t*100)}%`).join(', ')}.</p>`:''}
       <p><b>Koszty:</b> jeśli wynik miesiąca jest niższy od progu, dostajesz część zaoszczędzonej kwoty (liczone od każdego 0,1 punktu). Koszt wynagrodzeń liczymy jako % całej sprzedaży netto restauracji, food cost jako % sprzedaży netto kuchni. Wynik wpisujemy po zamknięciu miesiąca.</p>
-      ${cfg.cap?`<p>Limit: ${pmMoney(cfg.cap)} miesięcznie.</p>`:''}
+      ${cfg.cap?`<p>Limit: ${pmMoney(cfg.cap)} miesięcznie${cfg.cap_sales===false?' (nie dotyczy premii za sprzedaż — ta jest bez limitu)':''}.</p>`:''}
     </details>`;
   return `
   <div class="pm-card">
     ${opts.title?`<div class="pm-card-title">${opts.title}</div>`:''}
     <div class="pm-eyebrow">${label}</div>
     <div class="pm-big">${pmMoney(headline)}</div>
-    ${c.capped?`<div class="pm-note">Osiągnięty limit ${pmMoney(cfg.cap)} miesięcznie</div>`:''}
+    ${c.capped?`<div class="pm-note">Osiągnięty limit ${pmMoney(cfg.cap)} miesięcznie${cfg.cap_sales===false?" (koszty i opinie)":""}</div>`:''}
     ${c.guaranteed?`<div class="pm-note">Gwarantowane minimum ${pmMoney(person.guarantee_net)} do ${new Date(person.guarantee_until+'T12:00:00').toLocaleDateString('pl-PL',{day:'numeric',month:'long',year:'numeric'})}</div>`:''}
     <div class="pm-table">
       <div class="pm-row head"><div class="pm-row-l"></div><div class="pm-row-c">Wynik</div><div class="pm-row-c">Cel</div><div class="pm-row-r">Premia</div></div>
