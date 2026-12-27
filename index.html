@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v320';
+  var V='osteria-v321';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -10045,7 +10045,8 @@ function pmCompute(role, cfg, sales, metrics, person, monthKey){
   if(role==='bar') costPart('Koszt napojów', cfg.bev_share, cfg.bev_base, metrics.bev_pct, s.net);
   if(role==='kitchen'){
     costPart('Food cost', cfg.fc_share, cfg.fc_base, metrics.fc_pct, s.net);
-    costPart('Koszt wynagrodzeń kuchni', cfg.labor_share, cfg.labor_base, metrics.labor_pct, s.net);
+    // próg kosztu pracy kuchni ustalany osobno na każdy miesiąc (labor_by_month), awaryjnie jeden próg (labor_base)
+    costPart('Koszt wynagrodzeń kuchni', cfg.labor_share, cfg.labor_by_month?.[monthKey] ?? cfg.labor_base, metrics.labor_pct, s.net);
   }
   let total=parts.reduce((a,p)=>a+p.amount,0);
   const cap=Number(cfg.cap||0);
@@ -10301,7 +10302,7 @@ function pmOwnerSettings(d,monthKey){
       <label class="pm-f"><span>Prime cost — baza</span><input id="pms-pb" inputmode="decimal" value="${v(cm.prime_base)}" placeholder="do ustalenia"></label>
       <label class="pm-f"><span>Koszt napojów — baza</span><input id="pms-bb" inputmode="decimal" value="${v(cb.bev_base)}"></label>
       <label class="pm-f"><span>Food cost — baza</span><input id="pms-fb" inputmode="decimal" value="${v(ck.fc_base)}"></label>
-      <label class="pm-f"><span>Koszt pracy kuchni — baza</span><input id="pms-lb" inputmode="decimal" value="${v(ck.labor_base)}" placeholder="do ustalenia"></label>
+      <label class="pm-f"><span>Wynagr. kuchni — max w tym mies.</span><input id="pms-lb" inputmode="decimal" value="${v(ck.labor_by_month?.[monthKey])}" placeholder="do ustalenia"></label>
       <label class="pm-f"><span>Limit na osobę (zł)</span><input id="pms-cap" inputmode="decimal" value="${v(cm.cap)}"></label>
       <label class="pm-f"><span>Premia za opinie (zł)</span><input id="pms-rb" inputmode="decimal" value="${v(cm.rating_bonus)}"></label>
       <label class="pm-f"><span>Opinie 5★ — minimum</span><input id="pms-rm" inputmode="decimal" value="${v(cm.reviews_min??50)}"></label>
@@ -10352,7 +10353,8 @@ async function pmSaveSettings(monthKey){
   if(tm.every(x=>x!=null)) cm.tiers=tm;
   if(tb.every(x=>x!=null)) cb.tiers=tb;
   const tk=[pc('pms-k0'),pc('pms-k1'),pc('pms-k2')]; if(tk.every(x=>x!=null)) ck.tiers=tk;
-  cm.prime_base=n('pms-pb'); cm.labor_base=n('pms-mlb'); cb.bev_base=n('pms-bb'); ck.fc_base=n('pms-fb'); ck.labor_base=n('pms-lb');
+  cm.prime_base=n('pms-pb'); cm.labor_base=n('pms-mlb'); cb.bev_base=n('pms-bb'); ck.fc_base=n('pms-fb');
+  ck.labor_by_month={...(ck.labor_by_month||{})}; { const lb=n('pms-lb'); if(lb!=null) ck.labor_by_month[monthKey]=lb; else delete ck.labor_by_month[monthKey]; }
   const cap=n('pms-cap'); if(cap!=null){ cm.cap=cap; cb.cap=cap; ck.cap=cap; }
   const rb=n('pms-rb'); if(rb!=null) cm.rating_bonus=rb;
   const rm=n('pms-rm'); if(rm!=null) cm.reviews_min=rm;
