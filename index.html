@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v321';
+  var V='osteria-v322';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -10046,7 +10046,8 @@ function pmCompute(role, cfg, sales, metrics, person, monthKey){
   if(role==='kitchen'){
     costPart('Food cost', cfg.fc_share, cfg.fc_base, metrics.fc_pct, s.net);
     // próg kosztu pracy kuchni ustalany osobno na każdy miesiąc (labor_by_month), awaryjnie jeden próg (labor_base)
-    costPart('Koszt wynagrodzeń kuchni', cfg.labor_share, cfg.labor_by_month?.[monthKey] ?? cfg.labor_base, metrics.labor_pct, s.net);
+    // % kuchni liczony od CAŁEJ sprzedaży restauracji (płacimy z całego utargu)
+    costPart('Koszt wynagrodzeń kuchni', cfg.labor_share, cfg.labor_by_month?.[monthKey] ?? cfg.labor_base, metrics.labor_pct, (sales.total||{}).net);
   }
   let total=parts.reduce((a,p)=>a+p.amount,0);
   const cap=Number(cfg.cap||0);
@@ -10137,7 +10138,7 @@ function pmCard(role, d, monthKey, opts={}){
   const how=`
     <details class="pm-how"><summary>Jak to liczymy?</summary>
       ${sp?`<p><b>Sprzedaż:</b> minimum to ten sam miesiąc rok wcześniej + ${Math.round((cfg.growth||0.15)*100)}%. Od nadwyżki ponad minimum: ${(cfg.tiers||[]).map((t,i)=>`${i<2?`${Math.round(bands[i]*100)}–${Math.round(bands[i+1]*100)}%`:`powyżej ${Math.round(bands[2]*100)}%`} → ${Math.round(t*100)}%`).join(', ')}.</p>`:''}
-      <p><b>Koszty:</b> jeśli wynik miesiąca jest niższy od progu, dostajesz część zaoszczędzonych pieniędzy. Wynik wpisujemy po inwentaryzacji.</p>
+      <p><b>Koszty:</b> jeśli wynik miesiąca jest niższy od progu, dostajesz część zaoszczędzonych pieniędzy. Koszt wynagrodzeń liczymy jako % całej sprzedaży netto restauracji, food cost jako % sprzedaży jedzenia. Wynik wpisujemy po zamknięciu miesiąca.</p>
       ${cfg.cap?`<p>Limit: ${pmMoney(cfg.cap)} miesięcznie.</p>`:''}
     </details>`;
   return `
