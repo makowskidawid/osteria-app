@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v324';
+  var V='osteria-v325';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -10304,7 +10304,9 @@ function pmOwnerSettings(d,monthKey){
       <label class="pm-f"><span>Koszt napojów — baza</span><input id="pms-bb" inputmode="decimal" value="${v(cb.bev_base)}"></label>
       <label class="pm-f"><span>Food cost — baza</span><input id="pms-fb" inputmode="decimal" value="${v(ck.fc_base)}"></label>
       <label class="pm-f"><span>Wynagr. kuchni — max w tym mies.</span><input id="pms-lb" inputmode="decimal" value="${v(ck.labor_by_month?.[monthKey])}" placeholder="do ustalenia"></label>
-      <label class="pm-f"><span>Limit na osobę (zł)</span><input id="pms-cap" inputmode="decimal" value="${v(cm.cap)}"></label>
+      <label class="pm-f"><span>Limit Julia (zł)</span><input id="pms-capm" inputmode="decimal" value="${v(cm.cap)}"></label>
+      <label class="pm-f"><span>Limit Piotr (zł)</span><input id="pms-capb" inputmode="decimal" value="${v(cb.cap)}"></label>
+      <label class="pm-f"><span>Limit Oksana (zł)</span><input id="pms-capk" inputmode="decimal" value="${v(ck.cap)}"></label>
       <label class="pm-f"><span>Premia za opinie (zł)</span><input id="pms-rb" inputmode="decimal" value="${v(cm.rating_bonus)}"></label>
       <label class="pm-f"><span>Opinie 5★ — minimum</span><input id="pms-rm" inputmode="decimal" value="${v(cm.reviews_min??50)}"></label>
       <label class="pm-f"><span>Wzrost minimum r/r (%)</span><input id="pms-gr" inputmode="decimal" value="${p(cm.growth)}"></label>
@@ -10356,7 +10358,7 @@ async function pmSaveSettings(monthKey){
   const tk=[pc('pms-k0'),pc('pms-k1'),pc('pms-k2')]; if(tk.every(x=>x!=null)) ck.tiers=tk;
   cm.prime_base=n('pms-pb'); cm.labor_by_month={...(cm.labor_by_month||{})}; { const ml=n('pms-mlb'); if(ml!=null) cm.labor_by_month[monthKey]=ml; else delete cm.labor_by_month[monthKey]; } cb.bev_base=n('pms-bb'); ck.fc_base=n('pms-fb');
   ck.labor_by_month={...(ck.labor_by_month||{})}; { const lb=n('pms-lb'); if(lb!=null) ck.labor_by_month[monthKey]=lb; else delete ck.labor_by_month[monthKey]; }
-  const cap=n('pms-cap'); if(cap!=null){ cm.cap=cap; cb.cap=cap; ck.cap=cap; }
+  { const a=n('pms-capm'), b=n('pms-capb'), k=n('pms-capk'); if(a!=null) cm.cap=a; if(b!=null) cb.cap=b; if(k!=null) ck.cap=k; }
   const rb=n('pms-rb'); if(rb!=null) cm.rating_bonus=rb;
   const rm=n('pms-rm'); if(rm!=null) cm.reviews_min=rm;
   const gr=pc('pms-gr'); if(gr!=null){ cm.growth=gr; cb.growth=gr; ck.growth=gr; }
