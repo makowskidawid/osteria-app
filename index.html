@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v322';
+  var V='osteria-v323';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -10032,7 +10032,7 @@ function pmCompute(role, cfg, sales, metrics, person, monthKey){
     parts.push({key:label,label,amount:amt,actual:pmPct(val),target});
   };
   if(role==='manager'){
-    costPart('Koszt wynagrodzeń', cfg.labor_share, cfg.labor_base, metrics.labor_pct, s.net);
+    costPart('Koszt wynagrodzeń', cfg.labor_share, cfg.labor_by_month?.[monthKey] ?? cfg.labor_base, metrics.labor_pct, s.net);
     costPart('Prime cost', cfg.prime_share, cfg.prime_base, metrics.prime_pct, s.net, true);
     const rmin=Number(cfg.reviews_min||50);
     if(metrics.reviews5==null||metrics.reviews5===''){
@@ -10299,7 +10299,7 @@ function pmOwnerSettings(d,monthKey){
     </div>
     <div class="pm-card-title" style="margin-top:14px">Progi kosztowe (%)</div>
     <div class="pm-fields">
-      <label class="pm-f"><span>Koszt pracy (Julia) — max</span><input id="pms-mlb" inputmode="decimal" value="${v(cm.labor_base)}" placeholder="do ustalenia"></label>
+      <label class="pm-f"><span>Koszt pracy (Julia) — max w tym mies.</span><input id="pms-mlb" inputmode="decimal" value="${v(cm.labor_by_month?.[monthKey] ?? cm.labor_base)}" placeholder="do ustalenia"></label>
       <label class="pm-f"><span>Prime cost — baza</span><input id="pms-pb" inputmode="decimal" value="${v(cm.prime_base)}" placeholder="do ustalenia"></label>
       <label class="pm-f"><span>Koszt napojów — baza</span><input id="pms-bb" inputmode="decimal" value="${v(cb.bev_base)}"></label>
       <label class="pm-f"><span>Food cost — baza</span><input id="pms-fb" inputmode="decimal" value="${v(ck.fc_base)}"></label>
@@ -10354,7 +10354,7 @@ async function pmSaveSettings(monthKey){
   if(tm.every(x=>x!=null)) cm.tiers=tm;
   if(tb.every(x=>x!=null)) cb.tiers=tb;
   const tk=[pc('pms-k0'),pc('pms-k1'),pc('pms-k2')]; if(tk.every(x=>x!=null)) ck.tiers=tk;
-  cm.prime_base=n('pms-pb'); cm.labor_base=n('pms-mlb'); cb.bev_base=n('pms-bb'); ck.fc_base=n('pms-fb');
+  cm.prime_base=n('pms-pb'); cm.labor_by_month={...(cm.labor_by_month||{})}; { const ml=n('pms-mlb'); if(ml!=null) cm.labor_by_month[monthKey]=ml; else delete cm.labor_by_month[monthKey]; } cb.bev_base=n('pms-bb'); ck.fc_base=n('pms-fb');
   ck.labor_by_month={...(ck.labor_by_month||{})}; { const lb=n('pms-lb'); if(lb!=null) ck.labor_by_month[monthKey]=lb; else delete ck.labor_by_month[monthKey]; }
   const cap=n('pms-cap'); if(cap!=null){ cm.cap=cap; cb.cap=cap; ck.cap=cap; }
   const rb=n('pms-rb'); if(rb!=null) cm.rating_bonus=rb;
