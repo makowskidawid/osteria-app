@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v319';
+  var V='osteria-v320';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -9963,7 +9963,8 @@ let premiaMonthOffset=0, premiaOwnerTab='manager';
 window._bonusMe=undefined; // undefined = nie sprawdzono, null = brak premii
 
 const PM_ROLES={manager:'Managerka',bar:'Szef baru',kitchen:'Szefowa kuchni'};
-const PM_DEPT={manager:'total',bar:'bar',kitchen:'kitchen'};
+const PM_DEPT={manager:'total',bar:'bar',kitchen:'kitchen'};      // dział dla części kosztowych
+const PM_SALES_DEPT={manager:'total',bar:'bar',kitchen:'total'};  // obrót, od którego liczy się premia za sprzedaż
 
 function pmMoney(n){ return Math.round(n||0).toLocaleString('pl-PL').replace(/\s|,/g,'\u00a0')+'\u00a0zł'; }
 function pmK(n){ return (Math.round((n||0)/100)/10).toLocaleString('pl-PL',{minimumFractionDigits:1,maximumFractionDigits:1}).replace(/\s/g,'\u00a0')+'\u00a0tys.'; }
@@ -10016,10 +10017,11 @@ function pmCompute(role, cfg, sales, metrics, person, monthKey){
   let sales_part=null;
   if(role==='manager'||role==='bar'||(role==='kitchen'&&cfg.tiers)){
     const min=cfg.minima?.[monthKey]||0;
-    sales_part=pmSalesBonus(s.gross, min, cfg.tiers||[0,0,0], cfg.bands||[0.1,0.2]);
+    const ss=sales[PM_SALES_DEPT[role]]||{gross:0,net:0}; // szefowa kuchni rozliczana z obrotu całej restauracji
+    sales_part=pmSalesBonus(ss.gross, min, cfg.tiers||[0,0,0], cfg.bands||[0.1,0.2]);
     sales_part.min=min;
-    parts.push({key:'sales', label:{bar:'Sprzedaż baru',kitchen:'Sprzedaż kuchni',manager:'Sprzedaż restauracji'}[role], amount:sales_part.bonus, live:true,
-      actual:pmK(s.gross), target:min?'min. '+pmK(min):'—'});
+    parts.push({key:'sales', label:{bar:'Sprzedaż baru',kitchen:'Sprzedaż restauracji',manager:'Sprzedaż restauracji'}[role], amount:sales_part.bonus, live:true,
+      actual:pmK(ss.gross), target:min?'min. '+pmK(min):'—'});
   }
   // Część kosztowa: im niższy wynik od progu, tym większa premia
   const costPart=(label,share,base,val,net,opt)=>{
@@ -10109,13 +10111,13 @@ function pmCard(role, d, monthKey, opts={}){
     else hint=`Minimum zrobione. Każde kolejne 1\u00a0000\u00a0zł to <b>+${pmMoney(sp.rate*1000)}</b>.`;
     let forecast='';
     if(isCur&&d.fullDays>0&&d.fullDays<d.daysInMonth){
-      const proj=d.done[PM_DEPT[role]]/d.fullDays*d.daysInMonth;
+      const proj=d.done[PM_SALES_DEPT[role]]/d.fullDays*d.daysInMonth;
       const pb=pmSalesBonus(proj,sp.min,tiers,cfg.bands||[0.1,0.2]).bonus;
       forecast=`<div class="pm-forecast"><span>W tym tempie koniec miesiąca</span><b>${pmK(proj)} → ${pmMoney(pb)}</b></div>`;
     }
     salesBox=`
       <div class="pm-sbox">
-        ${pmProgressBar(c.sales.gross,sp.min,cfg.bands||[0.1,0.2])}
+        ${pmProgressBar(sp.min+sp.over,sp.min,cfg.bands||[0.1,0.2])}
         <div class="pm-hint">${hint}</div>
         ${forecast}
       </div>`;
@@ -10279,7 +10281,7 @@ function pmOwnerSettings(d,monthKey){
     <div class="pm-fields three">
       <label class="pm-f"><span>Restauracja (zł brutto)</span><input id="pms-min-m" inputmode="decimal" value="${cm.minima?.[monthKey]??''}"></label>
       <label class="pm-f"><span>Bar (zł brutto)</span><input id="pms-min-b" inputmode="decimal" value="${cb.minima?.[monthKey]??''}"></label>
-      <label class="pm-f"><span>Kuchnia (zł brutto)</span><input id="pms-min-k" inputmode="decimal" value="${ck.minima?.[monthKey]??''}"></label>
+      <label class="pm-f"><span>Oksana (obrót restauracji)</span><input id="pms-min-k" inputmode="decimal" value="${ck.minima?.[monthKey]??''}"></label>
     </div>
     <div class="pm-card-title" style="margin-top:14px">Progi sprzedaży (%)</div>
     <div class="pm-fields three">
