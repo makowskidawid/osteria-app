@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v333';
+  var V='osteria-v334';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -9198,7 +9198,7 @@ async function pushEnable(){
     await pushSaveSub(sub);
     showToast('Powiadomienia włączone ✓');
     try{closeProfileSheet();openProfileSheet()}catch(_){}
-  }catch(e){console.error('[push]',e);showToast('Nie udało się włączyć powiadomień',4000,true)}
+  }catch(e){console.error('[push]',e);showToast('Nie udało się włączyć powiadomień: '+((e&&(e.name?e.name+' — ':'')+(e.message||e))+'').slice(0,160),9000,true)}
 }
 async function pushDisable(){
   try{
