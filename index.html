@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v335';
+  var V='osteria-v336';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -3566,7 +3566,7 @@ function renderHome(mc){
         <div class="hw-greeting-text">${dateStr}</div>
         <div class="hw-name-text">${greeting}, ${firstName}</div>
       </div>
-      <div class="hw-hero-avatar" onclick="hbTap(this,'profile')">${initials}</div>
+      <div class="hw-hero-avatar" onclick="toggleAvatarMenu(event)">${initials}</div>
     </div>
 
     <!-- Hero — bąbelki na górze, panel/info na dole -->
