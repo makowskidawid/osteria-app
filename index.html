@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v334';
+  var V='osteria-v335';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -2193,13 +2193,13 @@ body:not(.view-home) .chat-fab {
 
 /* ─── Profil pracownika (sheet) ─── */
 .profile-sheet-overlay {
-  position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 400;
+  position: fixed; inset: 0; background: rgba(0,0,0,.62); z-index: 100001;
   display: flex; align-items: flex-end; opacity: 0; pointer-events: none;
   transition: opacity .2s;
 }
 .profile-sheet-overlay.open { opacity: 1; pointer-events: all; }
 .profile-sheet {
-  background: linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.10) 100%);
+  background: #1b1015;
   width: 100%; border-radius: 24px 24px 0 0;
   padding: 0 0 calc(env(safe-area-inset-bottom) + 20px);
   transform: translateY(100%); transition: transform .3s cubic-bezier(.4,0,.2,1);
@@ -2221,13 +2221,13 @@ body:not(.view-home) .chat-fab {
 .profile-sheet-name { font-size: 18px; font-weight: 700; letter-spacing: -.4px; }
 .profile-sheet-role { font-size: 12px; color: var(--text-3); margin-top: 2px; }
 .profile-stat-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1px; background: rgba(255,255,255,.08); border-top: 1px solid rgba(255,255,255,.1); border-bottom: 1px solid rgba(255,255,255,.1); margin-top: 0; }
-.profile-stat { background: linear-gradient(145deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,.05) 100%); padding: 14px 10px; text-align: center; animation: countUp .5s cubic-bezier(.2,.8,.2,1) .1s both; }
+.profile-stat { background: #241820; padding: 14px 10px; text-align: center; animation: countUp .5s cubic-bezier(.2,.8,.2,1) .1s both; }
 .profile-stat-val { font-size: 20px; font-weight: 700; letter-spacing: -.5px; }
 .profile-stat-lbl { font-size: 10px; color: var(--text-3); font-weight: 500; margin-top: 2px; letter-spacing: .2px; }
 .profile-actions { padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; }
 .profile-action-btn {
-  display: flex; align-items: center; gap: 12px; padding: 13px 14px;
-  background: linear-gradient(135deg, rgba(255,255,255,.09) 0%, rgba(255,255,255,.05) 100%);
+  display: flex; align-items: center; gap: 12px; padding: 13px 14px; width: 100%;
+  background: #261a20;
   border: 1px solid rgba(255,255,255,.10); border-radius: var(--radius-lg);
   cursor: pointer; font-family: var(--font); font-size: 14px; font-weight: 500;
   color: var(--text); transition: all .15s cubic-bezier(.2,.8,.2,1); text-align: left;
@@ -9298,9 +9298,9 @@ function closeProfileSheet(){
 
 // Zmień onclick avatara na profil sheet
 function toggleAvatarMenu(e){
-  e.stopPropagation();
+  try{e&&e.stopPropagation&&e.stopPropagation();}catch(_){}
   // Zamiast dropdown — otwieramy profil sheet (pełniejszy)
-  openProfileSheet();
+  try{openProfileSheet();}catch(err){console.error('[profile]',err);try{document.getElementById('profile-sheet-overlay').classList.add('open');}catch(_){}}
   // Ukryj stare menu jeśli widoczne
   const m=document.getElementById('avatar-menu');
   if(m) m.style.display='none';
