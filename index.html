@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v337';
+  var V='osteria-v338';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -8402,6 +8402,14 @@ function buildClockHTML(emp, isManager){
     }
     html+=`</div>`;
 
+    // Ręczne dodanie sesji (zapomniał się zalogować) — właściciel i manager
+    if(isSettlementsAdmin()){
+      html+=`<button class="export-btn" onclick="openSessionAdd()" style="width:100%;margin-bottom:10px">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        Dodaj sesję ręcznie
+      </button>`;
+    }
+
     // Export ewidencji czasu pracy
     html+=`<div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="export-btn" onclick="exportWorkSessions(0)" style="flex:1">
@@ -8565,6 +8573,63 @@ function toLocalDT(isoStr){
   const d=new Date(isoStr);
   const pad2=n=>String(n).padStart(2,'0');
   return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+
+/* ── Ręczne dodanie sesji czasu pracy (gdy ktoś zapomniał się zalogować) ── */
+function openSessionAdd(){
+  if(!isSettlementsAdmin()) return;
+  const list=(employees||[]).filter(e=>e.active!==false).slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'','pl'));
+  const d=new Date(); const pad2=n=>String(n).padStart(2,'0');
+  const day=`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+  const modal=document.createElement('div');
+  modal.className='modal-overlay active';
+  modal.id='sess-add-overlay';
+  modal.innerHTML=`<div class="modal-sheet" style="max-width:420px;margin:0 auto;border-radius:20px 20px 0 0;padding-bottom:max(18px,env(safe-area-inset-bottom));">
+    <div class="modal-handle"></div>
+    <div class="sess-edit-modal">
+      <div class="sem-title">Dodaj sesję ręcznie</div>
+      <div class="sem-field">
+        <div class="sem-label">Pracownik</div>
+        <select class="sem-input" id="sma-emp">${list.map(e=>`<option value="${e.id}">${e.name}</option>`).join('')}</select>
+      </div>
+      <div class="sem-field">
+        <div class="sem-label">Przyjście</div>
+        <input class="sem-input" type="datetime-local" id="sma-in" value="${day}T10:00">
+      </div>
+      <div class="sem-field">
+        <div class="sem-label">Wyjście</div>
+        <input class="sem-input" type="datetime-local" id="sma-out" value="${day}T18:00">
+      </div>
+      <div class="sem-actions">
+        <button class="sem-btn-save" onclick="saveSessionAdd()">Dodaj sesję</button>
+      </div>
+      <button onclick="document.getElementById('sess-add-overlay').remove()" style="width:100%;padding:12px;border:none;background:none;color:var(--text-3);font-size:14px;font-family:var(--font);cursor:pointer">Anuluj</button>
+    </div>
+  </div>`;
+  modal.addEventListener('click',e=>{ if(e.target===modal) modal.remove(); });
+  document.body.appendChild(modal);
+}
+
+async function saveSessionAdd(){
+  const emp=document.getElementById('sma-emp').value;
+  const inVal=document.getElementById('sma-in').value;
+  const outVal=document.getElementById('sma-out').value;
+  if(!emp||!inVal||!outVal){showToast('Wybierz osobę i podaj obie godziny');return;}
+  const ci=new Date(inVal), co=new Date(outVal);
+  if(!(co>ci)){showToast('Wyjście musi być po przyjściu');return;}
+  if(co-ci>16*3600000){showToast('Sesja dłuższa niż 16 godzin — sprawdź daty');return;}
+  try{
+    const rows=await sbFetch('/rest/v1/work_sessions',{
+      method:'POST',
+      headers:{'Prefer':'return=representation'},
+      body:JSON.stringify({employee_id:emp,clock_in:ci.toISOString(),clock_out:co.toISOString()})
+    });
+    document.getElementById('sess-add-overlay')?.remove();
+    showToast('✓ Sesja dodana');
+    await loadWorkSessions();
+    renderView();
+  }catch(e){showToast('Błąd: '+String(e.message||e).slice(0,90));}
 }
 
 function openSessionEdit(sessId){
