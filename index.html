@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v338';
+  var V='osteria-v339';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -9327,6 +9327,39 @@ async function pushResync(){
     await pushSaveSub(sub);
   }catch(e){console.warn('[push] resync',e)}
 }
+
+/* ── Powiadomienia: przejście do właściwego ekranu + czyszczenie licznika ── */
+const _GO_OK=['clock','chat','events','board','sched','avail','home'];
+function pushGo(view){
+  try{
+    if(!_GO_OK.includes(view)) return;
+    if(!currentUser||document.getElementById('app')?.style.display==='none') return false;
+    showView(view); return true;
+  }catch(_){ return false; }
+}
+(function(){
+  try{
+    const q=new URLSearchParams(location.search).get('go');
+    if(q){
+      history.replaceState(null,'',location.pathname+location.hash);
+      let n=0; const t=setInterval(()=>{ n++; if(pushGo(q)===true||n>40) clearInterval(t); },500);
+    }
+    if('serviceWorker' in navigator){
+      navigator.serviceWorker.addEventListener('message',e=>{ if(e.data&&e.data.type==='go') pushGo(e.data.view); });
+    }
+    const clearSeen=async()=>{
+      try{
+        if(document.visibilityState!=='visible'||!('serviceWorker' in navigator)) return;
+        const reg=await navigator.serviceWorker.ready;
+        const list=await reg.getNotifications(); list.forEach(n=>n.close());
+        if(navigator.clearAppBadge) navigator.clearAppBadge();
+      }catch(_){}
+    };
+    document.addEventListener('visibilitychange',clearSeen);
+    setTimeout(clearSeen,3000);
+  }catch(e){ console.warn('[push] go',e); }
+})();
+
 let _pushPromptShown=false;
 function pushMaybePrompt(){
   if(_pushPromptShown||!currentUser||!pushSupported()||Notification.permission!=='default') return;

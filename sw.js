@@ -1,5 +1,5 @@
 // Network-first: zawsze pobiera z sieci, cache tylko gdy offline
-const CACHE = 'osteria-v338';
+const CACHE = 'osteria-v339';
 
 self.addEventListener('install', e => {
   // Natychmiast przejmij kontrolę — nie czekaj na zamknięcie kart
@@ -65,15 +65,29 @@ self.addEventListener('message', e => {
 });
 
 // Kliknięcie w powiadomienie otwiera aplikację
+function _badgeSync(){
+  return self.registration.getNotifications().then(n=>{
+    const nav=self.navigator;
+    if(!nav) return;
+    if(n.length>0 && nav.setAppBadge) return nav.setAppBadge(n.length);
+    if(n.length===0 && nav.clearAppBadge) return nav.clearAppBadge();
+  }).catch(()=>{});
+}
+
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  const url=(e.notification.data && e.notification.data.url) || '/';
+  let go=''; try{ go=new URL(url,self.location.origin).searchParams.get('go')||''; }catch(_){}
   e.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
       for (const c of list) {
-        if (c.url.includes(self.location.origin)) return c.focus();
+        if (c.url.includes(self.location.origin)) {
+          if(go) try{ c.postMessage({type:'go', view:go}); }catch(_){}
+          return c.focus();
+        }
       }
-      return clients.openWindow((e.notification.data && e.notification.data.url) || '/');
-    })
+      return clients.openWindow(url);
+    }).then(()=>_badgeSync())
   );
 });
 
@@ -88,5 +102,5 @@ self.addEventListener('push', e => {
     tag: d.tag || undefined,
     renotify: !!d.tag,
     data: { url: d.url || '/' }
-  }));
+  }).then(()=>_badgeSync()));
 });
