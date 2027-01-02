@@ -7,7 +7,7 @@
 <script>
 // Auto-update: wymuś przeładowanie gdy wersja się zmieniła
 (function(){
-  var V='osteria-v339';
+  var V='osteria-v340';
   try {
     if(localStorage.getItem('app-version')!==V){
       localStorage.setItem('app-version',V);
@@ -10184,7 +10184,7 @@ window._bonusMe=undefined; // undefined = nie sprawdzono, null = brak premii
 
 const PM_ROLES={manager:'Managerka',bar:'Szef baru',kitchen:'Szefowa kuchni'};
 const PM_DEPT={manager:'total',bar:'bar',kitchen:'kitchen'};      // dział dla części kosztowych
-const PM_SALES_DEPT={manager:'total',bar:'bar',kitchen:'total'};  // obrót, od którego liczy się premia za sprzedaż
+const PM_SALES_DEPT={manager:'total',bar:'total',kitchen:'total'};  // obrót, od którego liczy się premia za sprzedaż
 
 function pmMoney(n){ return Math.round(n||0).toLocaleString('pl-PL').replace(/\s|,/g,'\u00a0')+'\u00a0zł'; }
 function pmK(n){ return (Math.round((n||0)/100)/10).toLocaleString('pl-PL',{minimumFractionDigits:1,maximumFractionDigits:1}).replace(/\s/g,'\u00a0')+'\u00a0tys.'; }
@@ -10241,7 +10241,7 @@ function pmCompute(role, cfg, sales, metrics, person, monthKey){
     const ss=sales[PM_SALES_DEPT[role]]||{gross:0,net:0}; // szefowa kuchni rozliczana z obrotu całej restauracji
     sales_part=pmSalesBonus(ss.gross, min, cfg.tiers||[0,0,0], cfg.bands||[0.1,0.2]);
     sales_part.min=min;
-    parts.push({key:'sales', label:{bar:'Sprzedaż baru',kitchen:'Sprzedaż restauracji',manager:'Sprzedaż restauracji'}[role], amount:sales_part.bonus, live:true,
+    parts.push({key:'sales', label:{bar:'Sprzedaż restauracji',kitchen:'Sprzedaż restauracji',manager:'Sprzedaż restauracji'}[role], amount:sales_part.bonus, live:true,
       actual:pmK(ss.gross), target:min?'min. '+pmK(min):'—'});
   }
   // Część kosztowa: im niższy wynik od progu, tym większa premia
@@ -10263,7 +10263,19 @@ function pmCompute(role, cfg, sales, metrics, person, monthKey){
       parts.push({key:'rating',label:'Opinie 5★ w Google',amount:ok?Number(cfg.rating_bonus||0):0,actual:String(metrics.reviews5),target:'min. '+rmin});
     }
   }
-  if(role==='bar') costPart('Koszt napojów', cfg.bev_share, cfg.bev_base, metrics.bev_pct, s.net);
+  if(role==='bar'){
+    costPart('Koszt napojów', cfg.bev_share, cfg.bev_base, metrics.bev_pct, s.net);
+    // Udział baru w sprzedaży (napoje / cała sprzedaż brutto) — liczony na żywo z POS
+    const sb=cfg.share_by_month?.[monthKey] ?? cfg.share_base;
+    if(sb!=null&&sb!==''){
+      const tg=Number((sales.total||{}).gross||0), bg=Number((sales.bar||{}).gross||0);
+      const sh=tg?bg/tg*100:0;
+      const rate=Number(cfg.share_rate_by_month?.[monthKey] ?? cfg.share_rate ?? 0);
+      const amt=tg?Math.max(0,sh-Number(sb))*rate:0;
+      parts.push({key:'share',label:'Udział baru w sprzedaży',amount:amt,live:true,actual:tg?pmPct(sh,1):'—',
+        target:'min. '+pmPct(sb,Number.isInteger(Number(sb))?0:1)+' · '+pmMoney(rate)+'/pkt'});
+    }
+  }
   if(role==='kitchen'){
     costPart('Food cost', cfg.fc_share, cfg.fc_base, metrics.fc_pct, s.net);
     // próg kosztu pracy kuchni ustalany osobno na każdy miesiąc (labor_by_month), awaryjnie jeden próg (labor_base)
@@ -10271,12 +10283,13 @@ function pmCompute(role, cfg, sales, metrics, person, monthKey){
     costPart('Koszt wynagrodzeń kuchni', cfg.labor_share, cfg.labor_by_month?.[monthKey] ?? cfg.labor_base, metrics.labor_pct, (sales.total||{}).net);
   }
   // Warunek: premia za sprzedaż zależy od kosztu wynagrodzeń (Julia: całość, Oksana: kuchnia)
-  const gate=cfg.labor_gate; // {tol:1, zero:3}
-  const lbase=cfg.labor_by_month?.[monthKey] ?? cfg.labor_base;
+  // Piotr (bar): warunek liczony z kosztu napojów
+  const gate=role==='bar'?cfg.bev_gate:cfg.labor_gate; // {tol:1, zero:5}
+  const lbase=role==='bar'?cfg.bev_base:(cfg.labor_by_month?.[monthKey] ?? cfg.labor_base);
   const sp0=parts.find(p=>p.key==='sales');
-  if(gate&&sp0&&(role==='manager'||role==='kitchen')&&lbase!=null&&lbase!==''){
-    const lv=metrics.labor_pct;
-    const kw='koszt wynagrodzeń'+(role==='kitchen'?' kuchni':'');
+  if(gate&&sp0&&(role==='manager'||role==='kitchen'||role==='bar')&&lbase!=null&&lbase!==''){
+    const lv=role==='bar'?metrics.bev_pct:metrics.labor_pct;
+    const kw=role==='bar'?'koszt napojów':'koszt wynagrodzeń'+(role==='kitchen'?' kuchni':'');
     if(lv==null||lv===''){ sp0.gateNote='pełna kwota, jeśli '+kw+' ≤ '+pmPct(Number(lbase)+Number(gate.tol),1); }
     else{
       const over=Math.round((Number(lv)-Number(lbase))*100)/100;
@@ -10379,7 +10392,7 @@ function pmCard(role, d, monthKey, opts={}){
   const bands=[0,...(cfg.bands||[0.1,0.2])];
   const how=`
     <details class="pm-how"><summary>Jak to liczymy?</summary>
-      ${sp?`<p><b>Sprzedaż:</b> minimum w tym miesiącu to ${pmMoney(sp.min)} brutto (wg załącznika do umowy). Od nadwyżki ponad minimum: ${(cfg.tiers||[]).map((t,i,a)=>`${i<a.length-1?`${Math.round(bands[i]*100)}–${Math.round(bands[i+1]*100)}%`:`powyżej ${Math.round(bands[i]*100)}%`} → ${Math.round(t*1000)/10}%`).join(', ')}.</p>${cfg.labor_gate?`<p><b>Warunek:</b> pełna premia za sprzedaż, jeśli koszt wynagrodzeń${role==='kitchen'?' kuchni':''} nie przekroczy progu o więcej niż ${cfg.labor_gate.tol} pkt. Przekroczenie o ${cfg.labor_gate.tol}–${cfg.labor_gate.zero} pkt: 50% premii za sprzedaż. Powyżej ${cfg.labor_gate.zero} pkt: 0%.</p>`:''}`:''}
+      ${sp?`<p><b>Sprzedaż:</b> minimum w tym miesiącu to ${pmMoney(sp.min)} brutto (wg załącznika do umowy). Od nadwyżki ponad minimum: ${(cfg.tiers||[]).map((t,i,a)=>{const e=[0,...bands];return `${i<a.length-1?`${Math.round(e[i]*100)}–${Math.round(e[i+1]*100)}%`:`powyżej ${Math.round(e[i]*100)}%`} → ${Math.round(t*1000)/10}%`;}).join(', ')}.</p>${(role==='bar'?cfg.bev_gate:cfg.labor_gate)?(()=>{const g=role==='bar'?cfg.bev_gate:cfg.labor_gate;const kw=role==='bar'?'koszt napojów':'koszt wynagrodzeń'+(role==='kitchen'?' kuchni':'');return `<p><b>Warunek:</b> pełna premia za sprzedaż, jeśli ${kw} nie przekroczy progu o więcej niż ${g.tol} pkt. Przekroczenie o ${g.tol}–${g.zero} pkt: 50% premii za sprzedaż. Powyżej ${g.zero} pkt: 0%.</p>`;})():''}${role==='bar'&&(cfg.share_by_month?.[monthKey]??cfg.share_base)!=null?`<p><b>Udział baru:</b> napoje jako % całej sprzedaży brutto. Próg w tym miesiącu ${pmPct(cfg.share_by_month?.[monthKey]??cfg.share_base,0)}, za każdy punkt powyżej ${pmMoney(cfg.share_rate_by_month?.[monthKey]??cfg.share_rate??0)}.</p>`:''}`:''}
       <p><b>Koszty:</b> jeśli wynik miesiąca jest niższy od progu, dostajesz część zaoszczędzonej kwoty (liczone od każdego 0,1 punktu). Koszt wynagrodzeń liczymy jako % całej sprzedaży netto restauracji, food cost jako % sprzedaży netto kuchni. Wynik wpisujemy po zamknięciu miesiąca.</p>
       ${cfg.cap?`<p>Limit: ${pmMoney(cfg.cap)} miesięcznie${cfg.cap_sales===false?' (nie dotyczy premii za sprzedaż — ta jest bez limitu)':''}.</p>`:''}
     </details>`;
